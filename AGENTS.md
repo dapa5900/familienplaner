@@ -1,11 +1,11 @@
-# Weihnachtsplaner
+# Familienplaner
 
 Familien-Reise-/Urlaubsplaner (Berlin -> Braunschweig -> Jülich -> Eisenach -> Dresden, 22.12.2026–02.01.2027). Ziel: daraus ein wiederverwendbares Familien-Planungs-Tool entwickeln.
 
 ## Live
 
 - Seite: https://dapa5900.github.io/weihnachtsplaner/
-- Repo: https://github.com/dapa5900/weihnachtsplaner (public, GitHub Pages von Hauptzweig-Wurzel)
+- Repo: https://github.com/dapa5900/familienplaner (public, GitHub Pages von Hauptzweig-Wurzel)
 
 ## Kommandos
 
