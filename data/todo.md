@@ -107,6 +107,7 @@ MODUS: SAMMELPHASE AKTIV — Daniel gibt jetzt To-dos rein; geplant wird erst, w
 
 ## Noch kommende Eckdaten von Daniel (Platzhalter — nur sammeln)
 - [ ] **Kino-Tickets für Kindergeburtstag** kaufen — Alfie muss am **Fr, 18.12.** zum Geburtstag; Tickets werden wahrscheinlich **Mi, 16.12.** gekauft (Nachtrag: 13.12.)
+- Fr, 18.12.: **Alfie gegen 14:15 Uhr nach der Schule zum Kindergeburtstag bringen** (FIX — Nachtrag: 13.12.)
 - [ ] **Wohnung putzen vor der Abreise** — muss **bis zum Wochenende** (Sa/So 19./20.12.) erledigt sein; einmal Putzen am Wochenende (Nachtrag: 13.12.)
 
 ## Offene Fragen an Daniel

@@ -5,5 +5,5 @@ create table if not exists public.todos (
 );
 
 insert into public.todos (id)
-select 't' || g from generate_series(1, 39) g
+select 't' || g from generate_series(1, 40) g
 on conflict (id) do nothing;
