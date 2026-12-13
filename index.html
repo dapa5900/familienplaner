@@ -42,7 +42,7 @@ li.done .cb{background:#16a34a;border-color:#16a34a;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 li.done span.tx{text-decoration:line-through;color:#a8a29e}
 body.hide-done li[data-id].done{display:none !important}
-.day-move{font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:6px;background:#fff;padding:2px 4px;margin-top:2px;flex:none}
+.assign-move{font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:6px;background:#fff;padding:2px 4px;margin-top:2px;flex:none}
 .packlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
 .packlist .info{margin-bottom:0}
 .packlist h4{margin:0 0 6px;font-size:.92rem;color:var(--accent)}
@@ -231,32 +231,37 @@ toggleBtn.onclick = () => {
 };
 applyHide();
 
-// Tag-Zuordnung per Dropdown (nur lokal sichtbar; dauerhaft aendert Hermes nach Ansage)
-const DAYMAP={};
-document.querySelectorAll('.day').forEach(function(d){
-  const h=d.querySelector('h3'); if(h)DAYMAP[h.textContent.trim()]=d;
-});
-function addDaySelect(li){
-  const cur=li.closest('.day'), ch=cur?cur.querySelector('h3'):null;
-  if(!ch)return;
+// Zuweisung (D/T/Kind/Gross/alle) pro Task — aenderbar und in Supabase gespeichert
+const WHO={D:{c:'wD',t:'D'},T:{c:'wT',t:'T'},Kind:{c:'wK',t:'Kind'},alle:{c:'wK',t:'alle'},Gross:{c:'wG',t:'Gross'}};
+function renderWho(li,w){
+  li.querySelectorAll('i.who').forEach(function(e){e.remove();});
+  if(w&&WHO[w]){const i=document.createElement('i');i.className='who '+WHO[w].c;i.textContent=WHO[w].t;
+    const sel=li.querySelector('select.assign-move'); li.insertBefore(i,sel||null);}
+}
+function addAssignSelect(li){
   const sel=document.createElement('select');
-  sel.className='day-move'; sel.title='Task zu anderem Tag verschieben (nur hier, nicht gespeichert)';
-  Object.keys(DAYMAP).forEach(function(k){
-    const o=document.createElement('option'); o.textContent=k; o.value=k;
-    if(k===ch.textContent.trim())o.selected=true;
+  sel.className='assign-move'; sel.title='Wer macht den Task? (wird gespeichert)';
+  const cur=li.querySelector('i.who');
+  const curW=cur?Object.keys(WHO).find(k=>WHO[k].t===cur.textContent):'';
+  ['—'].concat(Object.keys(WHO)).forEach(function(k){
+    const o=document.createElement('option');
+    if(k==='—'){o.textContent='—';o.value='';}
+    else{o.textContent=WHO[k].t;o.value=k;}
+    if(k===curW)o.selected=true;
     sel.appendChild(o);
   });
   sel.addEventListener('click',function(e){e.stopPropagation();});
   sel.addEventListener('change',function(){
-    const target=DAYMAP[sel.value]; if(!target)return;
-    let ul=target.querySelector('ul');
-    if(!ul){ul=document.createElement('ul');target.appendChild(ul);}
-    ul.appendChild(li);
-    addDaySelect(li);
+    const w=sel.value;
+    renderWho(li,w);
+    fetch(SB_URL+'/rest/v1/todos?on_conflict=id',{method:'POST',
+      headers:Object.assign({},SB_H,{'Prefer':'resolution=merge-duplicates,return=minimal'}),
+      body:JSON.stringify({id:li.dataset.id,who:w})
+    }).catch(function(){});
   });
   li.appendChild(sel);
 }
-document.querySelectorAll('li[data-id]').forEach(addDaySelect);
+document.querySelectorAll('li[data-id]').forEach(addAssignSelect);
 
 // Supabase: gemeinsamer Haken-Status
 const SB_URL='https://myecfezqculekkiovsyb.supabase.co';
@@ -276,12 +281,17 @@ document.querySelectorAll('li[data-id]').forEach(function(li){
   });
   li.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(e){e.stopPropagation();});});
 });
-fetch(SB_URL+'/rest/v1/todos?select=id,done',{headers:SB_H})
-  .then(function(r){return r.ok?r.json():[];})
-  .then(function(rows){
+function loadTodos(cols){return fetch(SB_URL+'/rest/v1/todos?select='+cols,{headers:SB_H})
+  .then(function(r){return r.ok?r.json():null;});}
+loadTodos('id,done,who').then(function(rows){
+  if(rows===null)return loadTodos('id,done');
+}).then(function(rows){ if(!rows)return;
     rows.forEach(function(t){
       const li=document.querySelector('li[data-id="'+t.id+'"]');
-      if(li)li.classList.toggle('done',!!t.done);
+      if(li){
+        li.classList.toggle('done',!!t.done);
+        if(t.who)renderWho(li,t.who);
+      }
     });
     applyHide();
   }).catch(function(){});
