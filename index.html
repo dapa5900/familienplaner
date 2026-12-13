@@ -198,7 +198,7 @@ document.querySelectorAll('li[data-id]').forEach(function(li){
     li.classList.toggle('done',done);
     fetch(SB_URL+'/rest/v1/todos?on_conflict=id',{method:'POST',
       headers:Object.assign({},SB_H,{'Prefer':'resolution=merge-duplicates,return=minimal'}),
-      body:JSON.stringify({id:li.dataset.id,done:done,updated_at:new Date().toISOString()})
+      body:JSON.stringify({id:li.dataset.id,done:done})
     }).catch(function(){});
   });
 });
