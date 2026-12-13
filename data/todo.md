@@ -1,7 +1,7 @@
 # Weihnachtsreise 2026/27 — Jülich + Dresden (Silvester)
 
 Stand: So, 13.12.2026 · Thread 2148 · alle vier unterwegs (Daniel, Partnerin, Alfie 9, Freddie 4) · Transport: eigenes Auto · privat untergebracht (Bruder / Freunde)
-MODUS: SAMMELPHASE AKTIV — Daniel gibt jetzt To-dos rein; geplant wird erst, wenn er sagt "das war's".
+MODUS: gesammelte To-dos werden jetzt zugeordnet und verfeinert (Sammelphase seit 13.12. abgeschlossen).
 
 ## VOR der Reise: Großeltern zu Besuch (Heimat-Weihnachten)
 - [ ] Am kommenden Wochenende kommen die Eltern der Partnerin → Weihnachten wird AUCH zu Hause gefeiert
@@ -9,7 +9,7 @@ MODUS: SAMMELPHASE AKTIV — Daniel gibt jetzt To-dos rein; geplant wird erst, w
 - [ ] Einkauf dafür: Menü/Beilagen für wie viele Personen? (4 + 2 Großeltern = 6?)
 - [ ] Christbaum für zu Hause? (hängt mit offener Christbaum-Frage zusammen)
 - [ ] Geschenke einplanen: Großeltern beschenken + werden die Jungs bei ihnen beschenkt?
-- [ ] Wohnung vorher gastfertig machen (Gäste-Schlafplatz? Bettwäsche, Handtücher)
+- [x] Wohnung gastfertig — **kein Gäste-Schlafplatz/Bettwäsche/Handtücher nötig**, Großeltern schlafen im Hotel (entfällt, Nachtrag 13.12.)
 
 ## Zeitfenster (offiziell geprüft)
 - Berliner Weihnachtsferien: Mi, 23.12.2026 – Sa, 2.1.2027 (letzter Unterrichtstag Di, 22.12.; Schule wieder Mo, 4.1.2027)
@@ -57,7 +57,7 @@ MODUS: SAMMELPHASE AKTIV — Daniel gibt jetzt To-dos rein; geplant wird erst, w
 - [ ] Unterhaltung für 2 lange Autofahrten (Hörspiele, Spiele, Tablets + Ladekabel)
 - [ ] Freddie-Nicker-/Schlafzeit passend zur Fahrt legen?
 
-### Packen (wird nach und nach konkretisiert)
+### Packen — **Packliste steht jetzt auf der Webseite** (Abschnitt "Packliste", 13.12.: von Tina gewünscht, Entwurf zum Ergänzen)
 - [ ] Kleidung für 11 Nächte / 2 Unterkünfte — Waschoptionen unklar → mit Nachschub planen
 - [ ] Winterkleidung für unterwegs
 - [ ] Kindersachen: Wechsel-Sets, Freddie Schlafzeug (Kuscheltier etc.)
@@ -83,7 +83,7 @@ MODUS: SAMMELPHASE AKTIV — Daniel gibt jetzt To-dos rein; geplant wird erst, w
 ## GROBE TO-DOS & PLÄNE (Sammelphase — Rohliste)
 
 ### To-dos
-- [ ] Bücher zurückbringen: **Heinrich-Böll-Bibliothek**
+- [ ] Bücher zurückbringen: **Heinrich-Böll-Bibliothek** — **Mi, 16.12.** zusammen mit Kino Toni (Nachtrag 13.12.: nicht Di)
 - [ ] Aus dem Garten holen: **Schlafsack + Doppelbett/Luftbett** → mit nach Jülich (Nachtrag 13.12.: explizit Doppelbett)
 - [ ] **Müll wegbringen vor dem Urlaub**: Glas, Papier, Restmüll — und **Pfand zurückbringen** (Nachtrag 13.12.)
 - [ ] Einkaufen fürs Wochenende mit Tinas Eltern (Großeltern) — **Einkaufsliste Handbrot-Backen noch erstellen**
@@ -94,7 +94,7 @@ MODUS: SAMMELPHASE AKTIV — Daniel gibt jetzt To-dos rein; geplant wird erst, w
 - [ ] Weihnachtsgeschenke einpacken — am Abend, wenn die Kinder nicht dabei sind
 
 ### Wäsche-Logistik (Info für die Planungsphase)
-- Bei Daniels Bruder in Jülich kann **einmal gewaschen** werden (vor Abreise 29.12., muss bis dahin trocken sein)
+- Bei Daniels Bruder in Jülich kann **einmal gewaschen** werden — **geplant am So, 27.12.** (Nachtrag 13.12.: NICHT erst am 28., damit genug Zeit zum Trocknen bleibt; vor Abreise 29.12. trocken)
 → Daraus folgt später beim Planen: wie viel Wäsche wirklich mitnehmen, mit Puffer für die Zeit nach Dresden bis zurück nach Berlin (2.1.)
 
 ### Wochenende mit Tinas Eltern (Plan wie besprochen)

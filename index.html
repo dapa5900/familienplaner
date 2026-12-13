@@ -42,6 +42,11 @@ li.done .cb{background:#16a34a;border-color:#16a34a;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 li.done span.tx{text-decoration:line-through;color:#a8a29e}
 body.hide-done li[data-id].done{display:none !important}
+.day-move{font-size:.75rem;color:var(--muted);border:1px solid var(--line);border-radius:6px;background:#fff;padding:2px 4px;margin-top:2px;flex:none}
+.packlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.packlist .info{margin-bottom:0}
+.packlist h4{margin:0 0 6px;font-size:.92rem;color:var(--accent)}
+.packlist li{border-bottom:none;padding:2px 0;font-size:.88rem}
 .note{font-size:.85rem;color:var(--muted);margin-top:8px}
 .info{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:10px;font-size:.9rem}
 .info b{color:var(--ink)}
@@ -78,10 +83,8 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 
 <div class="day"><h3>Di, 15.12.</h3><div class="sub">vormittags Arbeit · nachmittags Impfen mit Alfie</div>
 <ul>
-<li data-id="t4"><span class="cb"></span><span>Bücher + Leihgaben in die <a href="https://www.google.com/maps/search/?api=1&query=Heinrich-B%C3%B6ll-Bibliothek%2C+Berlin">Heinrich-Böll-Bibliothek</a> zurückbringen (Rückgabe-Frist prüfen!)</span><i class="who wD">D</i></li>
-<li data-id="t5"><span class="cb"></span><span>Aus dem <a href="https://www.google.com/maps/search/?api=1&query=Am+Steinberg+18%2C+13086+Berlin">Garten</a>: Schlafsack + Doppelbett (Luftbett) holen — kommen mit nach Jülich</span><i class="who wD">D</i></li>
+<li data-id="t5"><span class="cb"></span><span>Aus dem Garten: Schlafsack + Doppelbett (Luftbett) holen — kommen mit nach Jülich</span><i class="who wD">D</i></li>
 <li data-id="t37"><span class="cb"></span><span>Müll-Route (nach der Arbeit, wenn die Tonnen es hergeben): Glas + Papier wegbringen, Pfand zurückbringen</span><i class="who wD">D</i><i class="who wT">T</i></li>
-<li data-id="t6"><span class="cb"></span><span>Für die Großen: Bettwäsche + Handtücher bereitlegen (sie schlafen im Hotel, aber ggf. Übernachtungssachen/Handtücher nötig)</span><i class="who wT">T</i></li>
 <li data-id="t7"><span class="cb"></span><span>Impfen: Alfie beim <a href="https://www.google.com/maps/search/?api=1&query=Familienpraxis%20Weissensee%20Berlin">Familienpraxis Weißensee</a></span><i class="who wK">Kind</i></li>
 </ul></div>
 
@@ -91,6 +94,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 <li data-id="t9"><span class="cb"></span><span>Drogerie: Bastelsachen für den Bastelnachmittag in Jülich</span><i class="who wD">D</i></li>
 <li data-id="t10"><span class="cb"></span><span>Auto-Wintercheck: Reifendruck, Wischer, Frostschutz, Eiskratzer, Warnwesten ×4, Kindersitz-Check</span><i class="who wD">D</i></li>
 <li data-id="t38"><span class="cb"></span><span>Kino-Tickets für den Kindergeburtstag am <a href="https://www.google.com/maps/search/?api=1&query=Antonplatz+1%2C+13086+Berlin">Kino Toni</a> besorgen — liegt auf dem Weg von der Bibliothek</span><i class="who wD">D</i><i class="who wT">T</i></li>
+<li data-id="t4"><span class="cb"></span><span>Bücher + Leihgaben in die <a href="https://www.google.com/maps/search/?api=1&query=Heinrich-B%C3%B6ll-Bibliothek%2C+Berlin">Heinrich-Böll-Bibliothek</a> zurückbringen (Rückgabe-Frist prüfen!)</span><i class="who wD">D</i></li>
 </ul></div>
 
 <div class="day"><h3>Do, 17.12.</h3><div class="sub">nachmittags Kinderschwimmen (Freddie)</div>
@@ -146,7 +150,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 
 <div class="day travel"><h3>So 27. / Mo 28.12.</h3><div class="sub">Jülich — Wäsche-Tag beim Bruder</div>
 <ul>
-<li data-id="t32"><span class="cb"></span><span>Waschgang beim Bruder (einmal) — muss bis 29.12. trocken sein</span><i class="who wT">T</i></li>
+<li data-id="t32"><span class="cb"></span><span>Waschgang beim Bruder (einmal) — am 27., damit genug Zeit zum Trocknen bleibt</span><i class="who wT">T</i></li>
 </ul></div>
 
 <div class="day travel"><h3>Di, 29.12.</h3><div class="sub">Jülich → Eisenach (~300 km, ~3–3,5 h) — zeitig los!</div>
@@ -167,9 +171,41 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 <li data-id="t36"><span class="cb"></span><span>Rückreise: Verpflegung, letzte Wäsche zusammenrechnen — mit Puffer gut bis Berlin kommen</span></li>
 </ul></div>
 
+<h2>Packliste (Entwurf — wird ergänzt)</h2>
+<div class="packlist">
+<div class="info"><h4>Dokumente & Geld</h4><ul>
+<li>Ausweise für alle (Kinderausweise!) · Krankenkarten</li>
+<li>Führerschein, Fahrzeugschein, Kreditkarte ****0933 (Zahlung Eisenach 76,50 €)</li>
+<li>Hotelbestätigungen (Braunschweig + Eisenach) aufs Handy laden</li>
+<li>Kleingeld/Parktickets, Ladekabel ×alle</li></ul></div>
+<div class="info"><h4>Alfie (9)</h4><ul>
+<li>Kleidung 12 Tage + 1× warm für Eisenach/Dresden, Mütze/Handschuhe</li>
+<li>Badetücher, Pyjama, Lieblingskuscheltier</li>
+<li>Buch/Hörspiele für die Autofahrt, Malzeug für Jülich</li>
+<li>Schulmappe nur falls nötig (Ferien 23.12.–02.01.)</li></ul></div>
+<div class="info"><h4>Freddie (4)</h4><ul>
+<li>Kleidung 12 Tage + warm, 2× Wechselhose (Eisenach/Dresden kalt)</li>
+<li>Badetuch, Pyjama, Kuscheltier + 2–3 kleine Autos</li>
+<li>Nuckel/Beruhigungsdinge, Malstifte, Autofahrt-Snacks</li>
+<li>Nachtlicht + gewohnte Einschlaf-Rituale (schläft bei den Großeltern/Bruder-Familie)</li></ul></div>
+<div class="info"><h4>Daniel & Tina</h4><ul>
+<li>Kleidung 12 Tage, 1× schick für Silvester in Dresden</li>
+<li>Waschzeug, Medikamente, Ladekabel, Kopfhörer</li>
+<li>Badetücher (Jülich?), Föhn, Sonnen-/Lesebrille</li></ul></div>
+<div class="info"><h4>Gemeinsam / Auto</h4><ul>
+<li>Luftbett + Schlafsack (aus dem Garten ✓), Bettwäsche-Set für uns</li>
+<li>Geschenke-Kistchen (vorgezogene Bescherung + Dresden)</li>
+<li>Auto: Eiskratzer, Warnwesten, Kindersitze-Check, Snacks/Getränke</li>
+<li>Präsente für Bruder-Familie + Freunde in Dresden (Silvester absprechen → t35)</li></ul></div>
+<div class="info"><h4>Gesundheit & Kinder-Kram</h4><ul>
+<li>Verabredung Kindergeburtstag Fr: Mitgebsel/Torte? klären</li>
+<li>Impfausweise, ggf. Reisekrankheit-Mittel für die langen Fahrten</li>
+<li>Taschentücher, Feuchttücher, Pflaster-Set</li></ul></div>
+</div>
+
 <h2>Wäsche-Logistik</h2>
 <div class="info">Bei Daniels Bruder in Jülich kann <b>einmal gewaschen</b> werden (vor Abreise 29.12., muss bis dahin trocken sein).<br>
-→ Grobe Rechnung: Vorrat mitnehmen bis ca. 27./28.12., Waschtag in Jülich, Frisches für Dresden + Rückreise. Feine Mengen werden geplant, wenn alle To-dos drin sind.</div>
+→ Grobe Rechnung: Vorrat mitnehmen bis ca. 26./27.12., Waschtag am 27.12. in Jülich, Frisches für Dresden + Rückreise. Feine Mengen werden geplant, wenn alle To-dos drin sind.</div>
 
 <h2>Unterkünfte (alles gebucht ✓)</h2>
 <div class="info">🛏️ <b>B&amp;B Braunschweig-Nord</b>, <a href="https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig">Hansestraße 90A</a> · 22.–23.12. · Vierbettzimmer <b>mit Frühstück</b> · 98,81 € bereits bezahlt</div>
@@ -194,6 +230,33 @@ toggleBtn.onclick = () => {
   applyHide();
 };
 applyHide();
+
+// Tag-Zuordnung per Dropdown (nur lokal sichtbar; dauerhaft aendert Hermes nach Ansage)
+const DAYMAP={};
+document.querySelectorAll('.day').forEach(function(d){
+  const h=d.querySelector('h3'); if(h)DAYMAP[h.textContent.trim()]=d;
+});
+function addDaySelect(li){
+  const cur=li.closest('.day'), ch=cur?cur.querySelector('h3'):null;
+  if(!ch)return;
+  const sel=document.createElement('select');
+  sel.className='day-move'; sel.title='Task zu anderem Tag verschieben (nur hier, nicht gespeichert)';
+  Object.keys(DAYMAP).forEach(function(k){
+    const o=document.createElement('option'); o.textContent=k; o.value=k;
+    if(k===ch.textContent.trim())o.selected=true;
+    sel.appendChild(o);
+  });
+  sel.addEventListener('click',function(e){e.stopPropagation();});
+  sel.addEventListener('change',function(){
+    const target=DAYMAP[sel.value]; if(!target)return;
+    let ul=target.querySelector('ul');
+    if(!ul){ul=document.createElement('ul');target.appendChild(ul);}
+    ul.appendChild(li);
+    addDaySelect(li);
+  });
+  li.appendChild(sel);
+}
+document.querySelectorAll('li[data-id]').forEach(addDaySelect);
 
 // Supabase: gemeinsamer Haken-Status
 const SB_URL='https://myecfezqculekkiovsyb.supabase.co';
