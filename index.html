@@ -57,7 +57,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 </header>
 <div class="wrap">
 
-<div class="banner">⚠️ <b>Sammelphase läuft noch</b> — dies ist ein <b>Plan-Entwurf</b> für die Zeit bis zur Abreise (Stand So, 13.12.). Neue To-dos kommen nach und nach rein, dann wird der Plan feinjustiert. Haken bleiben auf jedem Gerät einzeln gespeichert.</div>
+<div class="banner">⚠️ <b>Sammelphase läuft noch</b> — dies ist ein <b>Plan-Entwurf</b> für die Zeit bis zur Abreise (Stand So, 13.12.). Neue To-dos kommen nach und nach rein, dann wird der Plan feinjustiert. <b>Neu:</b> Haken klickbar und werden gemeinsam über Supabase gespeichert (alle Geräte sehen dasselbe).</div>
 
 <h2>Fest Termine diese Woche</h2>
 <div class="info">📅 <b>Mo</b> nachm. Tina nicht da · <b>Di</b> nachm. Impfen Alfie · <b>Mi</b> nachm. frei · <b>Do</b> nachm. Kinderschwimmen Freddie · <b>Fr</b> Kita-Weihnachtsfeier · <b>Fr–So</b> Großeltern (Tinas Eltern) zu Besuch<br>
@@ -183,6 +183,32 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 
 <footer>Familienplaner · gepflegt von Hermes · Stand: 13.12.2026 · Entwurf, wird aktualisiert</footer>
 </div>
+
+<script>
+const SB_URL='https://myecfezqculekkiovsyb.supabase.co';
+const SB_KEY='sb_publ…eqXP';
+const SB_H={'apikey':SB_KEY,'Authorization':'***'+SB_KEY,'Content-Type':'application/json'};
+document.querySelectorAll('li[data-id]').forEach(function(li){
+  li.style.cursor='pointer';
+  li.title='Klicken zum Abhaken';
+  li.addEventListener('click',function(){
+    const done=!li.classList.contains('done');
+    li.classList.toggle('done',done);
+    fetch(SB_URL+'/rest/v1/todos?on_conflict=id',{method:'POST',
+      headers:Object.assign({},SB_H,{'Prefer':'resolution=merge-duplicates,return=minimal'}),
+      body:JSON.stringify({id:li.dataset.id,done:done,updated_at:new Date().toISOString()})
+    }).catch(function(){});
+  });
+});
+fetch(SB_URL+'/rest/v1/todos?select=id,done',{headers:SB_H})
+  .then(function(r){return r.ok?r.json():[];})
+  .then(function(rows){
+    rows.forEach(function(t){
+      const li=document.querySelector('li[data-id="'+t.id+'"]');
+      if(li)li.classList.toggle('done',!!t.done);
+    });
+  }).catch(function(){});
+</script>
 
 </body>
 </html>
