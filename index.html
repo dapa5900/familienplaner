@@ -175,16 +175,6 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 
 <footer>Weihnachtsplaner · gepflegt von Hermes · Stand: 13.12.2026 · Entwurf, wird aktualisiert</footer>
 </div>
-<script>
-document.querySelectorAll('input[type=checkbox]').forEach(cb=>{
-  const k='wp_'+cb.id;
-  cb.checked = localStorage.getItem(k)==='1';
-  cb.closest('li').classList.toggle('done', cb.checked);
-  cb.addEventListener('change',()=>{
-    localStorage.setItem(k, cb.checked?'1':'0');
-    cb.closest('li').classList.toggle('done', cb.checked);
-  });
-});
-</script>
+
 </body>
 </html>
