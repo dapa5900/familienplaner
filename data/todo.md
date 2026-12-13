@@ -107,7 +107,5 @@ MODUS: SAMMELPHASE AKTIV — Daniel gibt jetzt To-dos rein; geplant wird erst, w
 ## Noch kommende Eckdaten von Daniel (Platzhalter — nur sammeln)
 - [ ] …
 
-## Offene Fragen an Daniel (nur notiert, NICHT abarbeiten)
-1. Heiligabend: mit Bruder-Familie in Jülich oder eigener Abend?
-2. Christbaum: wird zu Hause gefeiert bevor ihr fahrt, oder gar nicht?
-3. Was schenkt ihr wem (Bruder, Freunde, Kinder)?
+## Offene Fragen an Daniel
+(am 13.12. von Daniel erledigt/entfernt — keine offenen Sammel-Fragen mehr notiert)
