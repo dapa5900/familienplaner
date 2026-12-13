@@ -98,6 +98,7 @@ MODUS: SAMMELPHASE AKTIV — Daniel gibt jetzt To-dos rein; geplant wird erst, w
 → Daraus folgt später beim Planen: wie viel Wäsche wirklich mitnehmen, mit Puffer für die Zeit nach Dresden bis zurück nach Berlin (2.1.)
 
 ### Wochenende mit Tinas Eltern (Plan wie besprochen)
+- **Schlafplatz zu Hause NICHT nötig — die Großeltern schlafen im Hotel** (Nachtrag: 13.12.)
 - Fr, 18.12. abends: **Handbrot backen** gemeinsam
 - Sa, 19.12. vormittags: evtl. **Kino** (kleiner Kinderfilm), danach kurz **Weihnachtsmarkt** + Kaffee; **vorgezogene Bescherung**
 - Sa, 19.12. abends: **Entenbraten ("Entenkoll") mit Rotkraut, Rosenkohl, Klößen**
@@ -105,7 +106,8 @@ MODUS: SAMMELPHASE AKTIV — Daniel gibt jetzt To-dos rein; geplant wird erst, w
   - Daniel besorgt: **Cloeteig**, macht **Rotkraut** selbst (Do/Fr)
 
 ## Noch kommende Eckdaten von Daniel (Platzhalter — nur sammeln)
-- [ ] …
+- [ ] **Kino-Tickets für Kindergeburtstag** kaufen — Alfie muss am **Fr, 18.12.** zum Geburtstag; Tickets werden wahrscheinlich **Mi, 16.12.** gekauft (Nachtrag: 13.12.)
+- [ ] **Wohnung putzen vor der Abreise** — muss **bis zum Wochenende** (Sa/So 19./20.12.) erledigt sein; einmal Putzen am Wochenende (Nachtrag: 13.12.)
 
 ## Offene Fragen an Daniel
 (am 13.12. von Daniel erledigt/entfernt — keine offenen Sammel-Fragen mehr notiert)
