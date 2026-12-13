@@ -31,6 +31,14 @@ li.done span{text-decoration:line-through;color:var(--muted)}
 .who{display:inline-block;font-size:.7rem;padding:1px 8px;border-radius:99px;margin-left:6px;white-space:nowrap;flex:none;margin-top:2px}
 .wD{background:var(--chipD)}.wT{background:var(--chipT)}.wK{background:var(--chipK)}.wG{background:var(--chipG)}
 .when{color:var(--muted);font-size:.78rem;margin-left:4px}
+.cb{display:inline-block;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;vertical-align:-3px;margin-right:7px;flex:none;margin-top:3px}
+li.done .cb{background:#16a34a;border-color:#16a34a;position:relative}
+li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+li.done span.tx{text-decoration:line-through;color:#a8a29e}
+.cb{display:inline-block;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;vertical-align:-3px;margin-right:7px;flex:none;margin-top:3px}
+li.done .cb{background:#16a34a;border-color:#16a34a;position:relative}
+li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+li.done span.tx{text-decoration:line-through;color:#a8a29e}
 .note{font-size:.85rem;color:var(--muted);margin-top:8px}
 .info{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:10px;font-size:.9rem}
 .info b{color:var(--ink)}
