@@ -72,6 +72,7 @@ MODUS: SAMMELPHASE AKTIV — Daniel gibt jetzt To-dos rein; geplant wird erst, w
 - [ ] Post/Zeitungen stoppen? Paketlieferungen bis 22.12. eintakten
 
 ## Zeitbudget diese Woche (Termine im Kalender — fix)
+**Grundregel (Daniel, 13.12.): Vormittags wird gearbeitet — für Aufgaben/Einkäufe bleibt erst ab ~16 Uhr.** To-dos also grundsätzlich nachmittags/abends einplanen.
 - Mo, 14.12.: Tina nachmittags weg → Daniel + Freddie, wahrscheinlich Einkaufen mit ihm
 - Di, 15.12.: nachmittags Impfen mit Alfie (dem Großen)
 - Mi, 16.12.: nachmittags FREI (kein Termin) ✓ geklärt
@@ -83,7 +84,8 @@ MODUS: SAMMELPHASE AKTIV — Daniel gibt jetzt To-dos rein; geplant wird erst, w
 
 ### To-dos
 - [ ] Bücher zurückbringen: **Heinrich-Böll-Bibliothek**
-- [ ] Aus dem Garten holen: **Schlafsack + Luftbett** → mit nach Jülich
+- [ ] Aus dem Garten holen: **Schlafsack + Doppelbett/Luftbett** → mit nach Jülich (Nachtrag 13.12.: explizit Doppelbett)
+- [ ] **Müll wegbringen vor dem Urlaub**: Glas, Papier, Restmüll — und **Pfand zurückbringen** (Nachtrag 13.12.)
 - [ ] Einkaufen fürs Wochenende mit Tinas Eltern (Großeltern) — **Einkaufsliste Handbrot-Backen noch erstellen**
 - [ ] Cloeteig besorgen + **Rotkraut selbst machen** (geplant Do oder Fr)
 - [ ] Wochenend-Einkauf generell (über Handbrot/Entenessen hinaus)
