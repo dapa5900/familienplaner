@@ -20,12 +20,15 @@ Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900
 - `index.html` — die komplette Seite (HTML + CSS in einer Datei, kein Build-Schritt)
 - `data/todo.md` — Sammel-Notizen aus dem Hermes-Chat (Inhaltsquelle; treibt den Seiteninhalt)
 - `data/supabase_setup.sql` — DDL/Seed für die Supabase-Tabellen (idempotent)
+- `docs/hermes-api.md` — API-Konferenz für Hermes: Tabellen, ID-Regeln, curl-Beispiele (Inhalte direkt in Supabase schreiben)
 - `WORKFLOW_STATE.md` — gemeinsamer Arbeitsstand: was erledigt ist, was als Nächstes kommt
 
 ## Datenhaltung (Supabase, Projekt myecfezqculekkiovsyb)
 
 - Tabelle `todos(id text pk, done bool, who text)` — gemeinsamer Abhak- + Zuweisungsstatus pro Task (`data-id` t1..tNN im HTML).
-- Geplant: `items(id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool)` für dynamische Listen (Packlisten) und `tasks(id text pk, day_key text, label text, who text, done bool, hidden bool)` für dynamische Tasks. Loeschen = soft-delete ueber `hidden`.
+- LIVE: `items(id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool)` und `lists(id text pk, title text, kind text, ord int, hidden bool)` — die Packliste auf der Seite ist dynamisch (Punkte anlegen/umbenennen/abhaken/Menge/ausblenden direkt auf der Seite; ganze Listen per `lists.hidden`).
+- Geplant: `tasks(id text pk, day_key text, label text, who text, done bool, hidden bool)` für dynamische Tages-Tasks. Loeschen = soft-delete ueber `hidden`.
+- Hermes fuellt Listen/Items direkt per REST (kein SQL noetig) — Konventionen und Beispiele in `docs/hermes-api.md`.
 - Seiten-JS nutzt den Legacy-anon-Key aus `index.html` (REST-Upserts via `on_conflict=id`, `Prefer: resolution=merge-duplicates,return=minimal`). GET immer mit `cache:'no-store'`.
 - DDL ist per REST nicht moeglich — Tabellen/Spalten aendert der Nutzer per SQL-Editor. Nach dem Anlegen IMMER Grant ausfuehren, z. B. `grant select, insert, update on public.items to anon;` — ohne Grant liefert die Seite 401 bzw. leere Listen.
 - service_role-Key und DB-Passwort: NIEMALS in den Code oder ins Repo.

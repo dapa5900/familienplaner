@@ -1,6 +1,6 @@
 # Workflow-Status — Familienplaner
 
-Stand: So, 13.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) — beide Werkzeuge hier aktualisieren diese Datei.
+Stand: Mo, 14.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beide Werkzeuge hier aktualisieren diese Datei.
 
 ## Erledigt ✓
 
@@ -8,22 +8,25 @@ Stand: So, 13.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 - Gemeinsames Abhaken über Supabase (Tabelle `todos`, alle Geräte synchron)
 - Zuweisung pro Task: ein Icon, Klick wechselt D<->T, gespeichert in `todos.who`
 - Layout nach Wunsch: keine Zeit-Chips, Icons rechtsbündig, Maps-Links inline mit Familien-Ortsnamen, keine Banner/Orte-Boxen oben
-- Inhalte: Kino-Tickets + Bibliothek am Mi, Waschtag So 27.12., Alfie 14:15 Fr, Großeltern im Hotel (Bettwäsche/Handtuch-To-do entfernt), Tasks am 24.12. gelöscht
-- Packliste als statischer Abschnitt vorhanden (Entwurf)
+- Inhalte: Kino-Tickets + Bibliothek am Mi, Waschtag So 27.12., Alfie 14:15 Fr, Großeltern im Hotel, Tasks am 24.12. gelöscht
+- Supabase-Tabellen `items`, `lists`, `tasks` inkl. Grants angelegt; Packliste dorthin geseedet (53 Items, 6 Listen)
+- **Umbau dynamische Packliste** (Branche `feature/dyn-packliste`): Punkte anlegen (＋), umbenennen (Klick), Menge −/+, abhaken, ausblenden (🗑 = `hidden`); ganze Listen aus-/einblenden (👁 / „Versteckte Listen anzeigen"); API-Konferenz in `docs/hermes-api.md`
+- **Vergangene Tage** automatisch ausgeblendet (Button „Vergangene Tage anzeigen“); „heute“-Rand wandert per JS mit (kein hartkodiertes Datum mehr)
 
 ## In Arbeit / als Nächstes
 
-1. **SQL-Block ausführen** (Nutzer): Tabellen `items` + `tasks` inkl. Grants — siehe `data/supabase_setup.sql` (wird noch ergänzt).
-2. **Dynamische Packlisten**: echte Einzel-Items mit Menge, ＋/🗑-Icons, Umbenennen per Klick, Abhaken — gespeichert in `items`.
-3. **Dynamische Tasks**: Text bearbeiten, Task löschen/anlegen pro Tag — gespeichert in `tasks`; statische tN-Tasks bleiben bis zur Migration in `index.html`.
-4. **Drag & Drop**: Sortierung innerhalb von Listen + Verschieben von Tasks zwischen Tageskarten (Persistenz über `ord` / `day_key`); Buttons bleiben als Fallback fürs Handy.
-5. **Packmengen inhaltlich nachziehen** (Wäsche-Logik 27.12., Metriken aus AGENTS.md): Mengen in den Packlisten-Karten konkretisieren, bevor die Seite dynamisch wird.
+1. **Test der Branche** `feature/dyn-packliste` (lokal, gleiche Supabase-DB): Rendern, Anlegen/Umbenennen/Menge/Abhaken, Listen aus-/einblenden. Danach Entscheidung über Merge auf `main` (erst dann live).
+2. **Dynamische Tasks**: Text bearbeiten, Task löschen/anlegen pro Tag in `tasks`; statische tN-Tasks bleiben bis zur Migration in `index.html` + `todos`.
+3. **„Nach oben verschieben“** für ungehackte Tasks in vergangenen Tagen (Änderung von `tasks.day_key`) — kommt mit der Task-Dynamik.
+4. **Drag & Drop**: Sortierung innerhalb von Listen + Verschieben von Tasks zwischen Tageskarten (Persistenz über `ord` / `day_key`); Buttons bleiben Fallback fürs Handy.
 
 ## Geplanter Ablauf
 
-- Erst Inhalt finalisieren (statische Variante, Tina kann schon damit arbeiten), dann Umbau auf dynamische Listen/Tasks — vermutlich über einen Fork/Feature-Branch, damit inhaltliche Änderungen nicht überschrieben werden. Rückmerge erst nach Test.
+- Inhalte finalisieren (läuft über Hermes-Chat), App-Ausbau über OpenCode auf Branchen; Rückmerge erst nach Test (aktuell: `feature/dyn-packliste`).
+- Achtung: Während die Feature-Branche lebt, inhaltliche HTML-Änderungen (Hermes) nur auf `main` — beim Merge zusammenführen.
 
 ## Offene Punkte
 
 - Ob die 401-Problematik der neuen Supabase-Publishable-Keys behoben wird (aktuell Legacy-anon-JWT; Retirement Anfang 2027 — vor Reiseende unkritisch).
 - Kindergeburtstag Fr: Ort/Zeit der Abholung noch offen.
+- Ausgeblendete Items haben (bewusst) kein UI zur Rückholung — nur Listen über „Versteckte Listen anzeigen“; Items ggf. per API (`hidden=false`) durch Hermes.

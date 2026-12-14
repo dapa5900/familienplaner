@@ -37,10 +37,6 @@ li a{color:var(--accent)}
 li.done .cb{background:#16a34a;border-color:#16a34a;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 li.done span.tx{text-decoration:line-through;color:#a8a29e}
-.cb{display:inline-block;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;vertical-align:-3px;margin-right:7px;flex:none;margin-top:3px}
-li.done .cb{background:#16a34a;border-color:#16a34a;position:relative}
-li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
-li.done span.tx{text-decoration:line-through;color:#a8a29e}
 body.hide-done li[data-id].done{display:none !important}
 i.who{cursor:pointer}
 .packlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
@@ -52,6 +48,24 @@ i.who{cursor:pointer}
 .info b{color:var(--ink)}
 .warn{color:#9a6b00}
 footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
+/* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
+body:not(.show-past) .day.past{display:none}
+/* Dynamische Packliste */
+.packhead{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.packhead h4{flex:1;margin:0}
+.lbtn{border:none;background:none;cursor:pointer;font-size:.9rem;padding:0 2px;opacity:.5;line-height:1.2}
+.lbtn:hover{opacity:1}
+li.it>span.qtywrap{flex:none}
+.qtywrap{display:inline-flex;align-items:center;gap:5px;font-size:.8rem;margin-top:1px}
+.qtywrap button{width:20px;height:20px;padding:0;border:1px solid var(--line);background:#fff;border-radius:4px;cursor:pointer;font-size:.85rem;line-height:1}
+.qtywrap b{min-width:14px;text-align:center;font-weight:600}
+.lbl{border-radius:3px;padding:1px 3px;cursor:text}
+.lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
+li.it.done .qtywrap,li.it.done .qtywrap b{text-decoration:none;color:inherit}
+li.it.done .lbl{text-decoration:line-through;color:#a8a29e}
+li.empty{color:var(--muted);font-style:italic}
+.linkbtn{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:0;text-decoration:underline;margin-right:10px}
+.hiddenlists{grid-column:1/-1;font-size:.85rem;color:var(--muted);padding:4px 2px}
 </style>
 </head>
 <body>
@@ -70,25 +84,25 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 
 <h2>Tagesplan</h2>
 
-<div class="day today"><h3>So, 13.12. — heute</h3><div class="sub">Zuhause</div>
+<div class="day" data-date="2026-12-13"><h3>So, 13.12.</h3><div class="sub">Zuhause</div>
 <ul>
 <li data-id="t1"><span class="cb"></span><span>Planung gesammelt: Reise, Hotels, Wochenende, To-dos</span><i class="who wD">D</i></li>
 </ul></div>
 
-<div class="day"><h3>Mo, 14.12.</h3><div class="sub">nachmittags Tina nicht da → Daniel + Freddie</div>
+<div class="day" data-date="2026-12-14"><h3>Mo, 14.12.</h3><div class="sub">nachmittags Tina nicht da → Daniel + Freddie</div>
 <ul>
 <li data-id="t2"><span class="cb"></span><span>Einkaufsliste fürs Wochenende schreiben (Handbrot-Zutaten, Enten-Beilagen, Snacks)</span><i class="who wD">D</i></li>
 <li data-id="t3"><span class="cb"></span><span>Wochenend-Einkauf: Handbrot-Zutaten, Klöße-Teig, Getränke, Kaffee</span><i class="who wD">D</i></li>
 </ul></div>
 
-<div class="day"><h3>Di, 15.12.</h3><div class="sub">vormittags Arbeit · nachmittags Impfen mit Alfie</div>
+<div class="day" data-date="2026-12-15"><h3>Di, 15.12.</h3><div class="sub">vormittags Arbeit · nachmittags Impfen mit Alfie</div>
 <ul>
 <li data-id="t5"><span class="cb"></span><span>Aus dem Garten: Schlafsack + Doppelbett (Luftbett) holen — kommen mit nach Jülich</span><i class="who wD">D</i></li>
 <li data-id="t37"><span class="cb"></span><span>Müll-Route (nach der Arbeit, wenn die Tonnen es hergeben): Glas + Papier wegbringen, Pfand zurückbringen</span><i class="who wD">D</i></li>
 <li data-id="t7"><span class="cb"></span><span>Impfen: Alfie beim <a href="https://www.google.com/maps/search/?api=1&query=Familienpraxis%20Weissensee%20Berlin">Familienpraxis Weißensee</a></span><i class="who wT">T</i></li>
 </ul></div>
 
-<div class="day"><h3>Mi, 16.12.</h3><div class="sub">nachmittags frei = größtes Zeitfenster der Woche</div>
+<div class="day" data-date="2026-12-16"><h3>Mi, 16.12.</h3><div class="sub">nachmittags frei = größtes Zeitfenster der Woche</div>
 <ul>
 <li data-id="t8"><span class="cb"></span><span>Wäscherunde 1 (fürs Packen)</span><i class="who wT">T</i></li>
 <li data-id="t9"><span class="cb"></span><span>Drogerie: Bastelsachen für den Bastelnachmittag in Jülich</span><i class="who wD">D</i></li>
@@ -97,13 +111,13 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 <li data-id="t4"><span class="cb"></span><span>Bücher + Leihgaben in die <a href="https://www.google.com/maps/search/?api=1&query=Heinrich-B%C3%B6ll-Bibliothek%2C+Berlin">Heinrich-Böll-Bibliothek</a> zurückbringen (Rückgabe-Frist prüfen!)</span><i class="who wD">D</i></li>
 </ul></div>
 
-<div class="day"><h3>Do, 17.12.</h3><div class="sub">nachmittags Kinderschwimmen (Freddie) · abends Rotkraut</div>
+<div class="day" data-date="2026-12-17"><h3>Do, 17.12.</h3><div class="sub">nachmittags Kinderschwimmen (Freddie) · abends Rotkraut</div>
 <ul>
 <li data-id="t11"><span class="cb"></span><span>Rotkraut selber machen (Termin 1 von 2)</span><i class="who wD">D</i></li>
 <li data-id="t12"><span class="cb"></span><span>Geschenke komplettieren + Transport-Kistchen fürs Einpacken vorbereiten</span><i class="who wT">T</i></li>
 </ul></div>
 
-<div class="day"><h3>Fr, 18.12.</h3><div class="sub">Kita-Weihnachtsfeier (wahrscheinlich alle) · Alfie muss um 14:15 zum Kindergeburtstag · Großeltern kommen — <b>Schlafplatz zu Hause nicht nötig</b>, sie sind im Hotel untergebracht</div>
+<div class="day" data-date="2026-12-18"><h3>Fr, 18.12.</h3><div class="sub">Kita-Weihnachtsfeier (wahrscheinlich alle) · Alfie muss um 14:15 zum Kindergeburtstag · Großeltern kommen — <b>Schlafplatz zu Hause nicht nötig</b>, sie sind im Hotel untergebracht</div>
 <ul>
 <li data-id="t13"><span class="cb"></span><span>Kita-Weihnachtsfeier</span><i class="who wT">T</i></li>
 <li data-id="t40"><span class="cb"></span><span>Alfie gegen 14:15 Uhr von der Schule zum Kindergeburtstag bringen (danach evtl. abholen — Ort/Zeit noch offen)</span><i class="who wD">D</i></li>
@@ -111,21 +125,21 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 <li data-id="t15"><span class="cb"></span><span>Plan B: Rotkraut machen (falls Donnerstag nicht geschafft)</span><i class="who wD">D</i></li>
 </ul></div>
 
-<div class="day"><h3>Sa, 19.12.</h3><div class="sub">Großeltern-Tag</div>
+<div class="day" data-date="2026-12-19"><h3>Sa, 19.12.</h3><div class="sub">Großeltern-Tag</div>
 <ul>
 <li data-id="t16"><span class="cb"></span><span>Vormittags: Kino (Kinderfilm) + kurz Weihnachtsmarkt + Kaffee</span><i class="who wT">T</i></li>
 <li data-id="t17"><span class="cb"></span><span>Vorgezogene Bescherung</span><i class="who wT">T</i></li>
 <li data-id="t18"><span class="cb"></span><span>Abends: Entenbraten mit Rotkraut, Rosenkohl, Klößen — Ente + Rosenkohl bringen Mama & Papa mit ✓ · D: Klöße (Teig besorgt) + Rotkraut (fertig aus Do/Fr)</span><i class="who wD">D</i></li>
 </ul></div>
 
-<div class="day"><h3>So, 20.12.</h3><div class="sub">ausklingen lassen</div>
+<div class="day" data-date="2026-12-20"><h3>So, 20.12.</h3><div class="sub">ausklingen lassen</div>
 <ul>
 <li data-id="t19"><span class="cb"></span><span>Abends: Weihnachtsgeschenke einpacken (wenn die Kinder nicht dabei sind)</span><i class="who wD">D</i></li>
 <li data-id="t20"><span class="cb"></span><span>Wäscherunde 2</span><i class="who wT">T</i></li>
 <li data-id="t39"><span class="cb"></span><span>Wohnung putzen vor der Abreise — bis zum Wochenende muss es erledigt sein</span><i class="who wD">D</i></li>
 </ul></div>
 
-<div class="day"><h3>Mo, 21.12.</h3><div class="sub">letzter voller Tag zu Hause</div>
+<div class="day" data-date="2026-12-21"><h3>Mo, 21.12.</h3><div class="sub">letzter voller Tag zu Hause</div>
 <ul>
 <li data-id="t21"><span class="cb"></span><span>Geschenke-Last-Minute: online bestellen geht jetzt nicht mehr Richtung pünktlich → lokal kaufen</span><i class="who wD">D</i></li>
 <li data-id="t22"><span class="cb"></span><span>Koffer/Säcke packen (Wäsche-Menge siehe Kasten unten)</span><i class="who wT">T</i></li>
@@ -133,7 +147,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 <li data-id="t24"><span class="cb"></span><span>Wäscherunde 3 — alles muss vor Abreise fertig sein</span><i class="who wT">T</i></li>
 </ul></div>
 
-<div class="day travel"><h3>Di, 22.12. — ABREISE 🚗</h3><div class="sub">nach der Schule → Braunschweig (~3,5 h)</div>
+<div class="day travel" data-date="2026-12-22"><h3>Di, 22.12. — ABREISE 🚗</h3><div class="sub">nach der Schule → Braunschweig (~3,5 h)</div>
 <ul>
 <li data-id="t25"><span class="cb"></span><span>Abfahrt fertig: Alfie aus der Schule, Auto beladen (auch Geschenke-Kistchen, Luftbett, Schlafsack)</span><i class="who wD">D</i></li>
 <li data-id="t26"><span class="cb"></span><span>Zuhause vor Abreise: Restmüll raus, Pflanzen versorgen, Heizung runter, Fenster zu, Post/Zeitungen + Pakete bedacht (Glas/Papier/Pfand sind schon vorher erledigt → t37)</span><i class="who wT">T</i></li>
@@ -141,72 +155,40 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 <li data-id="t28"><span class="cb"></span><span>Check-in <a href="https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig">Unterkunft Braunschweig</a> ab 15:00 · Frühstück am nächsten Morgen inklusive ✓</span><i class="who wD">D</i></li>
 </ul></div>
 
-<div class="day travel"><h3>Mi, 23.12.</h3><div class="sub">Check-out bis 12:00 → Jülich (~2 h) → Ankunft beim Bruder</div>
+<div class="day travel" data-date="2026-12-23"><h3>Mi, 23.12.</h3><div class="sub">Check-out bis 12:00 → Jülich (~2 h) → Ankunft beim Bruder</div>
 <ul>
 <li data-id="t29"><span class="cb"></span><span>Ankunft Jülich · mit Bruder anschauen: Heiligabend-Plan, Essens-Beiträge, Waschtermin</span><i class="who wD">D</i></li>
 </ul></div>
 
-<div class="day travel"><h3>Do 24. – Sa 26.12.</h3><div class="sub">Jülich · Weihnachten beim Bruder</div></div>
+<div class="day travel" data-date="2026-12-24" data-end="2026-12-26"><h3>Do 24. – Sa 26.12.</h3><div class="sub">Jülich · Weihnachten beim Bruder</div></div>
 
-<div class="day travel"><h3>So 27. / Mo 28.12.</h3><div class="sub">Jülich — Wäsche-Tag beim Bruder</div>
+<div class="day travel" data-date="2026-12-27" data-end="2026-12-28"><h3>So 27. / Mo 28.12.</h3><div class="sub">Jülich — Wäsche-Tag beim Bruder</div>
 <ul>
 <li data-id="t32"><span class="cb"></span><span>Waschgang beim Bruder (einmal) — am 27., damit genug Zeit zum Trocknen bleibt</span><i class="who wT">T</i></li>
 </ul></div>
 
-<div class="day travel"><h3>Di, 29.12.</h3><div class="sub">Jülich → Eisenach (~300 km, ~3–3,5 h) — zeitig los!</div>
+<div class="day travel" data-date="2026-12-29"><h3>Di, 29.12.</h3><div class="sub">Jülich → Eisenach (~300 km, ~3–3,5 h) — zeitig los!</div>
 <ul>
 <li data-id="t33"><span class="cb"></span><span>Check-in <a href="https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach">Unterkunft Eisenach</a> 15:00–23:00 — <b class="warn">Zahlung VOR ORT: 76,50 €, Kreditkarte ****0933 einpacken!</b></span><i class="who wD">D</i></li>
 </ul></div>
 
-<div class="day travel"><h3>Mi, 30.12.</h3><div class="sub">Check-out bis 12:00 → Dresden (~2,5 h) → bei den Freunden</div>
+<div class="day travel" data-date="2026-12-30"><h3>Mi, 30.12.</h3><div class="sub">Check-out bis 12:00 → Dresden (~2,5 h) → bei den Freunden</div>
 <ul>
 <li data-id="t34"><span class="cb"></span><span>Frühstück selbst organisieren (Hotel ohne Verpflegung): B&amp;B-Frühstück dazu buchen ODER Bäcker Eisenach ODER Vorrat aus Jülich</span><i class="who wT">T</i></li>
 <li data-id="t35"><span class="cb"></span><span>Mitbringen für Silvester bei den Freunden absprechen</span><i class="who wD">D</i></li>
 </ul></div>
 
-<div class="day travel"><h3>Do 31.12. / Fr 1.1.</h3><div class="sub">Silvester + Neujahr in Dresden</div></div>
+<div class="day travel" data-date="2026-12-31" data-end="2027-01-01"><h3>Do 31.12. / Fr 1.1.</h3><div class="sub">Silvester + Neujahr in Dresden</div></div>
 
-<div class="day travel"><h3>Sa, 2.1.2027 — RÜCKKEHR 🚗</h3><div class="sub">Dresden → Berlin (~2 h) · sonntags ist Schule wieder</div>
+<div class="day travel" data-date="2027-01-02"><h3>Sa, 2.1.2027 — RÜCKKEHR 🚗</h3><div class="sub">Dresden → Berlin (~2 h) · sonntags ist Schule wieder</div>
 <ul>
 <li data-id="t36"><span class="cb"></span><span>Rückreise: Verpflegung, letzte Wäsche zusammenrechnen — mit Puffer gut bis Berlin kommen</span></li>
 </ul></div>
 
 <h2>Packliste</h2>
 <div class="info" style="margin-bottom:10px">🧮 <b>Mengengerüst:</b> Wir reisen 22.12.–2.1. (12 Tage). Gewaschen wird am <b>So, 27.12. in Jülich</b> → wir brauchen frische Wäsche für <b>22.–28.12. (7 Tage + Puffer = 8)</b> und für <b>29.12.–2.1. (5 Tage)</b>. Unterhosen/Socken/T-Shirts täglich gewechselt, Hosen nur ca. alle 3–4 Tage. <b>Bettwäsche nicht einpacken</b> — Hotels und Gastgeber haben welche; unser eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten ✓) ist schon verplant.</div>
-<div class="packlist">
-<div class="info"><h4>Dokumente & Geld</h4><ul>
-<li>Ausweise für alle 4 · Krankenkarten · Impfausweise</li>
-<li>Führerschein, Fahrzeugschein, Kreditkarte ****0933 (Zahlung Eisenach 76,50 €)</li>
-<li>Hotelbestätigungen offline aufs Handy laden</li>
-<li>Ladekabel für alle Geräte + Powerbank</li></ul></div>
-<div class="info"><h4>Alfie (9)</h4><ul>
-<li>8× T-Shirts, 8× Unterhosen, 8× Paar Socken</li>
-<li>3× lange Hose, 2× Jogginghose</li>
-<li>2× Pullover, 1× Hoodie, Winterjacke, Mütze + Handschuhe</li>
-<li>2× Pyjama · Badesachen (Jülich) · 1× schick für Weihnachten</li>
-<li>Buch/Hörspiele + Malzeug für die Autofahrten</li></ul></div>
-<div class="info"><h4>Freddie (4)</h4><ul>
-<li>8× T-Shirts, 8× Unterhosen, 8× Paar Socken (+1 Satz auf Sicherheit)</li>
-<li>3× lange Hose, 2× Jogginghose</li>
-<li>2× Pullover, Winterjacke, Mütze + Handschuhe</li>
-<li>2× Pyjama · Kuscheltier + 2–3 kleine Autos · Nachtlicht</li>
-<li>Badesachen · Malstifte + Beschäftigung für 3 lange Fahrten</li></ul></div>
-<div class="info"><h4>Daniel & Tina</h4><ul>
-<li>jeweils 8× T-Shirts, 8× Unterhosen, 8× Paar Socken</li>
-<li>je 3–4× Hose, je 2× Pullover</li>
-<li>1× schick für Silvester in Dresden · Winterjacken, Mützen</li>
-<li>Waschzeug, Medikamente, Ladekabel, Kopfhörer</li></ul></div>
-<div class="info"><h4>Gemeinsam / Auto</h4><ul>
-<li>Schlafsack + Luftbett (aus dem Garten ✓)</li>
-<li>Geschenke-Kistchen (vorgezogene Bescherung + Dresden)</li>
-<li>Präsente für Bruder-Familie + Freunde in Dresden</li>
-<li>Auto: Eiskratzer, Warnwesten ×4, Kindersitz-Check, Snacks/Getränke für 3 Fahrten</li></ul></div>
-<div class="info"><h4>Gesundheit & Kinder-Kram</h4><ul>
-<li>Reiseapotheke komplett (Fiebermittel, Pflaster, Fieberthermometer)</li>
-<li>ggf. Mittel gegen Reisekrankheit für die langen Etappen</li>
-<li>Taschentücher, Feuchttücher</li>
-<li>Mitgebsel/Torte für Kindergeburtstag Fr klären</li></ul></div>
-</div>
+<div class="packlist" id="packlist"></div>
+<div class="note" id="packlist-status">Packliste wird geladen…</div>
 
 <h2>Wäsche-Logistik</h2>
 <div class="info">Bei Daniels Bruder in Jülich kann <b>einmal gewaschen</b> werden (vor Abreise 29.12., muss bis dahin trocken sein).<br>
@@ -216,9 +198,10 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 <div class="info">🛏️ <b>B&amp;B Braunschweig-Nord</b>, <a href="https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig">Hansestraße 90A</a> · 22.–23.12. · Vierbettzimmer <b>mit Frühstück</b> · 98,81 € bereits bezahlt</div>
 <div class="info">🛏️ <b>B&amp;B Eisenach</b>, <a href="https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach">Georgenstraße 28</a> · 29.–30.12. · Familienzimmer · <b>ohne Verpflegung</b> · <b class="warn">76,50 € Zahlung vor Ort</b> (Karte ****0933)</div>
 
-<footer>Familienplaner · gepflegt von Hermes · Stand: 13.12.2026</footer>
+<footer>Familienplaner · gepflegt von Hermes · Stand: 14.12.2026</footer>
 </div>
 
+<button id="toggle-past" style="position:fixed;bottom:58px;right:20px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;padding:8px 14px;border-radius:6px;font-size:13px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)">Vergangene Tage anzeigen</button>
 <button id="toggle-done" style="position:fixed;bottom:20px;right:20px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;padding:8px 14px;border-radius:6px;font-size:13px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)">Erledigte anzeigen</button>
 
 <script>
@@ -235,6 +218,31 @@ toggleBtn.onclick = () => {
   applyHide();
 };
 applyHide();
+
+// Globale Option: vergangene Tage ein-/ausblenden
+const pastBtn = document.getElementById('toggle-past');
+let showPast = localStorage.getItem('familienplaner-show-past') === 'true';
+function applyPast() {
+  document.body.classList.toggle('show-past', showPast);
+  pastBtn.textContent = showPast ? 'Vergangene Tage verbergen' : 'Vergangene Tage anzeigen';
+}
+pastBtn.onclick = () => {
+  showPast = !showPast;
+  localStorage.setItem('familienplaner-show-past', showPast);
+  applyPast();
+};
+applyPast();
+
+// "heute"-Rand und "vergangen" automatisch am Datum festmachen
+(function(){
+  const d=new Date(),p=function(n){return String(n).padStart(2,'0');};
+  const today=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+  document.querySelectorAll('.day[data-date]').forEach(function(div){
+    const start=div.dataset.date,end=div.dataset.end||start;
+    if(end<today)div.classList.add('past');
+    else if(start<=today&&end>=today)div.classList.add('today');
+  });
+})();
 
 // Zuweisung: Klick aufs Icon wechselt zwischen Daniel (D) und Tina (T) — gespeichert in Supabase
 function setWho(li,w){
@@ -302,6 +310,110 @@ loadTodos('id,done,who').then(function(rows){
     document.querySelectorAll('li[data-id]').forEach(bindWho);
     applyHide();
   }).catch(function(){});
+
+// ===== Dynamische Packlisten: lists + items aus Supabase =====
+const plWrap=document.getElementById('packlist');
+const plStatus=document.getElementById('packlist-status');
+function sbGet(path){
+  return fetch(SB_URL+'/rest/v1/'+path,{headers:SB_H,cache:'no-store'})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});
+}
+function sbUpsert(table,row){
+  return fetch(SB_URL+'/rest/v1/'+table+'?on_conflict=id',{method:'POST',
+    headers:Object.assign({},SB_H,{'Prefer':'resolution=merge-duplicates,return=minimal'}),
+    body:JSON.stringify(row)
+  }).then(function(r){if(!r.ok)throw new Error(r.status);});
+}
+let PL_LISTS=[],PL_ITEMS=[];
+function loadPack(){
+  Promise.all([sbGet('lists?select=*&order=ord.asc'),sbGet('items?select=*&hidden=eq.false&order=ord.asc')])
+    .then(function(rows){PL_LISTS=rows[0];PL_ITEMS=rows[1];plStatus.textContent='';renderPack();})
+    .catch(function(){plStatus.textContent='Packliste nicht erreichbar (Netzwerk?) — Seite neu laden.';});
+}
+function renderPack(){
+  plWrap.innerHTML='';
+  PL_LISTS.filter(function(l){return !l.hidden;}).forEach(function(l){
+    plWrap.appendChild(packCard(l));
+  });
+  const hiddenL=PL_LISTS.filter(function(l){return l.hidden;});
+  if(hiddenL.length)plWrap.appendChild(hiddenBox(hiddenL));
+}
+function packCard(l){
+  const card=document.createElement('div');card.className='info';
+  const head=document.createElement('div');head.className='packhead';
+  const h4=document.createElement('h4');h4.textContent=l.title;
+  const add=document.createElement('button');add.className='lbtn';add.textContent='＋';add.title='Neuen Punkt anlegen';
+  add.onclick=function(){
+    const label=prompt('Neuer Punkt in "'+l.title+'":');
+    if(!label||!label.trim())return;
+    let maxord=0;PL_ITEMS.forEach(function(i){if(i.list_id===l.id&&i.ord>maxord)maxord=i.ord;});
+    sbUpsert('items',{id:'i'+Math.floor(Date.now()/1000),list_id:l.id,label:label.trim(),qty:1,ord:maxord+1,done:false,hidden:false})
+      .then(loadPack).catch(function(){plStatus.textContent='Speichern fehlgeschlagen — bitte erneut versuchen.';});
+  };
+  const eye=document.createElement('button');eye.className='lbtn';eye.textContent='👁';eye.title='Liste ausblenden (Items bleiben erhalten)';
+  eye.onclick=function(){sbUpsert('lists',{id:l.id,hidden:true}).then(loadPack);};
+  head.append(h4,add,eye);card.appendChild(head);
+  const ul=document.createElement('ul');
+  const its=PL_ITEMS.filter(function(i){return i.list_id===l.id;});
+  if(!its.length){const e=document.createElement('li');e.className='empty';e.textContent='— leer —';ul.appendChild(e);}
+  its.forEach(function(it){ul.appendChild(itemRow(it));});
+  card.appendChild(ul);
+  return card;
+}
+function itemRow(it){
+  const li=document.createElement('li');li.className='it';
+  if(it.done)li.classList.add('done');
+  const cb=document.createElement('span');cb.className='cb';cb.title='Abhaken';
+  cb.onclick=function(){
+    const nd=!it.done;
+    sbUpsert('items',{id:it.id,done:nd}).then(function(){it.done=nd;li.classList.toggle('done',nd);})
+      .catch(function(){});
+  };
+  const lbl=document.createElement('span');lbl.className='lbl';lbl.textContent=it.label;lbl.title='Klicken zum Umbenennen';
+  lbl.onclick=function(){
+    if(lbl.contentEditable==='true')return;
+    lbl.contentEditable='true';lbl.focus();
+    const range=document.createRange();range.selectNodeContents(lbl);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+  };
+  lbl.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();lbl.blur();}};
+  lbl.onblur=function(){
+    lbl.contentEditable='false';
+    const v=lbl.textContent.trim();
+    if(v&&v!==it.label){it.label=v;sbUpsert('items',{id:it.id,label:v}).catch(function(){});}
+    else lbl.textContent=it.label;
+  };
+  const qw=document.createElement('span');qw.className='qtywrap';
+  const dec=document.createElement('button');dec.textContent='−';dec.title='Menge kleiner';
+  const qb=document.createElement('b');qb.textContent=it.qty;
+  const inc=document.createElement('button');inc.textContent='＋';inc.title='Menge größer';
+  dec.onclick=function(){if(it.qty>0){it.qty--;qb.textContent=it.qty;sbUpsert('items',{id:it.id,qty:it.qty}).catch(function(){});}};
+  inc.onclick=function(){if(it.qty<99){it.qty++;qb.textContent=it.qty;sbUpsert('items',{id:it.id,qty:it.qty}).catch(function(){});}};
+  qw.append(dec,qb,inc);
+  const del=document.createElement('button');del.className='lbtn';del.textContent='🗑';del.title='Punkt ausblenden';
+  del.onclick=function(){
+    if(!confirm('Punkt ausblenden: "'+it.label+'"'))return;
+    sbUpsert('items',{id:it.id,hidden:true}).then(loadPack);
+  };
+  li.append(cb,lbl,qw,del);
+  return li;
+}
+function hiddenBox(hiddenL){
+  const box=document.createElement('div');box.className='hiddenlists';
+  const t=document.createElement('button');t.className='linkbtn';
+  t.textContent='Versteckte Listen anzeigen ('+hiddenL.length+')';
+  const inner=document.createElement('span');inner.style.display='none';
+  hiddenL.forEach(function(l){
+    const b=document.createElement('button');b.className='linkbtn';b.textContent=l.title+' ↩';
+    b.title='Liste wieder einblenden';
+    b.onclick=function(){sbUpsert('lists',{id:l.id,hidden:false}).then(loadPack);};
+    inner.appendChild(b);
+  });
+  t.onclick=function(){inner.style.display=inner.style.display==='none'?'inline':'none';};
+  box.append(t,inner);
+  return box;
+}
+loadPack();
 </script>
 
 </body>

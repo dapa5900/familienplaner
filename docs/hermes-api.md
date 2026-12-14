@@ -1,0 +1,79 @@
+# Familienplaner — Supabase-API-Konferenz für Hermes
+
+Projekt: `S:\OneDrive - ProSiebenSat.1 Media SE\FileExchange\VibeCoding\familienplaner`
+Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direkt in Supabase schreibt (statt nur `data/todo.md` zu pflegen und die Seite neu generieren zu lassen).
+
+## Zugang
+
+- `SB_URL`: `https://myecfezqculekkiovsyb.supabase.co` (steht in `index.html`)
+- `SB_KEY`: Legacy-anon-Key, steht in `index.html` (Zeile `const SB_KEY=`).
+- `service_role`-Key und DB-Passwort: NIEMALS verwenden, ablegen oder ins Repo schreiben.
+- Tabellen/Spalten (DDL) ändern: nur der Nutzer per SQL-Editor (`data/supabase_setup.sql` ist die Single Source of Truth).
+
+## REST-Grundregeln
+
+- GET immer mit Header `cache-control: no-store` und `select=...`.
+- Schreiben: `POST /rest/v1/<tabelle>?on_conflict=<pk>` mit Header
+  `Prefer: resolution=merge-duplicates,return=minimal`
+  → Upsert; es genügen Primärschlüssel + die geänderten Felder.
+- Alternativ: `PATCH /rest/v1/<tabelle>?id=eq.<id>` für ein Einzelupdate.
+- Nie hart löschen — immer `hidden=true` (soft-delete). Die anon-Rolle hat gar kein DELETE-Recht.
+
+## Tabellen (Stand 14.12.2026)
+
+| Tabelle | Spalten | Zweck |
+|---|---|---|
+| `todos` | `id text pk, done bool, who text` | statische tN-Tasks der Seite |
+| `items` | `id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool` | Punkte in (Pack-)Listen |
+| `lists` | `id text pk, title text, kind text, ord int, hidden bool` | Listen selbst: Titel, Reihenfolge, sichtbar/versteckt |
+| `tasks` | `id text pk, day_key text, label text, who text, done bool, hidden bool` | dynamische Tages-Tasks (noch in Betriebnahme) |
+
+## ID-Konventionen (neue IDs erzeugt Hermes so)
+
+- `todos`: `t1..tNN` bestehen — **nie umnummerieren, nie wiederverwenden** (Schlüssel zur Datenbank).
+- `items`: Seed-Bestand `iNN`; neue Items `i` + Unix-Sekunden, z. B. `i1765700000`.
+- `tasks`: `tk` + Unix-Sekunden, z. B. `tk1765700100`.
+- `lists`: Präfix = Kontext, frei wählbar aber stabil: `pk_*` (Packliste Reise), `w2026-51_*` (Kalenderwoche), `geb261218_*` (Kindergeburtstag), `projekt_*`.
+- `tasks.day_key`: ISO-Datum, z. B. `2026-12-18`.
+- `lists.hidden=true` blendet eine ganze Liste aus; die Items bleiben unverändert erhalten.
+
+## Regeln für Hermes
+
+1. Erst GET (no-store), dann schreiben — bestehende `ord`/`hidden`-Werte respektieren.
+2. Neues Item ans Listenende: `ord` = (max `ord` der Liste) + 1.
+3. Wer-Zuweisung (`todos.who`, `tasks.who`): genau ein Wert, nur `D` oder `T`.
+4. Liste ausblenden: `lists.hidden=true`; wieder einblenden: `hidden=false`. Nie Items löschen dafür.
+5. Umsortieren: `ord`-Werte per Upsert neu setzen.
+6. Texte: Deutsch; Maps-Links nur in Task-Labels, Linktext = Familien-Ortsname (AGENTS.md-Konvention).
+7. Neue Listen (z. B. Wochenliste, neue Reise): einfach `lists`-Zeile + `items`-Zeilen mit passendem `list_id` anlegen — kein SQL, kein Code nötig.
+
+## Beispiel-Aufrufe (curl)
+
+```bash
+#alle sichtbaren Items einer Liste
+curl "https://myecfezqculekkiovsyb.supabase.co/rest/v1/items?list_id=eq.pk_alfie&hidden=eq.false&order=ord&select=*" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" -H "cache-control: no-store"
+
+#neues Item anlegen
+curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/items?on_conflict=id" \
+  -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Prefer: resolution=merge-duplicates,return=minimal" \
+  -d '{"id":"i1765700000","list_id":"pk_alfie","label":"Regenhose","qty":1,"ord":14}'
+
+#Item umbenennen / Menge ändern (gleiches Muster, nur geänderte Felder)
+-d '{"id":"i1765700000","label":"Regenhose + Regenjacke","qty":2}'
+
+#Liste komplett ausblenden / wieder zeigen
+curl -X POST ".../rest/v1/lists?on_conflict=id" -H ... \
+  -d '{"id":"pk_car","hidden":true}'
+
+#neue Wochenliste samt Punkt anlegen
+curl -X POST ".../rest/v1/lists?on_conflict=id" -H ... \
+  -d '{"id":"w2026-51_woche","title":"Woche 51 zu Hause","kind":"week","ord":7}'
+curl -X POST ".../rest/v1/items?on_conflict=id" -H ... \
+  -d '{"id":"i1765700001","list_id":"w2026-51_woche","label":"Adventskranz nachkaufen","qty":1,"ord":1}'
+
+#Task für einen Tag anlegen (dynamische Tages-Tasks)
+curl -X POST ".../rest/v1/tasks?on_conflict=id" -H ... \
+  -d '{"id":"tk1765700100","day_key":"2026-12-18","label":"Torte für den Kindergeburtstag backen","who":"T"}'
+```
