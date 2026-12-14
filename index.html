@@ -63,6 +63,7 @@ li.empty{color:var(--muted);font-style:italic}
 .hiddenitems{grid-column:auto;margin-top:4px}
 button.addtask{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:4px 0 0;text-decoration:underline}
 li.task .lbtn{margin-left:2px}
+li.task .del{margin-left:14px}
 select.mvsel{font-size:.8rem;max-width:180px}
 /* Klick-Logik Tasks: nur das Kaestchen hackt ab, Text oeffnet Editor */
 li.task .cb{position:relative;cursor:pointer}
@@ -335,7 +336,7 @@ function taskRow(tk){
     };
     li.appendChild(mv);
   }
-  const del=document.createElement('button');del.className='lbtn';del.textContent='🗑';del.title='Task ausblenden';
+  const del=document.createElement('button');del.className='lbtn del';del.textContent='🗑';del.title='Task ausblenden';
   del.onclick=function(e){
     e.stopPropagation();
     const plain=lbl.textContent;
@@ -344,7 +345,6 @@ function taskRow(tk){
       TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderTasks();
     }).catch(function(){});
   };
-  li.appendChild(del);
   const who=document.createElement('i');who.className='who '+(tk.who==='T'?'wT':'wD');who.textContent=(tk.who==='T')?'T':'D';
   who.title='Klick: zwischen Daniel und Tina wechseln';
   who.onclick=function(e){
@@ -353,7 +353,7 @@ function taskRow(tk){
     setWho(li,nw);tk.who=nw;
     sbUpsert('tasks',{id:tk.id,who:nw}).catch(function(){});
   };
-  li.appendChild(who);
+  li.append(who,del);
   li.dataset.who=(tk.who==='T')?'T':'D';
   // Klick aufs Kaestchen = abhaken
   cb.addEventListener('click',function(e){
