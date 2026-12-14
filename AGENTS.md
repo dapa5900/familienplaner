@@ -30,7 +30,9 @@ Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900
 - Geplant: `tasks(id text pk, day_key text, label text, who text, done bool, hidden bool)` für dynamische Tages-Tasks. Loeschen = soft-delete ueber `hidden`.
 - Hermes fuellt Listen/Items direkt per REST (kein SQL noetig) — Konventionen und Beispiele in `docs/hermes-api.md`.
 - Seiten-JS nutzt den Legacy-anon-Key aus `index.html` (REST-Upserts via `on_conflict=id`, `Prefer: resolution=merge-duplicates,return=minimal`). GET immer mit `cache:'no-store'`.
-- DDL ist per REST nicht moeglich — Tabellen/Spalten aendert der Nutzer per SQL-Editor. Nach dem Anlegen IMMER Grant ausfuehren, z. B. `grant select, insert, update on public.items to anon;` — ohne Grant liefert die Seite 401 bzw. leere Listen.
+- DDL ist per REST nicht moeglich — fuer Hermes/Chat gilt: Tabellen/Spalten aendert der Nutzer per SQL-Editor. OpenCode kann DDL/Seeds/Reparaturen selbst ausfuehren ueber das Supabase-MCP (OAuth, project_ref fest auf myecfezqculekkiovsyb, Features database+debugging; konfiguriert in `~/.config/opencode/opencode.json`, in Plan-Modus per `supabase_*` deny gesperrt).
+- MCP-Disziplin (OpenCode): Jede DDL-/Seed-Aenderung wird 1:1 in `data/supabase_setup.sql` nachgezogen (Single Source of Truth). `DROP`/`DELETE`/`TRUNCATE` nur nach expliziter Einzel-Anweisung. MCP ausschliesslich fuer das Familienplaner-Projekt verwenden. Loeschen aus Side chains bleibt soft-delete ueber `hidden`.
+- Nach dem Anlegen neuer Tabellen/Spalten IMMER Grant ausfuehren, z. B. `grant select, insert, update on public.items to anon;` — ohne Grant liefert die Seite 401 bzw. leere Listen.
 - service_role-Key und DB-Passwort: NIEMALS in den Code oder ins Repo.
 
 ## Konventionen (wichtig)
