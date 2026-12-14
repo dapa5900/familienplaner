@@ -27,7 +27,7 @@ li{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px d
 li:last-child{border-bottom:none}
 li input[type=checkbox]{margin-top:4px;accent-color:var(--green);width:15px;height:15px;flex:none;cursor:pointer}
 li.done span{text-decoration:line-through;color:var(--muted)}
-.who{display:inline-block;font-size:.7rem;width:22px;text-align:center;padding:1px 0;border-radius:99px;white-space:nowrap;flex:none;margin-top:2px;margin-left:6px}
+.who{display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;width:22px;height:20px;border-radius:99px;white-space:nowrap;flex:none;margin-top:2px;margin-left:6px}
 li>span:not(.cb):not(.handle){flex:1}
 li .who:first-of-type{margin-left:auto}
 li a{color:var(--accent)}
@@ -52,16 +52,21 @@ body:not(.show-past) .day.past{display:none}
 /* Dynamische Packlisten und Tasks */
 .packhead{display:flex;align-items:center;gap:6px;margin-bottom:6px}
 .packhead h4{flex:1;margin:0}
-.lbtn{border:none;background:none;cursor:pointer;font-size:.9rem;padding:0 2px;opacity:.5;line-height:1.2}
+.lbtn{border:none;background:none;cursor:pointer;font-size:.9rem;padding:0;opacity:.5;
+  display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;line-height:1}
 .lbtn:hover{opacity:1}
+.lbtn.on{opacity:1;color:var(--accent)}
 .lbl{border-radius:3px;padding:1px 3px;cursor:text}
 .lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
 li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 li.empty{color:var(--muted);font-style:italic}
 .linkbtn{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:0;text-decoration:underline;margin-right:10px}
-.hiddenlists,.hiddenitems{font-size:.85rem;color:var(--muted);padding:4px 2px}
-.hiddenitems{grid-column:auto;margin-top:4px}
-button.addtask{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:4px 0 0;text-decoration:underline}
+/* Tageskopf: Datum + grosser Plus + Auge */
+.dayhead{display:flex;align-items:center;gap:6px}
+.dayhead h3{flex:1}
+button.addbig{border:none;background:none;color:var(--accent);cursor:pointer;font-size:1.25rem;line-height:1;padding:0 2px;font-weight:600}
+li.gone{opacity:.5}
+.gone-label{font-size:.78rem;color:var(--muted);padding:8px 0 2px}
 li.task .lbtn{margin-left:2px}
 li.task .del{margin-left:14px}
 select.mvsel{font-size:.8rem;max-width:180px}
@@ -92,7 +97,6 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 🏖️ Ferien Berlin: 23.12.–02.01. · letzter Schultag Di 22.12. · Schule wieder Mo 4.1.</div>
 
 <h2>Tagesplan</h2>
-<p class="note" style="margin:0 0 10px">Klick aufs Kästchen ☐ = abhaken · Klick auf den Text = bearbeiten · ⠿ = ziehen (sortieren oder in anderen Tag) · ＋ = neuer Task · 🗑 = ausblenden · ↦ = nach hinten verschieben</p>
 
 <div class="day" data-date="2026-12-13"><h3>So, 13.12.</h3><div class="sub">Zuhause</div></div>
 
@@ -307,9 +311,21 @@ function setWho(li,w){
 }
 function taskRow(tk){
   const li=document.createElement('li');li.className='task';li.dataset.id=tk.id;
+  const lbl=document.createElement('span');lbl.className='lbl';
+  if(tk.hidden){
+    li.classList.add('gone');
+    fillLabel(lbl,tk.label);
+    const re=document.createElement('button');re.className='lbtn del';re.textContent='👁';re.title='Task wieder einblenden';
+    re.onclick=function(e){
+      e.stopPropagation();
+      sbUpsert('tasks',{id:tk.id,hidden:false}).then(function(){tk.hidden=false;renderTasks();}).catch(function(){});
+    };
+    li.append(lbl,re);
+    return li;
+  }
   if(tk.done)li.classList.add('done');
   const cb=document.createElement('span');cb.className='cb';cb.title='Abhaken';
-  const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Bearbeiten';
+  lbl.title='Klicken zum Bearbeiten';
   fillLabel(lbl,tk.label);
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in anderen Tag verschieben';
   li.append(hnd,cb,lbl);
@@ -342,7 +358,7 @@ function taskRow(tk){
     const plain=lbl.textContent;
     if(!confirm('Task ausblenden: "'+plain.slice(0,80)+'"'))return;
     sbUpsert('tasks',{id:tk.id,hidden:true}).then(function(){
-      TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderTasks();
+      tk.hidden=true;renderTasks();
     }).catch(function(){});
   };
   const who=document.createElement('i');who.className='who '+(tk.who==='T'?'wT':'wD');who.textContent=(tk.who==='T')?'T':'D';
@@ -385,37 +401,60 @@ function taskRow(tk){
   });
   return li;
 }
+let SHOWHIDDEN={};
 function renderTasks(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
     const key=div.dataset.date,end=div.dataset.end||key,past=end<TODAY;
+    // Kopf: Datum links, grosser Plus + Auge rechts
+    let head=div.querySelector('.dayhead');
+    if(!head){
+      head=document.createElement('div');head.className='dayhead';
+      const h3=div.querySelector('h3');
+      div.insertBefore(head,h3);head.appendChild(h3);
+      const add=document.createElement('button');add.className='addbig';add.textContent='＋';add.title='Neuer Task';
+      const eye=document.createElement('button');eye.className='lbtn eye';eye.textContent='👁';eye.style.display='none';
+      head.append(add,eye);
+      add.onclick=function(){
+        const label=prompt('Neuer Task am '+key+':');
+        if(!label||!label.trim())return;
+        let maxord=0;TASKS.forEach(function(x){if(x.day_key===key&&x.ord>maxord)maxord=x.ord;});
+        const tk={id:newId('tk'),day_key:key,label:label.trim(),done:false,who:'D',ord:maxord+1,past:past};
+        sbUpsert('tasks',{id:tk.id,day_key:key,label:tk.label,done:false,who:'D',ord:tk.ord,hidden:false})
+          .then(function(){tk.hidden=false;TASKS.push(tk);renderTasks();})
+          .catch(function(){});
+      };
+      eye.onclick=function(){SHOWHIDDEN[key]=!SHOWHIDDEN[key];renderTasks();};
+    }
     let ul=div.querySelector('ul.tasks');
     if(!ul){ul=document.createElement('ul');ul.className='tasks';div.appendChild(ul);}
     ul.innerHTML='';
-    TASKS.filter(function(t){return t.day_key===key;})
-      .sort(function(a,b){return a.ord-b.ord;})
-      .forEach(function(t){t.past=past;ul.appendChild(taskRow(t));});
-    let add=div.querySelector('button.addtask');
-    if(!add){add=document.createElement('button');add.className='addtask';add.textContent='＋ neuer Task';div.appendChild(add);}
-    add.onclick=function(){
-      const label=prompt('Neuer Task am '+key+':');
-      if(!label||!label.trim())return;
-      let maxord=0;TASKS.forEach(function(x){if(x.day_key===key&&x.ord>maxord)maxord=x.ord;});
-      const tk={id:newId('tk'),day_key:key,label:label.trim(),done:false,who:'D',ord:maxord+1,past:past};
-      sbUpsert('tasks',{id:tk.id,day_key:tk.day_key,label:tk.label,done:false,who:'D',ord:tk.ord,hidden:false})
-        .then(function(){TASKS.push(tk);renderTasks();})
-        .catch(function(){});
-    };
+    const offen=TASKS.filter(function(t){return t.day_key===key&&!t.hidden;})
+      .sort(function(a,b){return a.ord-b.ord;});
+    offen.forEach(function(t){t.past=past;ul.appendChild(taskRow(t));});
+    // geloeschte (hidden) Tasks diese Tages
+    const geloescht=TASKS.filter(function(t){return t.day_key===key&&t.hidden;})
+      .sort(function(a,b){return a.ord-b.ord;});
+    const eye=div.querySelector('.dayhead .eye');
+    if(geloescht.length){
+      eye.style.display='';
+      eye.classList.toggle('on',!!SHOWHIDDEN[key]);
+      eye.title='Gelöschte Tasks ein-/ausblenden ('+geloescht.length+')';
+      if(SHOWHIDDEN[key]){
+        const lab=document.createElement('li');lab.className='gone-label';lab.textContent='Gelöscht:';ul.appendChild(lab);
+        geloescht.forEach(function(t){t.past=past;ul.appendChild(taskRow(t));});
+      }
+    }else{eye.style.display='none';eye.classList.remove('on');}
   });
   applyHide();
 }
-sbGet('tasks?select=id,day_key,label,done,who,ord&hidden=eq.false&order=ord.asc')
+sbGet('tasks?select=id,day_key,label,done,who,ord,hidden&order=ord.asc')
   .then(function(rows){TASKS=rows;renderTasks();})
   .catch(function(){});
 
 // ===== Dynamische Packlisten (Supabase: lists + items) =====
 const plWrap=document.getElementById('packlist');
 const plStatus=document.getElementById('packlist-status');
-let PL_LISTS=[],PL_ITEMS=[];
+let PL_LISTS=[],PL_ITEMS=[],SHOWHIDDENL={};
 function loadPack(){
   Promise.all([sbGet('lists?select=*&order=ord.asc'),sbGet('items?select=*&order=ord.asc')])
     .then(function(rows){PL_LISTS=rows[0];PL_ITEMS=rows[1];plStatus.textContent='';renderPack();})
@@ -424,8 +463,6 @@ function loadPack(){
 function renderPack(){
   plWrap.innerHTML='';
   PL_LISTS.filter(function(l){return !l.hidden;}).forEach(function(l){plWrap.appendChild(packCard(l));});
-  const hiddenL=PL_LISTS.filter(function(l){return l.hidden;});
-  if(hiddenL.length)plWrap.appendChild(hiddenBox(hiddenL));
 }
 function packCard(l){
   const card=document.createElement('div');card.className='info';card.dataset.list=l.id;
@@ -439,40 +476,44 @@ function packCard(l){
     sbUpsert('items',{id:newId('i'),list_id:l.id,label:label.trim(),qty:1,ord:maxord+1,done:false,hidden:false})
       .then(loadPack).catch(function(){plStatus.textContent='Speichern fehlgeschlagen — bitte erneut versuchen.';});
   };
-  const eye=document.createElement('button');eye.className='lbtn';eye.textContent='👁';eye.title='Liste ausblenden (Punkte bleiben erhalten)';
-  eye.onclick=function(){sbUpsert('lists',{id:l.id,hidden:true}).then(loadPack);};
+  const eye=document.createElement('button');eye.className='lbtn eye';eye.textContent='👁';eye.style.display='none';
+  eye.onclick=function(){SHOWHIDDENL[l.id]=!SHOWHIDDENL[l.id];renderPack();};
   head.append(h4,add,eye);card.appendChild(head);
   const ul=document.createElement('ul');
   const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden;});
   if(!its.length){const e=document.createElement('li');e.className='empty';e.textContent='— leer —';ul.appendChild(e);}
   its.forEach(function(it){ul.appendChild(itemRow(it));});
   card.appendChild(ul);
-  // ausgeblendete Punkte dieser Liste zurueckholen
+  // geloeschte (hidden) Punkte dieser Liste
   const hid=PL_ITEMS.filter(function(i){return i.list_id===l.id&&i.hidden;});
   if(hid.length){
-    const box=document.createElement('div');box.className='hiddenitems';
-    const t=document.createElement('button');t.className='linkbtn';
-    t.textContent='Ausgeblendete Punkte ('+hid.length+')';
-    const inner=document.createElement('div');inner.style.display='none';
-    hid.forEach(function(it){
-      const b=document.createElement('button');b.className='linkbtn';b.textContent=it.label+' ↩';b.title='Punkt wieder einblenden';
-      b.onclick=function(){sbUpsert('items',{id:it.id,hidden:false}).then(loadPack);};
-      inner.appendChild(b);
-    });
-    t.onclick=function(){inner.style.display=inner.style.display==='none'?'block':'none';};
-    box.append(t,inner);card.appendChild(box);
+    eye.style.display='';
+    eye.classList.toggle('on',!!SHOWHIDDENL[l.id]);
+    eye.title='Gelöschte Punkte ein-/ausblenden ('+hid.length+')';
+    if(SHOWHIDDENL[l.id]){
+      const lab=document.createElement('li');lab.className='gone-label';lab.textContent='Gelöscht:';ul.appendChild(lab);
+      hid.forEach(function(it){ul.appendChild(itemRow(it));});
+    }
   }
   return card;
 }
 function itemRow(it){
   const li=document.createElement('li');li.className='it';li.dataset.id=it.id;
+  const lbl=document.createElement('span');lbl.className='lbl';lbl.textContent=it.label;
+  if(it.hidden){
+    li.classList.add('gone');
+    const re=document.createElement('button');re.className='lbtn del';re.textContent='👁';re.title='Punkt wieder einblenden';
+    re.onclick=function(){sbUpsert('items',{id:it.id,hidden:false}).then(loadPack).catch(function(){});};
+    li.append(lbl,re);
+    return li;
+  }
   if(it.done)li.classList.add('done');
   const cb=document.createElement('span');cb.className='cb';cb.title='Abhaken';
   cb.onclick=function(){
     const nd=!it.done;
     sbUpsert('items',{id:it.id,done:nd}).then(function(){it.done=nd;li.classList.toggle('done',nd);}).catch(function(){});
   };
-  const lbl=document.createElement('span');lbl.className='lbl';lbl.textContent=it.label;lbl.title='Klicken zum Umbenennen';
+  lbl.title='Klicken zum Umbenennen';
   let cancelled=false;
   lbl.onclick=function(){
     if(lbl.contentEditable==='true')return;
@@ -500,20 +541,6 @@ function itemRow(it){
   li.append(hnd,cb,lbl,del);
   initDrag(li,hnd,'item');
   return li;
-}
-function hiddenBox(hiddenL){
-  const box=document.createElement('div');box.className='hiddenlists';
-  const t=document.createElement('button');t.className='linkbtn';
-  t.textContent='Versteckte Listen anzeigen ('+hiddenL.length+')';
-  const inner=document.createElement('span');inner.style.display='none';
-  hiddenL.forEach(function(l){
-    const b=document.createElement('button');b.className='linkbtn';b.textContent=l.title+' ↩';b.title='Liste wieder einblenden';
-    b.onclick=function(){sbUpsert('lists',{id:l.id,hidden:false}).then(loadPack);};
-    inner.appendChild(b);
-  });
-  t.onclick=function(){inner.style.display=inner.style.display==='none'?'inline':'none';};
-  box.append(t,inner);
-  return box;
 }
 loadPack();
 </script>

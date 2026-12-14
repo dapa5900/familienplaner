@@ -18,11 +18,11 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 - **Testdaten bereinigt**: 4 Test-Items + 1 UI-Testtask hart gelöscht (14.12., Anweisung Nutzer)
 - **Vergangene Tage** automatisch ausgeblendet (Button), „heute“-Rand per JS
 - **Publishable-Key** statt Legacy-JWT (GET/POST getestet); Hermes liest Key aus `index.html`
-- API-Konferenz für Hermes: `docs/hermes-api.md`
+- **UI-Runde 14.12. abends** (Branche `feature/ui-feinschliff`): Hinweiszeile entfernt; großer ＋ im Tageskarten-Kopf wie bei den Listen; 👁 bedeutet jetzt „Gelöschtes zeigen" (pro Tag/Liste, Zurückholen an der Zeile), kein Listen-Ausblenden mehr in der UI; Packlisten neu geschnitten: Alfie/Freddie/Daniel/Tina + „Gemeinsam & Rest" (alt `pk_doc`/`pk_car`/`pk_health` hidden, Punkte in `pk_common`); Titel ohne Alter; Chip/🗑 auf einheitlicher Höhe
 
 ## In Arbeit / als Nächstes
 
-1. **Nutzertest der Branche** `feature/dyn-packliste` (lokal: `http://localhost:8017` oder index.html per Doppelklick) — danach Entscheidung Merge auf `main` (erst dann live).
+1. **Nutzertest der Branche** `feature/ui-feinschliff` (lokal: `http://localhost:8017` oder index.html per Doppelklick) — danach Entscheidung Merge auf `main` (erst dann live). Die Branche `feature/dyn-packliste` ist bereits gemerged/live.
 2. RLS + Policies: bewusst erst **nach der Reise** (Daten bleiben bis dahin offen für den Publishable-Key).
 
 ## Geplanter Ablauf

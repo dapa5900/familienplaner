@@ -41,26 +41,20 @@ grant select, insert, update on public.items to anon;
 grant select, insert, update on public.tasks to anon;
 grant select, insert, update on public.lists to anon;
 
--- Listen (Packliste der Reise)
-insert into public.lists (id, title, ord) values
- ('pk_doc','Dokumente & Geld',1),
- ('pk_alfie','Alfie (9)',2),
- ('pk_freddie','Freddie (4)',3),
- ('pk_daniel','Daniel',4),
- ('pk_tina','Tina',5),
- ('pk_car','Gemeinsam / Auto',6),
- ('pk_health','Gesundheit & Kinder-Kram',7)
+-- Listen (4 Personen + 1 Rest; die drei alten Sachlisten sind hidden, ihre Punkte stecken in pk_common)
+insert into public.lists (id, title, ord, hidden) values
+ ('pk_alfie','Alfie',1,false),
+ ('pk_freddie','Freddie',2,false),
+ ('pk_daniel','Daniel',3,false),
+ ('pk_tina','Tina',4,false),
+ ('pk_common','Gemeinsam & Rest',5,false),
+ ('pk_doc','Dokumente & Geld',1,true),
+ ('pk_car','Gemeinsam / Auto',6,true),
+ ('pk_health','Gesundheit & Kinder-Kram',7,true)
 on conflict (id) do nothing;
 
--- Packlisten-Punkte (Mengen im Text, qty bleibt 1)
+-- Packlisten-Punkte (Mengen im Text, qty bleibt 1; Stand 14.12. inkl. Nutzer-Umbenennungen)
 insert into public.items (id, list_id, label, qty, ord) values
- ('i1','pk_doc','Ausweise für alle 4',1,1),
- ('i2','pk_doc','Krankenkarten',1,2),
- ('i3','pk_doc','Impfausweise',1,3),
- ('i4','pk_doc','Führerschein + Fahrzeugschein',1,4),
- ('i5','pk_doc','Kreditkarte ****0933 (Zahlung Eisenach)',1,5),
- ('i6','pk_doc','Hotelbestätigungen offline aufs Handy',1,6),
- ('i7','pk_doc','Ladekabel alle Geräte + Powerbank',1,7),
  ('i10','pk_alfie','8x T-Shirts',1,1),
  ('i11','pk_alfie','8x Unterhosen',1,2),
  ('i12','pk_alfie','8x Paar Socken',1,3),
@@ -107,17 +101,24 @@ insert into public.items (id, list_id, label, qty, ord) values
  ('i557','pk_tina','Waschzeug',1,8),
  ('i558','pk_tina','Persönliche Medikamente',1,9),
  ('i559','pk_tina','Ladekabel + Kopfhörer',1,10),
- ('i60','pk_car','Schlafsack',1,1),
- ('i61','pk_car','Luftbett (aus dem Garten)',1,2),
- ('i62','pk_car','Geschenke-Kistchen',1,3),
- ('i63','pk_car','Präsente Bruder-Familie',1,4),
- ('i64','pk_car','Präsente Freunde Dresden',1,5),
- ('i65','pk_car','Eiskratzer + Warnwesten ×4',1,6),
- ('i66','pk_car','Snacks/Getränke für 3 Fahrten',1,7),
- ('i70','pk_health','Reiseapotheke komplett',1,1),
- ('i71','pk_health','Mittel gegen Reisekrankheit',1,2),
- ('i72','pk_health','Taschentücher + Feuchttücher',1,3),
- ('i73','pk_health','Mitgebsel/Torte Kindergeburtstag',1,4)
+ ('i1','pk_common','Ausweise',1,1),
+ ('i2','pk_common','Krankenkarten',1,2),
+ ('i3','pk_common','Impfausweise',1,3),
+ ('i4','pk_common','Führerschein + Fahrzeugschein',1,4),
+ ('i5','pk_common','Kreditkarte',1,5),
+ ('i6','pk_common','Hotelbestätigungen offline aufs Handy',1,6),
+ ('i7','pk_common','Ladekabel alle Geräte + Powerbank',1,7),
+ ('i60','pk_common','Schlafsack',1,8),
+ ('i61','pk_common','Luftbett (aus dem Garten)',1,9),
+ ('i62','pk_common','Geschenke-Kistchen',1,10),
+ ('i63','pk_common','Präsente Bruder-Familie',1,11),
+ ('i64','pk_common','Präsente Freunde Dresden',1,12),
+ ('i65','pk_common','Eiskratzer + Warnwesten ×4',1,13),
+ ('i66','pk_common','Snacks/Getränke für 3 Fahrten',1,14),
+ ('i71','pk_common','Mittel gegen Reisekrankheit',1,15),
+ ('i70','pk_common','Reiseapotheke komplett',1,16),
+ ('i72','pk_common','Taschentücher + Feuchttücher',1,17),
+ ('i73','pk_common','Mitgebsel/Torte Kindergeburtstag',1,18)
 on conflict (id) do nothing;
 
 -- Tages-Tasks (migrationserhaltend: tN-IDs wie bisher, done/who stehen separat in todos)

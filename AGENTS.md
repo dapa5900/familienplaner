@@ -26,7 +26,7 @@ Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900
 ## Datenhaltung (Supabase, Projekt myecfezqculekkiovsyb)
 
 - Tabelle `todos(id text pk, done bool, who text)` — gemeinsamer Abhak- + Zuweisungsstatus pro Task (`data-id` t1..tNN im HTML).
-- LIVE: `items(id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool)` und `lists(id text pk, title text, kind text, ord int, hidden bool)` — die Packliste auf der Seite ist dynamisch (Punkte anlegen/umbenennen/abhaken/ausblenden direkt auf der Seite; ausgeblendete Punkte pro Liste zurückholbar; ganze Listen per `lists.hidden`).
+- LIVE: `items(id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool)` und `lists(id text pk, title text, kind text, ord int, hidden bool)` — die Packliste auf der Seite ist dynamisch (Punkte anlegen/umbenennen/abhaken/ausblenden direkt auf der Seite; ausgeblendete Punkte pro Liste per 👁 zurückholbar; Ganze-Listen-Hide nur noch per API — UI zeigt nur noch sichtbare Listen; Standard-Schnitt: Alfie/Freddie/Daniel/Tina/Gemeinsam & Rest).
 - LIVE: `tasks(id text pk, day_key text, label text, who text, done bool, ord int, hidden bool)` — Tagesplan ist dynamisch (Tasks anlegen/umbenennen/abhaken/ausblenden direkt auf der Seite; ↦ verschiebt offene Tasks aus vergangenen Tagen). Migrierte Tasks behalten ihre tN-IDs.
 - Label-Konventionen: Mengen im Text (`8x T-Shirts`, `qty` ungenutzt); Maps-Links im Task-Label als `[[Text|URL]]`-Markup.
 - Hermes fuellt Listen/Items direkt per REST (kein SQL noetig) — Konventionen und Beispiele in `docs/hermes-api.md`.

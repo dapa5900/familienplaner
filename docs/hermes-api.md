@@ -38,7 +38,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 - `todos`: `t1..tNN` Bestandsreserven — **nie umnummerieren, nie wiederverwenden**.
 - Tages-Tasks: migrierte behalten ihre `tN`-IDs; neue Tasks `'tk' + Date.now()` (Millisekunden), z. B. `tk1765700100123`.
 - `items`: Seed-Bestand `iNN`; neue Items `'i' + Date.now()`.
-- `lists`: Präfix = Kontext, frei wählbar aber stabil: `pk_*` (Packliste Reise; u.a. `pk_daniel`, `pk_tina`), `w2026-51_*` (Kalenderwoche), `geb261218_*` (Event).
+- `lists`: Präfix = Kontext, frei wählbar aber stabil: `pk_*` (Packliste Reise: `pk_alfie`, `pk_freddie`, `pk_daniel`, `pk_tina`, `pk_common` = "Gemeinsam & Rest"; die alten `pk_doc`/`pk_car`/`pk_health` sind `hidden` und werden nicht mehr gerendert), `w2026-51_*` (Kalenderwoche), `geb261218_*` (Event).
 - `tasks.day_key`: ISO-Datum, z. B. `2026-12-18`. Tagesblöcke (24.–26.12.) nutzen das Startdatum.
 - `lists.hidden=true` blendet eine ganze Liste aus; die Items bleiben unverändert erhalten.
 
@@ -47,7 +47,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 1. Erst GET (no-store), dann schreiben — bestehende `ord`/`hidden`-Werte respektieren.
 2. Neues Item ans Listenende: `ord` = (max `ord` der Liste) + 1.
 3. Wer-Zuweisung (`todos.who`, `tasks.who`): genau ein Wert, nur `D` oder `T`.
-4. Liste ausblenden: `lists.hidden=true`; wieder einblenden: `hidden=false`. Nie Items löschen dafür.
+4. Ausblenden = immer pro Punkt/Task über `items.hidden`/`tasks.hidden=true`. Die Seite zeigt dafür ein 👁 am Kartenkopf (Liste/Tag): Klick blendet die gelöschten Punkte/Tasks ein, das 👁 an der Zeile holt sie zurück (`hidden=false`). Ganzen Listen `lists.hidden=true` setzt die UI nicht mehr (nur API; die alten Sachlisten sind so verborgen) — unaufgeräumte leere Listen besser vermeiden.
 5. Umsortieren: `ord`-Werte per Upsert neu setzen. Die Seite sortiert per Drag & Drop (Griff ✥) und nummeriert `ord` dann fortlaufend ab 1 neu; beim Task-Drag ändert sich `day_key`, beim Punkt-Drag zwischen Listen `list_id`. Hermes hält sich an dieselbe Fortlaufend-Nummerierung.
 6. Texte: Deutsch; Maps-Links nur in Task-Labels, Linktext = Familien-Ortsname (AGENTS.md-Konvention).
 7. Neue Listen (z. B. Wochenliste, neue Reise): einfach `lists`-Zeile + `items`-Zeilen mit passendem `list_id` anlegen — kein SQL, kein Code nötig.
