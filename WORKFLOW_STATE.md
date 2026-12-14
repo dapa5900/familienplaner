@@ -18,7 +18,7 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 - **Testdaten bereinigt**: 4 Test-Items + 1 UI-Testtask hart gelöscht (14.12., Anweisung Nutzer)
 - **Vergangene Tage** automatisch ausgeblendet (Button), „heute“-Rand per JS
 - **Publishable-Key** statt Legacy-JWT (GET/POST getestet); Hermes liest Key aus `index.html`
-- **UI-Runde 14.12. abends** (Branche `feature/ui-feinschliff`): Hinweiszeile entfernt; ＋ wieder **unterhalb der Liste, linksbündig** („＋ neuer Task" / „＋ neuer Punkt", in Tages- und Packkarten); 👁 sitzt **dauerhaft** im Kartenkopf (ausgegraut = nichts gelöscht) und bedeutet „Gelöschtes zeigen" (Zurückholen an der Zeile), kein Listen-Ausblenden mehr in der UI; 🗑 löscht **ohne Rückfrage** (bleibt weiches `hidden`); 🗑 in Task-Zeilen größer als die D/T-Chips; Packlisten neu geschnitten: Alfie/Freddie/Daniel/Tina + „Gemeinsam & Rest" (alt `pk_doc`/`pk_car`/`pk_health` hidden, Punkte in `pk_common`); Titel ohne Alter; Chip/🗑 auf gleicher Höhe
+- **UI-Runde 14.12. abends** (Branche `feature/ui-feinschliff`): Hinweiszeile entfernt; ＋ wieder **unterhalb der Liste, linksbündig** (Tageskarten: nur das große Plus „＋", Packlisten: „＋ neuer Punkt"); 👁 sitzt **dauerhaft** im Kartenkopf (ausgegraut = nichts gelöscht) und bedeutet „Gelöschtes zeigen" (Zurückholen an der Zeile), kein Listen-Ausblenden mehr in der UI; 🗑 löscht **ohne Rückfrage** (bleibt weiches `hidden`); 🗑 in Task-Zeilen größer als die D/T-Chips; Packlisten neu geschnitten: Alfie/Freddie/Daniel/Tina + „Gemeinsam & Rest" (alt `pk_doc`/`pk_car`/`pk_health` hidden, Punkte in `pk_common`); Titel ohne Alter; Chip/🗑 auf gleicher Höhe
 
 ## In Arbeit / als Nächstes
 

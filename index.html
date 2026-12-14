@@ -67,6 +67,8 @@ li.empty{color:var(--muted);font-style:italic}
 /* Plus unterhalb der Liste, linksbuendig (Tageskarten + Packlisten) */
 button.addtask{display:block;border:none;background:none;color:var(--accent);cursor:pointer;
   font-size:.85rem;padding:7px 0 0;text-align:left;text-decoration:underline}
+/* Tageskarten: nur das Plus, etwas grosser */
+button.addplus{font-size:1.2rem;font-weight:600;line-height:1;padding:5px 0 0;text-decoration:none}
 /* Auge ohne geloeschte Eintraege: ausgegraut, Klick ohne Wirkung */
 .lbtn.off,.lbtn.off:hover{opacity:.22;cursor:default}
 li.gone{opacity:.5}
@@ -443,7 +445,7 @@ function renderTasks(){
     }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine gelöschten Tasks';}
     // Plus unterhalb der Liste
     let add=div.querySelector('button.addtask');
-    if(!add){add=document.createElement('button');add.className='addtask';add.textContent='＋ neuer Task';div.appendChild(add);}
+    if(!add){add=document.createElement('button');add.className='addtask addplus';add.textContent='＋';add.title='Neuer Task';div.appendChild(add);}
     add.onclick=function(){
       const label=prompt('Neuer Task am '+key+':');
       if(!label||!label.trim())return;
