@@ -158,6 +158,6 @@ insert into public.tasks (id, day_key, label, who, done, ord, hidden) values
  ('t32','2026-12-27','Waschgang beim Bruder (einmal) — am 27., damit genug Zeit zum Trocknen bleibt','T',false,1,false),
  ('t33','2026-12-29','Check-in [[Unterkunft Eisenach|https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach]] 15:00–23:00 — Zahlung VOR ORT: 76,50 €, Kreditkarte ****0933 einpacken!','D',false,1,false),
  ('t34','2026-12-30','Frühstück selbst organisieren (Hotel ohne Verpflegung): B&B-Frühstück dazu buchen ODER Bäcker Eisenach ODER Vorrat aus Jülich','T',false,1,false),
- ('t35','2026-12-30','Mitbringen für Silvester bei den Freunden absprechen','D',false,2,false),
+ ('t35','2026-12-30','Mitbringen für Silvester bei den Freunden absprechen','D',false,2,true),
  ('t36','2027-01-02','Rückreise: Verpflegung, letzte Wäsche zusammenrechnen — mit Puffer gut bis Berlin kommen','D',false,1,false)
 on conflict (id) do nothing;
