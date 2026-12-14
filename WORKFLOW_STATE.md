@@ -15,7 +15,7 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 - **Dynamischer Tagesplan**: alle tN-Tasks in `tasks` migriert (IDs + Status erhalten), Tasks anlegen/umbenennen/abhaken/ausblenden direkt auf der Seite; offene Tasks in vergangenen Tagen per ↦ nach hinten verschieben; Maps-Links als `[[Text|URL]]`-Markup
 - **Neue Klick-Logik**: nur das Kästchen hackt ab; Klick auf den Text öffnet den Editor (Enter = speichern, Esc = abbrechen)
 - **Drag & Drop**: Punkte und Tasks am 6-Punkt-Griff ⠿ ziehen — Sortieren, Punkte zwischen Listen, Tasks zwischen Tageskarten (Persistenz `ord`/`day_key`/`list_id`); Buttons bleiben erhalten; Zuweisungs-Chips (D/T) mit fester Breite, damit beim Umschalten nichts springt
-- **Testdaten bereinigt**: 4 Test-Items + 1 UI-Testtask hart gelöscht (14.12., Anweisung Nutzer)
+- **Testdaten bereinigt**: 4 Test-Items + 1 UI-Testtask hart gelöscht (14.12., Anweisung Nutzer); Rest-Testtask `tk1797256882554` („test", 27.12.) hart gelöscht (15.12., Anweisung Nutzer) — DB jetzt frei von Testobjekten: 36 sichtbare Tasks, 64 Punkte, 5 Listen
 - **Vergangene Tage** automatisch ausgeblendet (Button), „heute“-Rand per JS
 - **Publishable-Key** statt Legacy-JWT (GET/POST getestet); Hermes liest Key aus `index.html`
 - **UI-Runde 14.12. abends** (Branche `feature/ui-feinschliff`): Hinweiszeile entfernt; ＋ wieder **unterhalb der Liste, linksbündig** (Tageskarten: nur das große Plus „＋", Packlisten: „＋ neuer Punkt"); 👁 sitzt **dauerhaft** im Kartenkopf (ausgegraut = nichts gelöscht) und bedeutet „Gelöschtes zeigen" (Zurückholen an der Zeile), kein Listen-Ausblenden mehr in der UI; 🗑 löscht **ohne Rückfrage** (bleibt weiches `hidden`); 🗑 in Task-Zeilen größer als die D/T-Chips; Packlisten neu geschnitten: Alfie/Freddie/Daniel/Tina + „Gemeinsam & Rest" (alt `pk_doc`/`pk_car`/`pk_health` hidden, Punkte in `pk_common`); Titel ohne Alter; Chip/🗑 auf gleicher Höhe
@@ -33,5 +33,4 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 ## Offene Punkte
 
 - Kindergeburtstag Fr: Ort/Zeit der Abholung noch offen.
-- Ein von dir angelegter, ausgeblendeter Task `test` (27.12., `tk1797256882554`) liegt noch in der DB — sag Bescheid, wenn er auch hart gelöscht werden soll.
-- `todos`-Tabelle ist nur noch Reserve (Seit-CRUD läuft über `tasks`/`items`).
+- `todos`-Tabelle ist nur noch Reserve (Task-CRUD läuft über `tasks`/`items`), die 40 Alt-Zeilen bleiben als Backup liegen.
