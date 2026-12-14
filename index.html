@@ -65,6 +65,13 @@ li.empty{color:var(--muted);font-style:italic}
 button.addtask{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:4px 0 0;text-decoration:underline}
 li.task .lbtn{margin-left:2px}
 select.mvsel{font-size:.8rem;max-width:180px}
+/* Klick-Logik Tasks: nur das Kaestchen hackt ab, Text oeffnet Editor */
+li.task .cb{position:relative;cursor:pointer}
+li.task .cb::before{content:'';position:absolute;inset:-7px}
+/* Drag & Drop */
+.handle{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+li.dragging{opacity:.35}
+li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
 </style>
 </head>
 <body>
@@ -82,7 +89,7 @@ select.mvsel{font-size:.8rem;max-width:180px}
 🏖️ Ferien Berlin: 23.12.–02.01. · letzter Schultag Di 22.12. · Schule wieder Mo 4.1.</div>
 
 <h2>Tagesplan</h2>
-<p class="note" style="margin:0 0 10px">Klick auf einen Task = abhaken · Doppelklick auf den Text = bearbeiten · ＋ = neuer Task · 🗑 = ausblenden · ↦ = nach hinten verschieben</p>
+<p class="note" style="margin:0 0 10px">Klick aufs Kästchen ☐ = abhaken · Klick auf den Text = bearbeiten · ✥ = ziehen (sortieren oder in anderen Tag) · ＋ = neuer Task · 🗑 = ausblenden · ↦ = nach hinten verschieben</p>
 
 <div class="day" data-date="2026-12-13"><h3>So, 13.12.</h3><div class="sub">Zuhause</div></div>
 
@@ -201,6 +208,89 @@ function fillLabel(span,label){
   if(last<label.length)span.appendChild(document.createTextNode(label.slice(last)));
 }
 
+// ===== Drag & Drop (Pointer-Events; Griff ✥ am Zeilenanfang; auch per Touch) =====
+let DROP_MARKER=null;
+function initDrag(li,handle,kind){
+  handle.addEventListener('pointerdown',function(e){
+    if(e.button!==undefined&&e.button!==0)return;
+    const id=e.pointerId,sx=e.clientX,sy=e.clientY;
+    let active=false,target=null;
+    function move(ev){
+      if(ev.pointerId!==id)return;
+      if(!active){
+        if(Math.abs(ev.clientX-sx)<8&&Math.abs(ev.clientY-sy)<8)return;
+        active=true;li.classList.add('dragging');
+        DROP_MARKER=document.createElement('li');DROP_MARKER.className='dropline';
+      }
+      target=pickTarget(ev.clientX,ev.clientY,kind);
+      if(DROP_MARKER){
+        if(!target)DROP_MARKER.remove();
+        else if(target.before)target.before.parentNode.insertBefore(DROP_MARKER,target.before);
+        else{const ul=target.container.querySelector(kind==='task'?'ul.tasks':'ul');if(ul)ul.appendChild(DROP_MARKER);else DROP_MARKER.remove();}
+      }
+      if(ev.clientY<70)window.scrollBy(0,-14);
+      else if(ev.clientY>window.innerHeight-70)window.scrollBy(0,14);
+    }
+    function up(ev){
+      if(ev.pointerId!==id)return;
+      window.removeEventListener('pointermove',move);
+      window.removeEventListener('pointerup',up);
+      window.removeEventListener('pointercancel',up);
+      li.classList.remove('dragging');
+      if(DROP_MARKER){DROP_MARKER.remove();DROP_MARKER=null;}
+      if(active&&target)applyDrop(li,kind,target);
+    }
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',up);
+    window.addEventListener('pointercancel',up);
+  });
+}
+function pickTarget(x,y,kind){
+  const sel=kind==='task'?'.day[data-date]':'#packlist .info';
+  for(const c of document.querySelectorAll(sel)){
+    const r=c.getBoundingClientRect();
+    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
+      const rows=[...c.querySelectorAll(kind==='task'?'ul.tasks > li.task:not(.dragging)':'ul > li.it:not(.dragging)')];
+      let before=null;
+      for(const row of rows){const rr=row.getBoundingClientRect();if(y<rr.top+rr.height/2){before=row;break;}}
+      return {container:c,before};
+    }
+  }
+  return null;
+}
+function applyDrop(li,kind,target){
+  const id=li.dataset.id;
+  const rows=[...target.container.querySelectorAll(kind==='task'?'ul.tasks > li.task':'ul > li.it')].filter(function(l){return l.dataset.id!==id;});
+  const order=rows.slice();
+  if(target.before)order.splice(order.indexOf(target.before),0,li);
+  else order.push(li);
+  const newIndex=order.indexOf(li)+1;
+  if(kind==='task'){
+    const day=target.container,key=day.dataset.date;
+    const tk=TASKS.find(function(t){return t.id===id;});
+    if(tk){tk.day_key=key;tk.past=(day.dataset.end||key)<TODAY;}
+    order.forEach(function(row,i){
+      const t=TASKS.find(function(x){return x.id===row.dataset.id;});
+      if(!t)return;
+      if(t.ord!==i+1){t.ord=i+1;sbUpsert('tasks',{id:t.id,ord:i+1}).catch(function(){});}
+    });
+    if(tk)sbUpsert('tasks',{id:id,day_key:key,ord:newIndex}).catch(function(){});
+    renderTasks();
+  } else {
+    const listId=target.container.dataset.list;
+    const it=PL_ITEMS.find(function(i){return i.id===id;});
+    if(!it||!listId)return;
+    const oldList=it.list_id;it.list_id=listId;
+    order.forEach(function(row,i){
+      const x=PL_ITEMS.find(function(p){return p.id===row.dataset.id;});
+      if(!x)return;
+      if(x.ord!==i+1){x.ord=i+1;sbUpsert('items',{id:x.id,ord:i+1}).catch(function(){});}
+    });
+    sbUpsert('items',{id:id,list_id:listId,ord:newIndex}).catch(function(){});
+    if(oldList!==listId)loadPack();else loadPack();
+  }
+}
+
 // ===== Dynamische Tages-Tasks (Supabase: tasks) =====
 let TASKS=[];
 function setWho(li,w){
@@ -214,12 +304,13 @@ function setWho(li,w){
 function taskRow(tk){
   const li=document.createElement('li');li.className='task';li.dataset.id=tk.id;
   if(tk.done)li.classList.add('done');
-  const cb=document.createElement('span');cb.className='cb';
-  const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Doppelklick zum Bearbeiten';
+  const cb=document.createElement('span');cb.className='cb';cb.title='Abhaken';
+  const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Bearbeiten';
   fillLabel(lbl,tk.label);
-  li.append(cb,lbl);
+  const hnd=document.createElement('span');hnd.className='lbtn handle';hnd.textContent='✥';hnd.title='Ziehen: sortieren oder in anderen Tag verschieben';
+  li.append(hnd,cb,lbl);
+  initDrag(li,hnd,'task');
   // verschieben: nur bei vergangenen, offenen Tasks
-  const dayDiv=li.closest; // nicht noetig, Tag kommt beim Rendern herein
   if(tk.past&&!tk.done){
     const mv=document.createElement('button');mv.className='lbtn';mv.textContent='↦';mv.title='Nach hinten verschieben';
     mv.onclick=function(e){
@@ -261,27 +352,32 @@ function taskRow(tk){
   };
   li.appendChild(who);
   li.dataset.who=(tk.who==='T')?'T':'D';
-  // Klick = abhaken (ausser beim Bearbeiten)
-  li.style.cursor='pointer';
-  li.addEventListener('click',function(e){
-    if(e.target.isContentEditable||e.target.closest('button')||e.target.closest('select')||e.target.tagName==='A')return;
+  // Klick aufs Kaestchen = abhaken
+  cb.addEventListener('click',function(e){
+    e.stopPropagation();
     const nd=!tk.done;tk.done=nd;
     li.classList.toggle('done',nd);
     sbUpsert('tasks',{id:tk.id,done:nd}).catch(function(){});
     if(document.body.classList.contains('hide-done'))applyHide();
   });
-  // Doppelklick = Text bearbeiten (Rohformat inkl. [[..|..]]-Markup)
-  lbl.addEventListener('dblclick',function(e){
-    e.stopPropagation();
-    if(lbl.contentEditable==='true')return;
+  // Klick auf den Text = Editor (Rohformat inkl. [[..|..]]-Markup); Enter speichert, Esc bricht ab
+  let editing=false,cancelled=false;
+  lbl.addEventListener('click',function(e){
+    if(editing)return;
+    editing=true;cancelled=false;
     lbl.contentEditable='true';lbl.textContent=tk.label;lbl.focus();
+    const range=document.createRange();range.selectNodeContents(lbl);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
   });
-  lbl.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();lbl.blur();}});
+  lbl.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();lbl.blur();}
+    if(e.key==='Escape'){cancelled=true;lbl.blur();}
+  });
   lbl.addEventListener('blur',function(){
-    if(lbl.contentEditable!=='true')return;
-    lbl.contentEditable='false';
+    if(!editing)return;
+    editing=false;lbl.contentEditable='false';
     const v=lbl.textContent.trim();
-    if(v&&v!==tk.label){tk.label=v;fillLabel(lbl,v);sbUpsert('tasks',{id:tk.id,label:v}).catch(function(){});}
+    if(!cancelled&&v&&v!==tk.label){tk.label=v;fillLabel(lbl,v);sbUpsert('tasks',{id:tk.id,label:v}).catch(function(){});}
     else fillLabel(lbl,tk.label);
   });
   return li;
@@ -329,7 +425,7 @@ function renderPack(){
   if(hiddenL.length)plWrap.appendChild(hiddenBox(hiddenL));
 }
 function packCard(l){
-  const card=document.createElement('div');card.className='info';
+  const card=document.createElement('div');card.className='info';card.dataset.list=l.id;
   const head=document.createElement('div');head.className='packhead';
   const h4=document.createElement('h4');h4.textContent=l.title;
   const add=document.createElement('button');add.className='lbtn';add.textContent='＋';add.title='Neuen Punkt anlegen';
@@ -366,7 +462,7 @@ function packCard(l){
   return card;
 }
 function itemRow(it){
-  const li=document.createElement('li');li.className='it';
+  const li=document.createElement('li');li.className='it';li.dataset.id=it.id;
   if(it.done)li.classList.add('done');
   const cb=document.createElement('span');cb.className='cb';cb.title='Abhaken';
   cb.onclick=function(){
@@ -374,17 +470,22 @@ function itemRow(it){
     sbUpsert('items',{id:it.id,done:nd}).then(function(){it.done=nd;li.classList.toggle('done',nd);}).catch(function(){});
   };
   const lbl=document.createElement('span');lbl.className='lbl';lbl.textContent=it.label;lbl.title='Klicken zum Umbenennen';
+  let cancelled=false;
   lbl.onclick=function(){
     if(lbl.contentEditable==='true')return;
+    cancelled=false;
     lbl.contentEditable='true';lbl.focus();
     const range=document.createRange();range.selectNodeContents(lbl);
     const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
   };
-  lbl.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();lbl.blur();}});
+  lbl.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();lbl.blur();}
+    if(e.key==='Escape'){cancelled=true;lbl.blur();}
+  });
   lbl.addEventListener('blur',function(){
     lbl.contentEditable='false';
     const v=lbl.textContent.trim();
-    if(v&&v!==it.label){it.label=v;sbUpsert('items',{id:it.id,label:v}).catch(function(){});}
+    if(!cancelled&&v&&v!==it.label){it.label=v;sbUpsert('items',{id:it.id,label:v}).catch(function(){});}
     else lbl.textContent=it.label;
   });
   const del=document.createElement('button');del.className='lbtn';del.textContent='🗑';del.title='Punkt ausblenden';
@@ -392,7 +493,9 @@ function itemRow(it){
     if(!confirm('Punkt ausblenden: "'+it.label+'"'))return;
     sbUpsert('items',{id:it.id,hidden:true}).then(loadPack);
   };
-  li.append(cb,lbl,del);
+  const hnd=document.createElement('span');hnd.className='lbtn handle';hnd.textContent='✥';hnd.title='Ziehen: sortieren oder in andere Liste verschieben';
+  li.append(hnd,cb,lbl,del);
+  initDrag(li,hnd,'item');
   return li;
 }
 function hiddenBox(hiddenL){

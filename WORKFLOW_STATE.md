@@ -13,6 +13,9 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 - **Dynamische Packliste** (Branche `feature/dyn-packliste`): ＋ anlegen, Doppelklick/Klick = umbenennen, abhaken, 🗑 ausblenden (pro Liste zurückholbar), 👁 ganze Listen aus-/einblenden
 - **Mengen als Text** (`8x T-Shirts`), kein Mengenstepper mehr; Listen **Daniel und Tina getrennt**
 - **Dynamischer Tagesplan**: alle tN-Tasks in `tasks` migriert (IDs + Status erhalten), Tasks anlegen/umbenennen/abhaken/ausblenden direkt auf der Seite; offene Tasks in vergangenen Tagen per ↦ nach hinten verschieben; Maps-Links als `[[Text|URL]]`-Markup
+- **Neue Klick-Logik**: nur das Kästchen hackt ab; Klick auf den Text öffnet den Editor (Enter = speichern, Esc = abbrechen)
+- **Drag & Drop**: Punkte und Tasks am Griff ✥ ziehen — Sortieren, Punkte zwischen Listen, Tasks zwischen Tageskarten (Persistenz `ord`/`day_key`/`list_id`); Buttons bleiben erhalten
+- **Testdaten bereinigt**: 4 Test-Items + 1 UI-Testtask hart gelöscht (14.12., Anweisung Nutzer)
 - **Vergangene Tage** automatisch ausgeblendet (Button), „heute“-Rand per JS
 - **Publishable-Key** statt Legacy-JWT (GET/POST getestet); Hermes liest Key aus `index.html`
 - API-Konferenz für Hermes: `docs/hermes-api.md`
@@ -20,8 +23,7 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 ## In Arbeit / als Nächstes
 
 1. **Nutzertest der Branche** `feature/dyn-packliste` (lokal: `http://localhost:8017` oder index.html per Doppelklick) — danach Entscheidung Merge auf `main` (erst dann live).
-2. **Drag & Drop**: Sortierung in Listen + Tasks zwischen Tageskarten (Persistenz `ord`/`day_key`); Buttons bleiben Fallback.
-3. RLS + Policies: bewusst erst **nach der Reise** (Daten bleiben bis dahin offen für den Publishable-Key).
+2. RLS + Policies: bewusst erst **nach der Reise** (Daten bleiben bis dahin offen für den Publishable-Key).
 
 ## Geplanter Ablauf
 
@@ -31,5 +33,5 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 ## Offene Punkte
 
 - Kindergeburtstag Fr: Ort/Zeit der Abholung noch offen.
-- Testdatenreste in der DB (alles `hidden`, unsichtbar): items `i999000001..999000004`, ein `tk...`-Task — bei Bedarf per API/`hidden=false` sicht- und löschbar machen oder liegen lassen.
+- Ein von dir angelegter, ausgeblendeter Task `test` (27.12., `tk1797256882554`) liegt noch in der DB — sag Bescheid, wenn er auch hart gelöscht werden soll.
 - `todos`-Tabelle ist nur noch Reserve (Seit-CRUD läuft über `tasks`/`items`).

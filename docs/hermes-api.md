@@ -48,7 +48,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 2. Neues Item ans Listenende: `ord` = (max `ord` der Liste) + 1.
 3. Wer-Zuweisung (`todos.who`, `tasks.who`): genau ein Wert, nur `D` oder `T`.
 4. Liste ausblenden: `lists.hidden=true`; wieder einblenden: `hidden=false`. Nie Items löschen dafür.
-5. Umsortieren: `ord`-Werte per Upsert neu setzen.
+5. Umsortieren: `ord`-Werte per Upsert neu setzen. Die Seite sortiert per Drag & Drop (Griff ✥) und nummeriert `ord` dann fortlaufend ab 1 neu; beim Task-Drag ändert sich `day_key`, beim Punkt-Drag zwischen Listen `list_id`. Hermes hält sich an dieselbe Fortlaufend-Nummerierung.
 6. Texte: Deutsch; Maps-Links nur in Task-Labels, Linktext = Familien-Ortsname (AGENTS.md-Konvention).
 7. Neue Listen (z. B. Wochenliste, neue Reise): einfach `lists`-Zeile + `items`-Zeilen mit passendem `list_id` anlegen — kein SQL, kein Code nötig.
 
@@ -65,8 +65,8 @@ curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/items?on_conflict
   -H "Prefer: resolution=merge-duplicates,return=minimal" \
   -d '{"id":"i1765700000","list_id":"pk_alfie","label":"Regenhose","qty":1,"ord":14}'
 
-#Item umbenennen / Menge ändern (gleiches Muster, nur geänderte Felder)
--d '{"id":"i1765700000","label":"Regenhose + Regenjacke","qty":2}'
+#Item umbenennen (qty ungenutzt — Mengen im Label-Text)
+-d '{"id":"i1765700000","label":"Regenhose + Regenjacke"}'
 
 #Liste komplett ausblenden / wieder zeigen
 curl -X POST ".../rest/v1/lists?on_conflict=id" -H ... \
