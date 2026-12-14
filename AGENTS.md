@@ -4,7 +4,7 @@ Familien-Reise-/Urlaubsplaner (Berlin -> Braunschweig -> Jülich -> Eisenach -> 
 
 ## Live
 
-- Seite: https://dapa5900.github.io/weihnachtsplaner/
+- Seite: https://dapa5900.github.io/familienplaner/
 - Repo: https://github.com/dapa5900/familienplaner (public, GitHub Pages von Hauptzweig-Wurzel)
 
 ## Kommandos
@@ -13,22 +13,45 @@ Familien-Reise-/Urlaubsplaner (Berlin -> Braunschweig -> Jülich -> Eisenach -> 
 git push origin main        # veröffentlicht Änderungen (~1 Min. bis live)
 ```
 
-Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900.github.io/weihnachtsplaner/` -> 200, und geänderter Inhalt per grep im curl-Ausgabe-HTML prüfen.
+Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900.github.io/familienplaner/` -> 200, und geänderter Inhalt per grep im curl-Ausgabe-HTML prüfen.
 
 ## Struktur
 
 - `index.html` — die komplette Seite (HTML + CSS in einer Datei, kein Build-Schritt)
 - `data/todo.md` — Sammel-Notizen aus dem Hermes-Chat (Inhaltsquelle; treibt den Seiteninhalt)
+- `data/supabase_setup.sql` — DDL/Seed für die Supabase-Tabellen (idempotent)
+- `WORKFLOW_STATE.md` — gemeinsamer Arbeitsstand: was erledigt ist, was als Nächstes kommt
+
+## Datenhaltung (Supabase, Projekt myecfezqculekkiovsyb)
+
+- Tabelle `todos(id text pk, done bool, who text)` — gemeinsamer Abhak- + Zuweisungsstatus pro Task (`data-id` t1..tNN im HTML).
+- Geplant: `items(id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool)` für dynamische Listen (Packlisten) und `tasks(id text pk, day_key text, label text, who text, done bool, hidden bool)` für dynamische Tasks. Loeschen = soft-delete ueber `hidden`.
+- Seiten-JS nutzt den Legacy-anon-Key aus `index.html` (REST-Upserts via `on_conflict=id`, `Prefer: resolution=merge-duplicates,return=minimal`). GET immer mit `cache:'no-store'`.
+- DDL ist per REST nicht moeglich — Tabellen/Spalten aendert der Nutzer per SQL-Editor. Nach dem Anlegen IMMER Grant ausfuehren, z. B. `grant select, insert, update on public.items to anon;` — ohne Grant liefert die Seite 401 bzw. leere Listen.
+- service_role-Key und DB-Passwort: NIEMALS in den Code oder ins Repo.
 
 ## Konventionen (wichtig)
 
-- Sprache: Deutsch. Einzelne statische HTML-Datei, System-Fonts, Tageskarten (ein Tag = eine Karte), Wer-Chips (D/T/Kind/Groß), fixe Buchungen als Info-Boxen.
-- **Abhaken ist agentengesteuert**: Der erledigt-Status steht fest im HTML (`li` mit Klasse `done`, Kästchen-Optik über `.cb`). Nicht anklickbar machen, kein localStorage — gemeinsame Sichtbarkeit läuft aktuell über den Hermes-Assistenten (Chat -> Status ändern -> push). Ein Supabase-gestütztes Self-Service-Abhaken ist geplant, aber noch nicht beauftragt.
+- Sprache: Deutsch. Einzelne statische HTML-Datei, System-Fonts, Tageskarten (ein Tag = eine Karte).
+- **Wer-Chips: genau einer pro Task, nur D oder T.** Klick aufs Icon wechselt D<->T und speichert in `todos.who`. Kein Dropdown neben dem Task.
+- **Keine Zeit-Chips im Task** — Timing steht in der `.sub`-Zeile der Tageskarte.
+- **Maps-Links inline im Tasktext**, Linktext = der Familienname des Ortes (z. B. "Kino Toni", "Familienpraxis Weißensee"), Strasse nur in der Maps-URL. Kein Maps-Link fuer Zuhause/Garten.
+- Keine Status-/Meta-Boxen oben (kein Sammelphasen-Banner, keine Orte-Uebersicht).
+- **Abhaken ist Supabase-gesteuert** (alle Geräte sehen dasselbe). Task-Inhalte/IDs pflegt weiterhin der Assistent per Chat; IDs sind der Schluessel zur Datenbank, nie umnummerieren.
 - **Kein Cron/Auto-Deploy**: pushen nur, wenn Inhalte bewusst geändert wurden.
 - Wochentage vor jeder Datums-Aussage verifizieren (Silvester 2026 = Donnerstag).
-- Repo ist öffentlich — keine Geheimnisse (API-Keys, Passwörter) in den Code. Ein späterer Supabase-`anon`/publishable-Key ist dafür erlaubt; ein `service_role`-Key darf NIEMALS hierhin.
+- Repo ist öffentlich — keine Geheimnisse (API-Keys, Passwörter) in den Code. Ein Supabase-`anon`/publishable-Key ist dafür erlaubt; ein `service_role`-Key darf NIEMALS hierhin.
+
+## Planungsregeln (vom Nutzer gesetzt — bei jeder Planung anwenden)
+
+- **Arbeitszeit:** beide Eltern arbeiten bis ~16 Uhr — Aufgaben/Termine nachmittags oder abends einplanen, nie "vormittags" für Elternaufgaben.
+- **Geografie zuerst:** To-dos nach Wegen bündeln (z. B. Bibliothek + Kino Toni am selben Tag). Orte per Websuche/Maps verifizieren.
+- **Stammorte:** Familienpraxis Weißensee (Dr. Hintner, Langhansstraße 117) = Hausarzt für alle Arzttermine; Kino Toni, Antonplatz 1; Heinrich-Böll-Bibliothek, Greifswalder Str. 87; Zuhause/Garten = Am Steinberg 18, 13086 Berlin.
+- **Packmengen:** Unterhosen/Socken/T-Shirts = volle Reisetage inkl. Puffer (täglicher Wechsel). Hosen = ca. 1/3 der Reisetage (Kurzform nur Sommer). Bettwäsche NIE einplanen, wenn Hotels/Gastgeber sie stellen — nur eigenes Bettzeug (Kissen, Schlafsack, Luftbett) wird mitgenommen.
+- **Wäsche-Logik:** Mengen entlang des Waschtags rechnen (diese Reise: Waschen am 27.12. in Jülich -> Bedarf 22.–28. + Puffer, danach 29.12.–2.1.).
 
 ## Arbeitsteilung
 
 - Inhalt (To-dos, Termine, Status): läuft über Hermes-Chat; dort wird `data/todo.md` gepflegt und die Seite neu generiert.
 - App-Funktionalität / Ausbau zum Familien-Tool: über OpenCode in diesem Ordner.
+- Diese Datei ist die gemeinsame Referenz für beide Werkzeuge — bei Regelaenderungen hier nachziehen.
