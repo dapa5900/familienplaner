@@ -10,8 +10,10 @@ Stand: Mo, 14.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
 - Layout nach Wunsch: keine Zeit-Chips, Icons rechtsbündig, Maps-Links inline mit Familien-Ortsnamen, keine Banner/Orte-Boxen oben
 - Inhalte: Kino-Tickets + Bibliothek am Mi, Waschtag So 27.12., Alfie 14:15 Fr, Großeltern im Hotel, Tasks am 24.12. gelöscht
 - Supabase-Tabellen `items`, `lists`, `tasks` inkl. Grants angelegt; Packliste dorthin geseedet (53 Items, 6 Listen)
-- **Umbau dynamische Packliste** (Branche `feature/dyn-packliste`): Punkte anlegen (＋), umbenennen (Klick), Menge −/+, abhaken, ausblenden (🗑 = `hidden`); ganze Listen aus-/einblenden (👁 / „Versteckte Listen anzeigen"); API-Konferenz in `docs/hermes-api.md`
+- **Umbau dynamische Packliste** (Branche `feature/dyn-packliste`): Punkte anlegen (＋), umbenennen (Klick), Menge −/+, abhaken, ausblenden (🗑 = `hidden`); ganze Listen aus-/einblenden (👁 / „Versteckte Listen anzeigen“); API-Konferenz in `docs/hermes-api.md`
 - **Vergangene Tage** automatisch ausgeblendet (Button „Vergangene Tage anzeigen“); „heute“-Rand wandert per JS mit (kein hartkodiertes Datum mehr)
+- **Publishable-Key übernommen** (auf der Feature-Branche): GET 200 / POST 201 getestet — das 401-Problem vom 13.12. mit den neuen Keys existiert nicht mehr; Hermes liest den Key künftig aus `index.html`
+- **Supabase-MCP für OpenCode eingerichtet**: DDL/Seeds/Reparaturen laufen ohne SQL-Editor; Regeln in AGENTS.md
 
 ## In Arbeit / als Nächstes
 
@@ -27,6 +29,7 @@ Stand: Mo, 14.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
 
 ## Offene Punkte
 
-- Ob die 401-Problematik der neuen Supabase-Publishable-Keys behoben wird (aktuell Legacy-anon-JWT; Retirement Anfang 2027 — vor Reiseende unkritisch).
+- Merge `feature/dyn-packliste` -> `main`: wartet auf Nutzertest + Anmerkungen (Key-Tausch ist bereits auf der Branche).
+- RLS + Policies: bewusst **nach der Reise** (Daten bleiben bis dahin offen für den Publishable-Key).
 - Kindergeburtstag Fr: Ort/Zeit der Abholung noch offen.
 - Ausgeblendete Items haben (bewusst) kein UI zur Rückholung — nur Listen über „Versteckte Listen anzeigen“; Items ggf. per API (`hidden=false`) durch Hermes.

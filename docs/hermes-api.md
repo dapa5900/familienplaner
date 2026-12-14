@@ -6,7 +6,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 ## Zugang
 
 - `SB_URL`: `https://myecfezqculekkiovsyb.supabase.co` (steht in `index.html`)
-- `SB_KEY`: Legacy-anon-Key, steht in `index.html` (Zeile `const SB_KEY=`).
+- `SB_KEY`: Publishable-Key (`sb_publishable_...`), steht in `index.html` (Zeile `const SB_KEY=`). Ersetzt am 14.12.2026 den Legacy-anon-JWT.
 - `service_role`-Key und DB-Passwort: NIEMALS verwenden, ablegen oder ins Repo schreiben.
 - Tabellen/Spalten (DDL) ändern: nur der Nutzer per SQL-Editor (`data/supabase_setup.sql` ist die Single Source of Truth).
 
