@@ -23,18 +23,23 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 
 | Tabelle | Spalten | Zweck |
 |---|---|---|
-| `todos` | `id text pk, done bool, who text` | statische tN-Tasks der Seite |
-| `items` | `id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool` | Punkte in (Pack-)Listen |
+| `todos` | `id text pk, done bool, who text` | Legacy-Reserve (statische tN-Status), nicht mehr seitengeführt |
+| `items` | `id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool` | Punkte in (Pack-)Listen; `qty` ungenutzt — Mengen stehen im Text |
 | `lists` | `id text pk, title text, kind text, ord int, hidden bool` | Listen selbst: Titel, Reihenfolge, sichtbar/versteckt |
-| `tasks` | `id text pk, day_key text, label text, who text, done bool, hidden bool` | dynamische Tages-Tasks (noch in Betriebnahme) |
+| `tasks` | `id text pk, day_key text, label text, who text, done bool, ord int, hidden bool` | Tages-Tasks (LIVE seit 14.12., migriert von den tN) |
+
+## Label-Konventionen
+
+- Mengen im Text, nicht in `qty`: `8x T-Shirts`, `3-4x Hose`.
+- Maps-Links im Task-Label als Markup: `[[Kino Toni|https://www.google.com/maps/...]]` — die Seite rendert daraus den Inline-Link; Hermes schreibt genauso.
 
 ## ID-Konventionen (neue IDs erzeugt Hermes so)
 
-- `todos`: `t1..tNN` bestehen — **nie umnummerieren, nie wiederverwenden** (Schlüssel zur Datenbank).
-- `items`: Seed-Bestand `iNN`; neue Items `i` + Unix-Sekunden, z. B. `i1765700000`.
-- `tasks`: `tk` + Unix-Sekunden, z. B. `tk1765700100`.
-- `lists`: Präfix = Kontext, frei wählbar aber stabil: `pk_*` (Packliste Reise), `w2026-51_*` (Kalenderwoche), `geb261218_*` (Kindergeburtstag), `projekt_*`.
-- `tasks.day_key`: ISO-Datum, z. B. `2026-12-18`.
+- `todos`: `t1..tNN` Bestandsreserven — **nie umnummerieren, nie wiederverwenden**.
+- Tages-Tasks: migrierte behalten ihre `tN`-IDs; neue Tasks `'tk' + Date.now()` (Millisekunden), z. B. `tk1765700100123`.
+- `items`: Seed-Bestand `iNN`; neue Items `'i' + Date.now()`.
+- `lists`: Präfix = Kontext, frei wählbar aber stabil: `pk_*` (Packliste Reise; u.a. `pk_daniel`, `pk_tina`), `w2026-51_*` (Kalenderwoche), `geb261218_*` (Event).
+- `tasks.day_key`: ISO-Datum, z. B. `2026-12-18`. Tagesblöcke (24.–26.12.) nutzen das Startdatum.
 - `lists.hidden=true` blendet eine ganze Liste aus; die Items bleiben unverändert erhalten.
 
 ## Regeln für Hermes

@@ -1,4 +1,7 @@
--- Familienplaner: Todos-Tabelle in Supabase anlegen (einmal im SQL Editor ausfuehren)
+-- Familienplaner: Supabase-Setup (Stand 14.12.2026)
+-- Idempotent; entspricht dem aktuellen DB-Zustand (via SQL-Editor oder OpenCode-MCP ausfuehrbar).
+
+-- Todos (Legacy: statische tN-Abhak-Status, bleibt als Reserve erhalten)
 create table if not exists public.todos (
   id text primary key,
   done boolean default false
@@ -8,28 +11,25 @@ insert into public.todos (id)
 select 't' || g from generate_series(1, 40) g
 on conflict (id) do nothing;
 
--- Dynamische Listen (Packlisten) und Tasks — 2. SQL-Lauf am 13.12.
+-- Dynamische Listen (Packlisten) und Tasks
 create table if not exists public.items (
   id text primary key,
   list_id text,
-  qty int default 1,
+  qty int default 1,          -- ungenutzt: Mengen stehen im Label-Text (z. B. '8x T-Shirts')
   label text,
   done boolean default false,
   ord int default 0,
   hidden boolean default false
 );
 create table if not exists public.tasks (
-  id text primary key,
-  day_key text,
-  label text,
-  who text,
+  id text primary key,        -- migrierte tN behalten ihre IDs; neue: 'tk'+Date.now()
+  day_key text,               -- ISO-Datum, z. B. 2026-12-18
+  label text,                 -- Maps-Links als Markup: [[Text|URL]]
+  who text,                   -- genau ein Wert: D oder T
   done boolean default false,
+  ord int default 0,
   hidden boolean default false
 );
-grant select, insert, update on public.items to anon;
-grant select, insert, update on public.tasks to anon;
-
--- Listen als Daten: ganze Listen aus-/einblendbar, beliebig viele pro Zeitraum — 3. SQL-Lauf am 14.12.
 create table if not exists public.lists (
   id text primary key,
   title text,
@@ -37,18 +37,22 @@ create table if not exists public.lists (
   ord int default 0,
   hidden boolean default false
 );
+grant select, insert, update on public.items to anon;
+grant select, insert, update on public.tasks to anon;
 grant select, insert, update on public.lists to anon;
 
+-- Listen (Packliste der Reise)
 insert into public.lists (id, title, ord) values
  ('pk_doc','Dokumente & Geld',1),
  ('pk_alfie','Alfie (9)',2),
  ('pk_freddie','Freddie (4)',3),
- ('pk_adult','Daniel & Tina',4),
- ('pk_car','Gemeinsam / Auto',5),
- ('pk_health','Gesundheit & Kinder-Kram',6)
+ ('pk_daniel','Daniel',4),
+ ('pk_tina','Tina',5),
+ ('pk_car','Gemeinsam / Auto',6),
+ ('pk_health','Gesundheit & Kinder-Kram',7)
 on conflict (id) do nothing;
 
--- Seed: statische Packliste -> items (einmalig, idempotent)
+-- Packlisten-Punkte (Mengen im Text, qty bleibt 1)
 insert into public.items (id, list_id, label, qty, ord) values
  ('i1','pk_doc','Ausweise für alle 4',1,1),
  ('i2','pk_doc','Krankenkarten',1,2),
@@ -57,41 +61,52 @@ insert into public.items (id, list_id, label, qty, ord) values
  ('i5','pk_doc','Kreditkarte ****0933 (Zahlung Eisenach)',1,5),
  ('i6','pk_doc','Hotelbestätigungen offline aufs Handy',1,6),
  ('i7','pk_doc','Ladekabel alle Geräte + Powerbank',1,7),
- ('i10','pk_alfie','T-Shirts',8,1),
- ('i11','pk_alfie','Unterhosen',8,2),
- ('i12','pk_alfie','Socken (Paar)',8,3),
- ('i13','pk_alfie','lange Hosen',3,4),
- ('i14','pk_alfie','Jogginghosen',2,5),
- ('i15','pk_alfie','Pullover',2,6),
+ ('i10','pk_alfie','8x T-Shirts',1,1),
+ ('i11','pk_alfie','8x Unterhosen',1,2),
+ ('i12','pk_alfie','8x Paar Socken',1,3),
+ ('i13','pk_alfie','3x lange Hose',1,4),
+ ('i14','pk_alfie','2x Jogginghose',1,5),
+ ('i15','pk_alfie','2x Pullover',1,6),
  ('i16','pk_alfie','Hoodie',1,7),
  ('i17','pk_alfie','Winterjacke',1,8),
  ('i18','pk_alfie','Mütze + Handschuhe',1,9),
- ('i19','pk_alfie','Pyjama',2,10),
+ ('i19','pk_alfie','2x Pyjama',1,10),
  ('i20','pk_alfie','Badesachen (Jülich)',1,11),
- ('i21','pk_alfie','schick für Weihnachten',1,12),
+ ('i21','pk_alfie','1x schick für Weihnachten',1,12),
  ('i22','pk_alfie','Buch/Hörspiele + Malzeug für die Autofahrt',1,13),
- ('i30','pk_freddie','T-Shirts',8,1),
- ('i31','pk_freddie','Unterhosen',8,2),
- ('i32','pk_freddie','Socken (Paar, inkl. Reserve)',9,3),
- ('i33','pk_freddie','lange Hosen',3,4),
- ('i34','pk_freddie','Jogginghosen',2,5),
- ('i35','pk_freddie','Pullover',2,6),
+ ('i30','pk_freddie','8x T-Shirts',1,1),
+ ('i31','pk_freddie','8x Unterhosen',1,2),
+ ('i32','pk_freddie','9x Paar Socken (inkl. Reserve)',1,3),
+ ('i33','pk_freddie','3x lange Hose',1,4),
+ ('i34','pk_freddie','2x Jogginghose',1,5),
+ ('i35','pk_freddie','2x Pullover',1,6),
  ('i36','pk_freddie','Winterjacke',1,7),
  ('i37','pk_freddie','Mütze + Handschuhe',1,8),
- ('i38','pk_freddie','Pyjama',2,9),
+ ('i38','pk_freddie','2x Pyjama',1,9),
  ('i39','pk_freddie','Kuscheltier + kleine Autos',1,10),
  ('i40','pk_freddie','Nachtlicht',1,11),
  ('i41','pk_freddie','Badesachen',1,12),
  ('i42','pk_freddie','Malstifte + Beschäftigung für 3 lange Fahrten',1,13),
- ('i50','pk_adult','T-Shirts (je 8)',8,1),
- ('i51','pk_adult','Unterhosen (je 8)',8,2),
- ('i52','pk_adult','Socken (je 8 Paar)',8,3),
- ('i53','pk_adult','Hosen (je 3–4)',4,4),
- ('i54','pk_adult','Pullover (je 2)',2,5),
- ('i55','pk_adult','schick für Silvester in Dresden',1,6),
- ('i56','pk_adult','Winterjacken + Mützen',1,7),
- ('i57','pk_adult','Waschzeug + Medikamente',1,8),
- ('i58','pk_adult','Ladekabel + Kopfhörer',1,9),
+ ('i50','pk_daniel','8x T-Shirts',1,1),
+ ('i51','pk_daniel','8x Unterhosen',1,2),
+ ('i52','pk_daniel','8x Paar Socken',1,3),
+ ('i53','pk_daniel','3-4x Hose',1,4),
+ ('i54','pk_daniel','2x Pullover',1,5),
+ ('i55','pk_daniel','1x schick für Silvester',1,6),
+ ('i56','pk_daniel','Winterjacke + Mütze',1,7),
+ ('i57','pk_daniel','Waschzeug',1,8),
+ ('i58','pk_daniel','Ladekabel + Kopfhörer',1,9),
+ ('i59','pk_daniel','Persönliche Medikamente',1,10),
+ ('i550','pk_tina','8x T-Shirts',1,1),
+ ('i551','pk_tina','8x Unterhosen',1,2),
+ ('i552','pk_tina','8x Paar Socken',1,3),
+ ('i553','pk_tina','3-4x Hose',1,4),
+ ('i554','pk_tina','2x Pullover',1,5),
+ ('i555','pk_tina','1x schick für Silvester',1,6),
+ ('i556','pk_tina','Winterjacke + Mütze',1,7),
+ ('i557','pk_tina','Waschzeug',1,8),
+ ('i558','pk_tina','Persönliche Medikamente',1,9),
+ ('i559','pk_tina','Ladekabel + Kopfhörer',1,10),
  ('i60','pk_car','Schlafsack',1,1),
  ('i61','pk_car','Luftbett (aus dem Garten)',1,2),
  ('i62','pk_car','Geschenke-Kistchen',1,3),
@@ -103,4 +118,45 @@ insert into public.items (id, list_id, label, qty, ord) values
  ('i71','pk_health','Mittel gegen Reisekrankheit',1,2),
  ('i72','pk_health','Taschentücher + Feuchttücher',1,3),
  ('i73','pk_health','Mitgebsel/Torte Kindergeburtstag',1,4)
+on conflict (id) do nothing;
+
+-- Tages-Tasks (migrationserhaltend: tN-IDs wie bisher, done/who stehen separat in todos)
+insert into public.tasks (id, day_key, label, who, done, ord, hidden) values
+ ('t1','2026-12-13','Planung gesammelt: Reise, Hotels, Wochenende, To-dos','D',false,1,false),
+ ('t2','2026-12-14','Einkaufsliste fürs Wochenende schreiben (Handbrot-Zutaten, Enten-Beilagen, Snacks)','D',false,1,false),
+ ('t3','2026-12-14','Wochenend-Einkauf: Handbrot-Zutaten, Klöße-Teig, Getränke, Kaffee','D',false,2,false),
+ ('t5','2026-12-15','Aus dem Garten: Schlafsack + Doppelbett (Luftbett) holen — kommen mit nach Jülich','D',false,1,false),
+ ('t37','2026-12-15','Müll-Route (nach der Arbeit, wenn die Tonnen es hergeben): Glas + Papier wegbringen, Pfand zurückbringen','D',false,2,false),
+ ('t7','2026-12-15','Impfen: Alfie beim [[Familienpraxis Weißensee|https://www.google.com/maps/search/?api=1&query=Familienpraxis%20Weissensee%20Berlin]]','T',false,3,false),
+ ('t8','2026-12-16','Wäscherunde 1 (fürs Packen)','T',false,1,false),
+ ('t9','2026-12-16','Drogerie: Bastelsachen für den Bastelnachmittag in Jülich','D',false,2,false),
+ ('t10','2026-12-16','Auto-Wintercheck: Reifendruck, Wischer, Frostschutz, Eiskratzer, Warnwesten ×4, Kindersitz-Check','D',false,3,false),
+ ('t38','2026-12-16','Kino-Tickets für den Kindergeburtstag am [[Kino Toni|https://www.google.com/maps/search/?api=1&query=Antonplatz+1%2C+13086+Berlin]] besorgen — liegt auf dem Weg von der Bibliothek','D',false,4,false),
+ ('t4','2026-12-16','Bücher + Leihgaben in die [[Heinrich-Böll-Bibliothek|https://www.google.com/maps/search/?api=1&query=Heinrich-B%C3%B6ll-Bibliothek%2C+Berlin]] zurückbringen (Rückgabe-Frist prüfen!)','D',false,5,false),
+ ('t11','2026-12-17','Rotkraut selber machen (Termin 1 von 2)','D',false,1,false),
+ ('t12','2026-12-17','Geschenke komplettieren + Transport-Kistchen fürs Einpacken vorbereiten','T',false,2,false),
+ ('t13','2026-12-18','Kita-Weihnachtsfeier','T',false,1,false),
+ ('t40','2026-12-18','Alfie gegen 14:15 Uhr von der Schule zum Kindergeburtstag bringen (danach evtl. abholen — Ort/Zeit noch offen)','D',false,2,false),
+ ('t14','2026-12-18','Abends: Handbrot backen mit den Großeltern','D',false,3,false),
+ ('t15','2026-12-18','Plan B: Rotkraut machen (falls Donnerstag nicht geschafft)','D',false,4,false),
+ ('t16','2026-12-19','Vormittags: Kino (Kinderfilm) + kurz Weihnachtsmarkt + Kaffee','T',false,1,false),
+ ('t17','2026-12-19','Vorgezogene Bescherung','T',false,2,false),
+ ('t18','2026-12-19','Abends: Entenbraten mit Rotkraut, Rosenkohl, Klößen — Ente + Rosenkohl bringen Mama & Papa mit ✓ · D: Klöße (Teig besorgt) + Rotkraut (fertig aus Do/Fr)','D',false,3,false),
+ ('t19','2026-12-20','Abends: Weihnachtsgeschenke einpacken (wenn die Kinder nicht dabei sind)','D',false,1,false),
+ ('t20','2026-12-20','Wäscherunde 2','T',false,2,false),
+ ('t39','2026-12-20','Wohnung putzen vor der Abreise — bis zum Wochenende muss es erledigt sein','D',false,3,false),
+ ('t21','2026-12-21','Geschenke-Last-Minute: online bestellen geht jetzt nicht mehr Richtung pünktlich → lokal kaufen','D',false,1,false),
+ ('t22','2026-12-21','Koffer/Säcke packen (Wäsche-Menge siehe Mengengerüst)','T',false,2,false),
+ ('t23','2026-12-21','Kühlschrank leeren/ausmisten (11 Tage weg!)','D',false,3,false),
+ ('t24','2026-12-21','Wäscherunde 3 — alles muss vor Abreise fertig sein','T',false,4,false),
+ ('t25','2026-12-22','Abfahrt fertig: Alfie aus der Schule, Auto beladen (auch Geschenke-Kistchen, Luftbett, Schlafsack)','D',false,1,false),
+ ('t26','2026-12-22','Zuhause vor Abreise: Restmüll raus, Pflanzen versorgen, Heizung runter, Fenster zu, Post/Zeitungen + Pakete bedacht (Glas/Papier/Pfand sind schon vorher erledigt → t37)','T',false,2,false),
+ ('t27','2026-12-22','Auto-Snacks/Getränke für die Fahrt einladen','T',false,3,false),
+ ('t28','2026-12-22','Check-in [[Unterkunft Braunschweig|https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig]] ab 15:00 · Frühstück am nächsten Morgen inklusive ✓','D',false,4,false),
+ ('t29','2026-12-23','Ankunft Jülich · mit Bruder anschauen: Heiligabend-Plan, Essens-Beiträge, Waschtermin','D',false,1,false),
+ ('t32','2026-12-27','Waschgang beim Bruder (einmal) — am 27., damit genug Zeit zum Trocknen bleibt','T',false,1,false),
+ ('t33','2026-12-29','Check-in [[Unterkunft Eisenach|https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach]] 15:00–23:00 — Zahlung VOR ORT: 76,50 €, Kreditkarte ****0933 einpacken!','D',false,1,false),
+ ('t34','2026-12-30','Frühstück selbst organisieren (Hotel ohne Verpflegung): B&B-Frühstück dazu buchen ODER Bäcker Eisenach ODER Vorrat aus Jülich','T',false,1,false),
+ ('t35','2026-12-30','Mitbringen für Silvester bei den Freunden absprechen','D',false,2,false),
+ ('t36','2027-01-02','Rückreise: Verpflegung, letzte Wäsche zusammenrechnen — mit Puffer gut bis Berlin kommen','D',false,1,false)
 on conflict (id) do nothing;

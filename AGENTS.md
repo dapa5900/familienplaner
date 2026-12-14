@@ -26,8 +26,9 @@ Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900
 ## Datenhaltung (Supabase, Projekt myecfezqculekkiovsyb)
 
 - Tabelle `todos(id text pk, done bool, who text)` — gemeinsamer Abhak- + Zuweisungsstatus pro Task (`data-id` t1..tNN im HTML).
-- LIVE: `items(id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool)` und `lists(id text pk, title text, kind text, ord int, hidden bool)` — die Packliste auf der Seite ist dynamisch (Punkte anlegen/umbenennen/abhaken/Menge/ausblenden direkt auf der Seite; ganze Listen per `lists.hidden`).
-- Geplant: `tasks(id text pk, day_key text, label text, who text, done bool, hidden bool)` für dynamische Tages-Tasks. Loeschen = soft-delete ueber `hidden`.
+- LIVE: `items(id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool)` und `lists(id text pk, title text, kind text, ord int, hidden bool)` — die Packliste auf der Seite ist dynamisch (Punkte anlegen/umbenennen/abhaken/ausblenden direkt auf der Seite; ausgeblendete Punkte pro Liste zurückholbar; ganze Listen per `lists.hidden`).
+- LIVE: `tasks(id text pk, day_key text, label text, who text, done bool, ord int, hidden bool)` — Tagesplan ist dynamisch (Tasks anlegen/umbenennen/abhaken/ausblenden direkt auf der Seite; ↦ verschiebt offene Tasks aus vergangenen Tagen). Migrierte Tasks behalten ihre tN-IDs.
+- Label-Konventionen: Mengen im Text (`8x T-Shirts`, `qty` ungenutzt); Maps-Links im Task-Label als `[[Text|URL]]`-Markup.
 - Hermes fuellt Listen/Items direkt per REST (kein SQL noetig) — Konventionen und Beispiele in `docs/hermes-api.md`.
 - Seiten-JS nutzt den Publishable-Key (`sb_publishable_...`) aus `index.html` (REST-Upserts via `on_conflict=id`, `Prefer: resolution=merge-duplicates,return=minimal`). GET immer mit `cache:'no-store'`.
 - DDL ist per REST nicht moeglich — fuer Hermes/Chat gilt: Tabellen/Spalten aendert der Nutzer per SQL-Editor. OpenCode kann DDL/Seeds/Reparaturen selbst ausfuehren ueber das Supabase-MCP (OAuth, project_ref fest auf myecfezqculekkiovsyb, Features database+debugging; konfiguriert in `~/.config/opencode/opencode.json`, in Plan-Modus per `supabase_*` deny gesperrt).
