@@ -14,7 +14,7 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 - **Mengen als Text** (`8x T-Shirts`), kein Mengenstepper mehr; Listen **Daniel und Tina getrennt**
 - **Dynamischer Tagesplan**: alle tN-Tasks in `tasks` migriert (IDs + Status erhalten), Tasks anlegen/umbenennen/abhaken/ausblenden direkt auf der Seite; offene Tasks in vergangenen Tagen per ↦ nach hinten verschieben; Maps-Links als `[[Text|URL]]`-Markup
 - **Neue Klick-Logik**: nur das Kästchen hackt ab; Klick auf den Text öffnet den Editor (Enter = speichern, Esc = abbrechen)
-- **Drag & Drop**: Punkte und Tasks am Griff ✥ ziehen — Sortieren, Punkte zwischen Listen, Tasks zwischen Tageskarten (Persistenz `ord`/`day_key`/`list_id`); Buttons bleiben erhalten
+- **Drag & Drop**: Punkte und Tasks am 6-Punkt-Griff ⠿ ziehen — Sortieren, Punkte zwischen Listen, Tasks zwischen Tageskarten (Persistenz `ord`/`day_key`/`list_id`); Buttons bleiben erhalten; Zuweisungs-Chips (D/T) mit fester Breite, damit beim Umschalten nichts springt
 - **Testdaten bereinigt**: 4 Test-Items + 1 UI-Testtask hart gelöscht (14.12., Anweisung Nutzer)
 - **Vergangene Tage** automatisch ausgeblendet (Button), „heute“-Rand per JS
 - **Publishable-Key** statt Legacy-JWT (GET/POST getestet); Hermes liest Key aus `index.html`

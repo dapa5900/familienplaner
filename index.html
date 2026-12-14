@@ -28,8 +28,8 @@ li{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px d
 li:last-child{border-bottom:none}
 li input[type=checkbox]{margin-top:4px;accent-color:var(--green);width:15px;height:15px;flex:none;cursor:pointer}
 li.done span{text-decoration:line-through;color:var(--muted)}
-.who{display:inline-block;font-size:.7rem;padding:1px 8px;border-radius:99px;white-space:nowrap;flex:none;margin-top:2px;margin-left:6px}
-li>span:not(.cb){flex:1}
+.who{display:inline-block;font-size:.7rem;width:22px;text-align:center;padding:1px 0;border-radius:99px;white-space:nowrap;flex:none;margin-top:2px;margin-left:6px}
+li>span:not(.cb):not(.handle){flex:1}
 li .who:first-of-type{margin-left:auto}
 li a{color:var(--accent)}
 .wD{background:var(--chipD)}.wT{background:var(--chipT)}.wK{background:var(--chipK)}.wG{background:var(--chipG)}
@@ -69,7 +69,10 @@ select.mvsel{font-size:.8rem;max-width:180px}
 li.task .cb{position:relative;cursor:pointer}
 li.task .cb::before{content:'';position:absolute;inset:-7px}
 /* Drag & Drop */
-.handle{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+li.task,li.it{gap:6px}
+.handle{width:14px;flex:none;margin:2px 0 0 -2px;text-align:center;font-size:.75rem;line-height:1.4;
+  color:#b6ada2;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.handle:hover{color:var(--ink)}
 li.dragging{opacity:.35}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
 </style>
@@ -89,7 +92,7 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 🏖️ Ferien Berlin: 23.12.–02.01. · letzter Schultag Di 22.12. · Schule wieder Mo 4.1.</div>
 
 <h2>Tagesplan</h2>
-<p class="note" style="margin:0 0 10px">Klick aufs Kästchen ☐ = abhaken · Klick auf den Text = bearbeiten · ✥ = ziehen (sortieren oder in anderen Tag) · ＋ = neuer Task · 🗑 = ausblenden · ↦ = nach hinten verschieben</p>
+<p class="note" style="margin:0 0 10px">Klick aufs Kästchen ☐ = abhaken · Klick auf den Text = bearbeiten · ⠿ = ziehen (sortieren oder in anderen Tag) · ＋ = neuer Task · 🗑 = ausblenden · ↦ = nach hinten verschieben</p>
 
 <div class="day" data-date="2026-12-13"><h3>So, 13.12.</h3><div class="sub">Zuhause</div></div>
 
@@ -281,13 +284,14 @@ function applyDrop(li,kind,target){
     const it=PL_ITEMS.find(function(i){return i.id===id;});
     if(!it||!listId)return;
     const oldList=it.list_id;it.list_id=listId;
+    const saves=[];
     order.forEach(function(row,i){
       const x=PL_ITEMS.find(function(p){return p.id===row.dataset.id;});
       if(!x)return;
-      if(x.ord!==i+1){x.ord=i+1;sbUpsert('items',{id:x.id,ord:i+1}).catch(function(){});}
+      if(x.ord!==i+1){x.ord=i+1;saves.push(sbUpsert('items',{id:x.id,ord:i+1}));}
     });
-    sbUpsert('items',{id:id,list_id:listId,ord:newIndex}).catch(function(){});
-    if(oldList!==listId)loadPack();else loadPack();
+    saves.push(sbUpsert('items',{id:id,list_id:listId,ord:newIndex}));
+    Promise.all(saves).catch(function(){}).then(loadPack);
   }
 }
 
@@ -307,7 +311,7 @@ function taskRow(tk){
   const cb=document.createElement('span');cb.className='cb';cb.title='Abhaken';
   const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Bearbeiten';
   fillLabel(lbl,tk.label);
-  const hnd=document.createElement('span');hnd.className='lbtn handle';hnd.textContent='✥';hnd.title='Ziehen: sortieren oder in anderen Tag verschieben';
+  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in anderen Tag verschieben';
   li.append(hnd,cb,lbl);
   initDrag(li,hnd,'task');
   // verschieben: nur bei vergangenen, offenen Tasks
@@ -493,7 +497,7 @@ function itemRow(it){
     if(!confirm('Punkt ausblenden: "'+it.label+'"'))return;
     sbUpsert('items',{id:it.id,hidden:true}).then(loadPack);
   };
-  const hnd=document.createElement('span');hnd.className='lbtn handle';hnd.textContent='✥';hnd.title='Ziehen: sortieren oder in andere Liste verschieben';
+  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in andere Liste verschieben';
   li.append(hnd,cb,lbl,del);
   initDrag(li,hnd,'item');
   return li;
