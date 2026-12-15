@@ -41,11 +41,14 @@ header p{margin:5px 0 0;color:var(--card);opacity:.75;font-size:.7rem;font-weigh
 .wrap{max-width:860px;margin:0 auto;padding:16px}
 .banner{background:#f7f5f0;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;font-size:.88rem;margin:14px 0}
 /* Leiste (Runde 25/28): Tabs links, Aktionen rechtsbuendig, klebt beim Scrollen oben —
-   innen 8px oben UND unten Luft (Runde 37: damit die 1px-Aussenlinie der Tabs/Buttons innerhalb
-   der Leiste liegt und nie vom Fade uebermalt wird), aussen 12px Abstand zur ersten Karte.
+   innen 16px oben / 8px unten Luft (Runde 37: 8px, damit die 1px-Aussenlinie der Tabs/Buttons
+   innerhalb der Leiste liegt und nie vom Fade uebermalt wird; Runde 68: oben auf 16px — geklebt
+   sitzen die Icons damit genauso weit vom Bildschirmrand wie der Kopf-Balken am Seitenanfang
+   (wrap-Polster 16px); dafuer aussen oben 22px -> 14px, statisch bleibt Kopf->Icons exakt 30px),
+   aussen 12px Abstand zur ersten Karte.
    Darunter: 24px opake Papierzone, dann 24px weicher Fade (Runde 37: wieder laenger als Runde 36) */
 .tabs{position:sticky;top:0;z-index:30;background-color:var(--bg);background-image:var(--paper);
-background-attachment:fixed;background-size:160px;padding:8px 0;margin:22px 0 12px;
+background-attachment:fixed;background-size:160px;padding:16px 0 8px;margin:14px 0 12px;
 display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:48px;pointer-events:none;
 background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;
