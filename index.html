@@ -170,14 +170,17 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Erledigt-Umschaltzeile (Runde 43): sitzt am Ende der offenen Liste unter der Entwurfszeile —
    Kästchen exakt in der Kästchen-Spalte der Zeilen (gleiche Größe), die Anzahl bündig zur Textkante;
    Klick auf Zeile (Kästchen oder Zahl) klappt die erledigten Punkte darunter auf/zu */
-li.donetog{cursor:pointer}
+/* Runde 45: Abstände getauscht — über der Umschaltzeile 6 px (wie vorher darunter), darunter 0 px (wie vorher darüber) */
+li.donetog{cursor:pointer;margin-top:6px}
+ul.donelist{margin-top:0}
 li.donetog .hsp{width:16px;height:16px;flex:none;margin:3px 0 0 -2px}
-li.donetog .cb{position:relative;cursor:pointer;background:var(--faint);border-color:var(--faint)}
+/* Runde 45: Ruhzustand (zugeklappt) = nur Kontur, aufgeklappt (.on) = gefüllt — Zustände getauscht */
+li.donetog .cb{position:relative;cursor:pointer;background:none;border-color:var(--faint)}
 li.donetog .cb::before{content:'';position:absolute;inset:-7px}
-li.donetog .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--card);border-width:0 2px 2px 0;transform:rotate(45deg)}
-/* aufgeschlossener Block: nur Kontur + Haken im dezenten Grau */
-li.donetog .cb.on{background:none;border-color:var(--faint)}
-li.donetog .cb.on::after{border-color:var(--faint)}
+li.donetog .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--faint);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* aufgeschlossener Block: gefuelltes Kaestchen, Haken in Kartenfarbe */
+li.donetog .cb.on{background:var(--faint);border-color:var(--faint)}
+li.donetog .cb.on::after{border-color:var(--card)}
 li.donetog .num{border-radius:3px;padding:1px 3px;cursor:pointer;color:var(--faint);font-weight:600}
 /* Farbtoene der Kacheln (Supabase-Spalte color, Picker Runde 19) */
 .info[data-color="rose"]{background:var(--crose)}
@@ -1073,25 +1076,30 @@ function taskRow(tk,doneBlock){
     };
     ctrls.appendChild(mv);
   }
-  const who=document.createElement('i');
-  const wp=personById(li.dataset.who)||personById('D')||PEOPLE[0];
-  if(wp)paintChip(who,wp);
-  who.onclick=function(e){
-    e.stopPropagation();
-    function assign(pid){
-      const was=li.dataset.who;
-      if(!pid||pid===was)return;
-      const old=personById(was);
-      setUndo({kind:'who',id:tk.id,was:was,now:pid,label:'Zuweisung „'+(old?old.name:was)+'" → „'+(personById(pid)?personById(pid).name:pid)+'"'});
-      setWho(li,pid);tk.who=pid;
-      // neu rendern: nach anderen Aktionen (z.B. Farbton) koennen die Zeilen neu aufgebaut sein
-      sbUpsert('tasks',{id:tk.id,who:pid}).then(function(){renderTasks();}).catch(function(){});
-    }
-    // Umschalt+Klick = schnell weiter schalten, normaler Klick = Menü
-    if(e.shiftKey)assign(nextPerson(li.dataset.who));
-    else personMenu(who,assign);
-  };
-  ctrls.append(who,taskDelButton(tk));
+  // Runde 45: erledigte Task-Zeilen ohne Wer-Bubble — die Zuweisung bleibt unveraendert in der DB
+  // und erscheint wieder, wenn der Task ueber das Kaestchen reaktiviert wird.
+  if(!doneBlock){
+    const who=document.createElement('i');
+    const wp=personById(li.dataset.who)||personById('D')||PEOPLE[0];
+    if(wp)paintChip(who,wp);
+    who.onclick=function(e){
+      e.stopPropagation();
+      function assign(pid){
+        const was=li.dataset.who;
+        if(!pid||pid===was)return;
+        const old=personById(was);
+        setUndo({kind:'who',id:tk.id,was:was,now:pid,label:'Zuweisung „'+(old?old.name:was)+'" → „'+(personById(pid)?personById(pid).name:pid)+'"'});
+        setWho(li,pid);tk.who=pid;
+        // neu rendern: nach anderen Aktionen (z.B. Farbton) koennen die Zeilen neu aufgebaut sein
+        sbUpsert('tasks',{id:tk.id,who:pid}).then(function(){renderTasks();}).catch(function(){});
+      }
+      // Umschalt+Klick = schnell weiter schalten, normaler Klick = Menü
+      if(e.shiftKey)assign(nextPerson(li.dataset.who));
+      else personMenu(who,assign);
+    };
+    ctrls.append(who);
+  }
+  ctrls.append(taskDelButton(tk));
   li.appendChild(ctrls);
   // Klick aufs Kaestchen = Abhaken bzw. (bei erledigten) wieder offen
   cb.addEventListener('click',function(e){
