@@ -5,31 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Familienplaner — Weihnachten/Silvester 2026/27: Berlin → Jülich → Dresden</title>
 <style>
-:root{--bg:#f4f1ea;--card:#fffdf7;--ink:#26221d;--muted:#7a7168;--line:#d8d0c4;
---accent:#b3382c;--green:#2e7d4f;--chipD:#cfe6d6;--chipT:#ffdcc2;--chipK:#f4e3c8;--chipG:#eadcf0;
---crose:#f3e0da;--camber:#f3e7ca;--clime:#e7eed4;--cmint:#dcebe0;--csky:#dde7f1;--cviolet:#e7e0ef;}
+:root{--bg:#f2f0ea;--card:#fffefb;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
+--accent:#4a443c;--green:#2e7d4f;--chipD:#cfe6d6;--chipT:#ffdcc2;--chipK:#f4e3c8;--chipG:#eadcf0;
+/* je Ton zwei Stufen: --c.. heller Kachelton, --s.. kraeftigere Variante fuer Picker-Kreise und ◐ */
+--crose:#f9f0ec;--camber:#faf3e1;--clime:#f3f7e8;--cmint:#edf4ef;--csky:#edf2f9;--cviolet:#f5f1fa;
+--srose:#d6a392;--samber:#cfae63;--slime:#a9bd7d;--smint:#87bda1;--ssky:#8cb0d4;--sviolet:#ab93c8;}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
-/* Papeterie-Kopf (Runde 19): helles Band mit feinem Rand, Serif-Titel in Grossbuchstaben */
-header{background:transparent;color:var(--ink);padding:22px 16px 6px}
-header .band{max-width:860px;margin:0 auto;border:1px solid #6f665a;border-radius:16px;background:#efece3;padding:18px 22px}
-header h1{margin:0 0 6px;font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:1.9rem;letter-spacing:.14em;text-transform:uppercase;text-align:center}
-header p{margin:0;opacity:.75;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;text-align:center}
+/* Kopf (Runde 20): gleich breite Kachele wie die Karten darunter, moderne Systemsans, nur Titel + Subline */
+header{padding:0;margin:0 0 4px}
+header .band{border:1px solid #9a9287;border-radius:14px;background:#efece4;padding:16px 20px}
+header h1{margin:0;font-weight:650;font-size:1.5rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+header p{margin:5px 0 0;opacity:.7;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
 .wrap{max-width:860px;margin:0 auto;padding:16px}
-.route{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:14px 0 2px;font-size:.85rem}
-.route span{background:transparent;border:1px solid #9a9184;color:var(--ink);padding:3px 10px;border-radius:99px}
-.route b{opacity:.5}
-.banner{background:#fff7e6;border:1px solid #eadfc0;border-radius:10px;padding:10px 14px;font-size:.88rem;margin:14px 0}
-/* Abschnitts-Überschriften als Outline-Pills (Papeterie-Stil, Runde 19) */
+.banner{background:#f7f5f0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:.88rem;margin:14px 0}
+/* Tabs (Runde 20): Tage / Listen / Extras — aktiver Tab als voller Pill */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 14px}
+.tabs button{font:inherit;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
+border:1px solid #8d8478;border-radius:999px;padding:6px 18px;background:transparent;cursor:pointer}
+.tabs button:hover{border-color:var(--ink)}
+.tabs button.on{background:var(--ink);color:#fdfcf9;border-color:var(--ink)}
+.tabpanel{display:none}
+.tabpanel.on{display:block}
+/* Unterabschnitte (in Extras) als Outline-Pills (Papeterie-Stil) */
 h2{display:inline-block;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
-border:1px solid #8d8478;border-radius:999px;padding:5px 14px;margin:26px 0 12px;background:transparent}
+border:1px solid #8d8478;border-radius:999px;padding:5px 14px;margin:18px 0 12px;background:transparent}
 .day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;position:relative}
 .day h3{margin:0 0 2px;font-size:1rem}
 /* Infozeile in exakt der Textspalte der Tasks: links Einzug wie Kopf (Spacer+Caret+Abstand),
    rechts 57px Abstand = Breite von Wer-Chip + X, damit Umbrueche mit den Task-Texten fluchten */
 .day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:49px;margin-right:57px}
-.day.today{border-color:var(--accent)}
-.day.today .dayhead::after{content:'HEUTE';font-size:.6rem;letter-spacing:.12em;font-weight:700;color:#fff;background:var(--accent);border-radius:999px;padding:3px 9px;margin-left:2px}
+/* Heute-Karte (Runde 20): kein Badge mehr, nur ein etwas dunklerer Rand */
+.day.today{border-color:#a29889}
 ul{list-style:none;margin:6px 0 0;padding:0}
 li{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px dashed #eee7dd;font-size:.93rem}
 li:last-child{border-bottom:none}
@@ -107,15 +114,17 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .day[data-color="mint"]{background:var(--cmint)}
 .day[data-color="sky"]{background:var(--csky)}
 .day[data-color="violet"]{background:var(--cviolet)}
-/* Picker-Popup: 6 Toene + kein Ton, oben rechts an der Karte */
+/* Picker-Popup: Weiss + 6 Toene, oben rechts an der Karte; die Kreise zeigen die kraeftigere Stufe */
 .swatches{position:absolute;top:8px;right:8px;z-index:40;display:flex;gap:7px;align-items:center;
 background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 .sw{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(0,0,0,.28);cursor:pointer;padding:0}
 .sw:hover{transform:scale(1.12)}
 .sw.sel{outline:2px solid var(--ink);outline-offset:1px}
-.sw-rose{background:var(--crose)}.sw-amber{background:var(--camber)}.sw-lime{background:var(--clime)}
-.sw-mint{background:var(--cmint)}.sw-sky{background:var(--csky)}.sw-violet{background:var(--cviolet)}
-.sw-none{background:#fff;color:var(--muted);font-size:.65rem;display:inline-flex;align-items:center;justify-content:center}
+.sw-rose{background:var(--srose)}.sw-amber{background:var(--samber)}.sw-lime{background:var(--slime)}
+.sw-mint{background:var(--smint)}.sw-sky{background:var(--ssky)}.sw-violet{background:var(--sviolet)}
+.sw-white{background:#fff}
+/* ◐ zeigt immer den aktuellen Ton der Karte (ohne Ton: neutral grau) */
+.lbtn.cbtn{font-size:1.05rem;opacity:.9;color:var(--muted)}
 /* Check-Icon im Kasten wie das Abhak-Kaestchen */
 button.doneeye{width:17px;height:17px;min-width:17px;font-size:.7rem;color:#8a8177;
   border:1.5px solid #d6d3d1;border-radius:4px;background:none}
@@ -176,25 +185,28 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 /* Schwebende Buttons (alle ein-/ausklappen, vergangene Tage, rueckgaengig): einheitliche Groesse */
 button.fab{position:fixed;right:20px;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;
   background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)}
-button.fab.undo{color:#b3382c}
+button.fab.undo{color:var(--ink)}
 #collapse-all{bottom:104px}
 #toggle-past{bottom:62px}
 #undo{bottom:20px}
 </style>
 </head>
 <body>
+<div class="wrap">
 <header>
 <div class="band">
 <h1>Familienplaner</h1>
-<p>Weihnachten/Silvester 2026/27 · 12 Tage unterwegs</p>
-<div class="route">
-<span>Di 22.12.</span><b>→</b><span>Braunschweig</span><b>→</b><span>Mi 23.12.</span><b>→</b><span>Jülich bis 29.12.</span><b>→</b><span>Eisenach</span><b>→</b><span>Dresden bis 2.1.</span><b>→</b><span>Berlin</span>
-</div>
+<p>Weihnachten/Silvester 2026/27</p>
 </div>
 </header>
-<div class="wrap">
 
-<h2>Tage</h2>
+<nav class="tabs" id="tabs">
+<button data-tab="days" class="on">Tage</button>
+<button data-tab="lists">Listen</button>
+<button data-tab="extras">Extras</button>
+</nav>
+
+<div class="tabpanel on" id="tab-days">
 
 <div class="day" data-date="2026-12-13"><h3>So, 13.12.</h3><div class="sub">Zuhause</div></div>
 
@@ -230,15 +242,21 @@ button.fab.undo{color:#b3382c}
 
 <div class="day" data-date="2027-01-02"><h3>Sa, 2.1.2027 — RÜCKKEHR 🚗</h3><div class="sub">Dresden → Berlin (~2 h) · sonntags ist Schule wieder</div></div>
 
-<h2>Listen</h2>
+</div>
+
+<div class="tabpanel" id="tab-lists">
 <div class="packlist" id="packlist"></div>
 <div class="note" id="packlist-status">Listen werden geladen…</div>
+</div>
+
+<div class="tabpanel" id="tab-extras">
 
 <h2>Unterkünfte (alles gebucht ✓)</h2>
 <div class="infolist" id="accomlist"></div>
 
 <h2>Informationen</h2>
 <div class="infolist" id="infolist"></div>
+</div>
 
 <footer>Familienplaner · Stand: 15.12.2026</footer>
 </div>
@@ -262,12 +280,33 @@ pastBtn.onclick = () => {
 };
 applyPast();
 
+// ===== Tabs (Tage / Listen / Extras) — pro Geraet gemerkt, Scroll nach oben beim Wechsel =====
+const TABS=['days','lists','extras'];
+let TAB=localStorage.getItem('familienplaner-tab')||'days';
+if(TABS.indexOf(TAB)<0)TAB='days';
+function applyTab(){
+  document.querySelectorAll('.tabpanel').forEach(function(p){p.classList.toggle('on',p.id==='tab-'+TAB);});
+  document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===TAB);});
+  // "Vergangene Tage" betrifft nur die Tages-Kachel
+  pastBtn.style.display=(TAB==='days')?'':'none';
+}
+document.querySelectorAll('#tabs button').forEach(function(b){
+  b.onclick=function(){
+    if(b.dataset.tab===TAB)return;
+    TAB=b.dataset.tab;localStorage.setItem('familienplaner-tab',TAB);
+    applyTab();window.scrollTo(0,0);
+  };
+});
+applyTab();
+
 // ===== Karten ein-/ausklappen (Tages- + Packkarten, pro Geraet gemerkt) =====
 let COLLAPSED=[];
 try{COLLAPSED=JSON.parse(localStorage.getItem('familienplaner-collapsed')||'[]');}catch(e){COLLAPSED=[];}
 function allCardKeys(){
-  return [...document.querySelectorAll('.day[data-date]')].map(function(d){return d.dataset.date;})
-    .concat([...document.querySelectorAll('.packlist .info[data-list]')].map(function(c){return c.dataset.list;}));
+  // nur die sichtbar en Karten (aktiver Tab) zaehlen — eingeklappte/ausgeblendete Bereiche bleiben unberuehrt
+  const vis=function(el){return el.offsetParent!==null;};
+  return [...document.querySelectorAll('.day[data-date]')].filter(vis).map(function(d){return d.dataset.date;})
+    .concat([...document.querySelectorAll('.packlist .info[data-list]')].filter(vis).map(function(c){return c.dataset.list;}));
 }
 function applyCollapsed(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
@@ -297,9 +336,11 @@ function toggleCollapsed(key){
   saveCollapsed();
 }
 document.getElementById('collapse-all').onclick=function(){
-  const alle=allCardKeys();
+  const alle=allCardKeys(); // nur die sichtbaren Karten des aktiven Tabs
   const zu=alle.filter(function(k){return COLLAPSED.indexOf(k)>=0;});
-  COLLAPSED=zu.length?[]:alle;
+  // Zustnde anderer Tabs bleiben erhalten: nur die sichtbaren Karten zu- bzw. aufklappen
+  const ohne=COLLAPSED.filter(function(k){return alle.indexOf(k)<0;});
+  COLLAPSED=zu.length?ohne:ohne.concat(alle);
   saveCollapsed();
 };
 
@@ -396,9 +437,16 @@ const COLORKEYS=['rose','amber','lime','mint','sky','violet'];
 let OPENPOP=null;
 function closePop(){if(OPENPOP){OPENPOP.remove();OPENPOP=null;}}
 document.addEventListener('click',function(e){if(OPENPOP&&!OPENPOP.contains(e.target))closePop();});
-function applyColorAttr(el,c){if(!el)return;if(c)el.dataset.color=c;else el.removeAttribute('data-color');}
+function applyColorAttr(el,c){
+  if(!el)return;
+  if(c)el.dataset.color=c;else el.removeAttribute('data-color');
+  // ◐ bekommt immer den aktuellen Ton der Karte
+  const b=el.querySelector('.cbtn');
+  if(b){b.style.color=c?'var(--s'+c+')':'';b.title=c?'Farbton: '+c:'Farbton der Karte';}
+}
 function colorButton(card,table,idGetter,cur,pick,extraGetter){
   const b=document.createElement('button');b.className='lbtn cbtn';b.textContent='◐';b.title='Farbton der Karte';
+  if(cur())b.style.color='var(--s'+cur()+')';
   b.onclick=function(e){
     e.stopPropagation();
     if(OPENPOP&&OPENPOP._card===card){closePop();return;}
@@ -412,19 +460,21 @@ function colorButton(card,table,idGetter,cur,pick,extraGetter){
       // NOT-null-Pflichtfelder mitgeben, sonst lehnt PostgREST den Upsert ab (400)
       const extra=extraGetter?extraGetter():{};
       pick(c);applyColorAttr(card,c);
-      setUndo({kind:'color',table:table,id:id,was:was,extra:extra,label:'Farbton '+(c?c:'kein Ton')});
+      setUndo({kind:'color',table:table,id:id,was:was,extra:extra,label:'Farbton '+(c?c:'weiss')});
       const body=Object.assign({},extra,{color:c});
       if(table!=='daynotes')body.id=id;else body.day_key=id;
       sbUpsert(table,body,table==='daynotes'?'day_key':'id').catch(function(){pick(was);applyColorAttr(card,was);});
     }
+    // Weiss (Standard) steht zuerst, danach die 6 Toene in der kraeftigeren Stufe
+    const w=document.createElement('button');w.className='sw sw-white';w.title='Weiss';
+    if(cur()===null)w.classList.add('sel');
+    w.onclick=function(ev){ev.stopPropagation();applyColor(null);};
+    pop.appendChild(w);
     COLORKEYS.forEach(function(c){
-      const s=document.createElement('button');s.className='sw sw-'+c;if(cur()===c)s.classList.add('sel');s.title='Farbton waehlen';
+      const s=document.createElement('button');s.className='sw sw-'+c;if(cur()===c)s.classList.add('sel');s.title='Farbton '+c;
       s.onclick=function(ev){ev.stopPropagation();applyColor(c);};
       pop.appendChild(s);
     });
-    const n=document.createElement('button');n.className='sw sw-none';n.textContent='✕';n.title='Kein Ton';
-    n.onclick=function(ev){ev.stopPropagation();applyColor(null);};
-    pop.appendChild(n);
     card.appendChild(pop);OPENPOP=pop;
   };
   return b;
