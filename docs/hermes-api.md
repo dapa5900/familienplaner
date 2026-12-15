@@ -27,7 +27,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 | `items` | `id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool` | Punkte in (Pack-)Listen; `qty` ungenutzt — Mengen stehen im Text |
 | `lists` | `id text pk, title text, kind text, ord int, hidden bool` | Listen selbst: Titel, Reihenfolge, sichtbar/versteckt |
 | `tasks` | `id text pk, day_key text, label text, who text, done bool, ord int, hidden bool` | Tages-Tasks (LIVE seit 14.12., migriert von den tN) |
-| `daynotes` | `day_key text pk, info text` | Info-/Timing-Zeile pro Tageskarte (seit 15.12. auch auf der Seite editierbar); `day_key` = `data-date` der Karte (bei Mehrtageskarten der erste Tag) |
+| `daynotes` | `day_key text pk, info text, color text, hidden bool` | Info-/Timing-Zeile pro Tageskarte (seit 15.12. auch auf der Seite editierbar); `day_key` = `data-date` der Karte (bei Mehrtageskarten der erste Tag). `hidden=true` blendet die Tageskarte aus (weicher Schnitt — die Tasks des Tages bleiben unverändert); die Seite bietet das ueber das `✕` im Kartenkopf an, Zurueckholen dort oder per `hidden=false` |
 | `accom` | `id text pk, label text, ord int, hidden bool` | Unterkunfts-Karten (seit 15.12. Runde 17; auf der Seite editierbar, ID-Präfix `ac`) |
 | `infonotes` | `id text pk, label text, ord int, hidden bool` | Info-Abschnitte im Block „Informationen" (seit 15.12. Runde 17; auf der Seite editierbar, ID-Präfix `inf`) |
 | `people` | `id text pk, name text, initial text, color text, ord int, hidden bool` | Personen hinter der Task-Zuweisung (seit Runde 24). `tasks.who` = `people.id`; Seed `D` (Daniel), `T` (Tina); neue Personen `p` + Zeitstempel. `initial` leer = Seite nimmt den ersten Buchstaben des Namens. `color` = `rose/amber/lime/mint/sky/violet` oder `NULL` |
@@ -37,6 +37,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 - Mengen im Text, nicht in `qty`: `8x T-Shirts`, `3-4x Hose`.
 - Maps-Links im Task-Label als Markup: `[[Kino Toni|https://www.google.com/maps/...]]` — die Seite rendert daraus den Inline-Link; Hermes schreibt genauso.
 - Fettdruck im Label als `**Text**` (seit Runde 17; wird in Tasks, Infozeilen, `accom` und `infonotes` gerendert).
+- **Keine Emoji in Inhalten** (seit Runde 37): keine bildhaften Emoji in `tasks`, `items`, `lists`, `daynotes`, `accom`, `infonotes` — der Bestandsbestand wurde am 15.12. bereinigt, neue Einträge schreibt Hermes ohne Emoji. Als Textzeichen ok: `✓` am Satzende, `→`, `·`.
 - Farbton pro Kachel: Spalte `color` auf `lists`, `accom`, `infonotes`, `daynotes` — erlaubt sind `rose`, `amber`, `lime`, `mint`, `sky`, `violet`; `NULL` = Standard (weiße Kachel). Auf der Seite waehlbar (Farb-Kreis rechts oben, Popup mit Weiss + 6 Toenen). Achtung beim Schreiben per REST: `daynotes` hat PK `day_key` — Upsert mit `on_conflict=day_key`, bei `accom`/`infonotes` muss `label` im Upsert-Body mitgegeben werden (NOT NULL).
 - Person zuweisen: `tasks.who` = `people.id` (nur Werte, die in `people` existieren — sonst zeigt die Seite „?"). Personen anlegen/umbenennen/loeschen per REST auf `people`; loeschen nur, wenn kein Task die Person nutzt (die Seite blockiert das ebenfalls).
 
@@ -103,7 +104,7 @@ curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/daynotes?on_confl
 
 #Unterkunft anlegen/aendern (Block "Unterkunfte"; Label mit [[..|..]] und **fett**)
 curl -X POST ".../rest/v1/accom?on_conflict=id" -H ... \
-  -d '{"id":"ac1765700200","label":"🛏️ [[Pension Eisenach|https://www.google.com/maps/...]] · 29.–30.12. · **reserviert**","ord":3,"hidden":false}'
+  -d '{"id":"ac1765700200","label":"[[Pension Eisenach|https://www.google.com/maps/...]] · 29.–30.12. · **reserviert**","ord":3,"hidden":false}'
 
 #Info-Abschnitt im Block "Informationen" anlegen/aendern
 curl -X POST ".../rest/v1/infonotes?on_conflict=id" -H ... \

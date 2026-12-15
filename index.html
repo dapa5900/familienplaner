@@ -26,23 +26,27 @@ header p{margin:5px 0 0;color:var(--card);opacity:.75;font-size:.7rem;font-weigh
 .wrap{max-width:860px;margin:0 auto;padding:16px}
 .banner{background:#f7f5f0;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;font-size:.88rem;margin:14px 0}
 /* Leiste (Runde 25/28): Tabs links, Aktionen rechtsbuendig, klebt beim Scrollen oben —
-   darunter erst 20px opake Papierzone (= Abstand bis zur ersten Karte), dann nur noch 10px
-   weicher Fade (Runde 36: kuerzer, damit Carets/Farbkreise/✕ nicht halb verblasst im Bild stehen) */
+   innen 8px oben UND unten Luft (Runde 37: damit die 1px-Aussenlinie der Tabs/Buttons innerhalb
+   der Leiste liegt und nie vom Fade uebermalt wird), aussen 12px Abstand zur ersten Karte.
+   Darunter: 24px opake Papierzone, dann 24px weicher Fade (Runde 37: wieder laenger als Runde 36) */
 .tabs{position:sticky;top:0;z-index:30;background-color:var(--bg);background-image:var(--paper);
-background-attachment:fixed;background-size:160px;padding-top:8px;margin:22px 0 20px;
+background-attachment:fixed;background-size:160px;padding:8px 0;margin:22px 0 12px;
 display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.tabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:30px;pointer-events:none;
+.tabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:48px;pointer-events:none;
 background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;
 opacity:0;transition:opacity .15s;
--webkit-mask-image:linear-gradient(#000 0,#000 20px,transparent 30px);
-        mask-image:linear-gradient(#000 0,#000 20px,transparent 30px)}
+-webkit-mask-image:linear-gradient(#000 0,#000 24px,transparent 48px);
+        mask-image:linear-gradient(#000 0,#000 24px,transparent 48px)}
 /* Fade nur wenn die Leiste wirklich klebt — sonst steht er unnoetig ueber der ersten Kachel (Runde 30) */
 .tabs.stuck::after{opacity:1}
 .tabpills{display:flex;gap:8px;flex-wrap:wrap}
-/* Tabs wie die Farb-Kreise (Runde 32): feine dunkle Aussenlinie (box-shadow), weisser Ring als Abstand (Border),
-   innen die Flaeche — ausgwählt in Kopf-Graphit (--band), sonst Papierweiss; Schichtdicken in beiden Zustaenden gleich */
-.tabpills button{font:inherit;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
-border:2px solid var(--card);border-radius:var(--radius);padding:5px 17px;background:var(--card);cursor:pointer;
+/* Tabs wie die Farb-Kreise (Runde 32): feine dunkle Aussenlinie (box-shadow), Off-White-Ring als Abstand (Border),
+   innen die Flaeche — ausgwählt in Kopf-Graphit (--band), sonst papierweiss; Schichtdicken in beiden Zustaenden gleich.
+   Runde 37: feste 32px Höhe (line-height 16 + 6px Innenluft + 2px Rand) = exakt Buttonhöhe;
+   Typo wie im Kopf (Schnitt 650, eine Stufe grösser) — dadurch wirkt der selektierte Tab genauso hell */
+.tabpills button{font:inherit;font-size:.78rem;line-height:16px;letter-spacing:.14em;text-transform:uppercase;font-weight:650;color:var(--ink);
+border:2px solid var(--card);border-radius:var(--radius);padding:6px 17px;background:var(--card);cursor:pointer;
+height:32px;display:inline-flex;align-items:center;justify-content:center;
 box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .tabpills button:hover{box-shadow:0 0 0 1px rgba(43,40,35,.8)}
 .tabpills button.on{background:var(--band);color:var(--card);border-color:var(--card)}
@@ -55,8 +59,11 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .bbtn:hover{color:var(--ink);box-shadow:0 0 0 1px rgba(43,40,35,.8)}
 .bbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Rueckgaengig/Wiederholen (Runde 28): zwei Knöpfe nebeneinander, unnutzbare Richtung leicht ausgegraut */
-.bbtn.dis{opacity:.32;cursor:not-allowed}
-.bbtn.dis:hover{color:var(--muted);box-shadow:0 0 0 1px rgba(43,40,35,.45)}
+/* Ausgraute Richtung (Runde 37): die 1px-Aussenlinie bleibt unveraendert — nur Flaeche, Ring und
+   Pfeil gehen auf 70 % des Normalzustands (vorher: ganzer Button auf 32 % Deckkraft) */
+.bbtn.dis{cursor:not-allowed;background:rgba(251,247,240,.7);border-color:rgba(251,247,240,.7);color:rgba(124,117,108,.7)}
+.bbtn.dis:hover{background:rgba(251,247,240,.7);border-color:rgba(251,247,240,.7);color:rgba(124,117,108,.7);
+box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .bbtn.gone{visibility:hidden}          /* Platz bleibt reserviert, die Nachbarn wandern nicht */
 .tabpanel{display:none;padding-top:12px}
 .tabpanel.on{display:block}
@@ -177,8 +184,18 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 .lbtn.cbtn{width:15px;height:15px;min-width:15px;border-radius:50%;border:1.5px solid #8d8478;
   background:var(--card);opacity:1}
 .lbtn.cbtn:hover{border-color:var(--ink)}
-/* Kreis-Mittellinie = Mitte der ✕-Spalte der Tasks darunter (Runde 33): 2,5px nach links */
-.dayhead .cbtn{margin-right:2.5px}
+/* Kopf-Aufbau einheitlich über alle Tabs (Runde 38): wie bei den Packkarten —
+   ✕ ganz rechts, mittig über der ✕-Spalte der Tasks; Farb-Kreis eine Stelle links daneben */
+.dayhead .cbtn{margin-left:auto}
+.dayhead button.del{color:var(--accent);opacity:.75}
+/* Runde 38: ausgeblendete Tage — Zeile am Ende des Tage-Tabs, ein Chip pro Tag holt die Karte zurück */
+.day.hiddenday{display:none}
+.hiddendays{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.hiddendays .hl{font-size:.68rem;color:var(--muted);padding:2px 10px;border:1px solid #b9b0a3;border-radius:999px;text-transform:uppercase;letter-spacing:.1em}
+.hiddendays button{font:inherit;font-size:.78rem;color:var(--ink);background:var(--card);border:2px solid var(--card);
+border-radius:var(--radius);padding:3px 11px;cursor:pointer;box-shadow:0 0 0 1px rgba(43,40,35,.45)}
+.hiddendays button:hover{box-shadow:0 0 0 1px rgba(43,40,35,.8)}
+.hiddendays button .rb{margin-left:7px;color:var(--accent)}
 /* Mit Ton: weisser Ring um die Farbflaeche + 1px feine dunkle Aussenlinie (wie in den Popup-Kreisen) */
 .lbtn.cbtn[data-tone]{border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
 .lbtn.cbtn[data-tone]:hover{border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.38)}
@@ -317,7 +334,7 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 
 <div class="day" data-date="2026-12-21"><h3>Mo, 21.12.</h3><div class="sub">letzter voller Tag zu Hause</div></div>
 
-<div class="day" data-date="2026-12-22"><h3>Di, 22.12. — ABREISE 🚗</h3><div class="sub">nach der Schule → Braunschweig (~3,5 h)</div></div>
+<div class="day" data-date="2026-12-22"><h3>Di, 22.12. — ABREISE</h3><div class="sub">nach der Schule → Braunschweig (~3,5 h)</div></div>
 
 <div class="day" data-date="2026-12-23"><h3>Mi, 23.12.</h3><div class="sub">Check-out bis 12:00 → Jülich (~2 h) → Ankunft beim Bruder</div></div>
 
@@ -331,7 +348,9 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 
 <div class="day" data-date="2026-12-31" data-end="2027-01-01"><h3>Do 31.12. / Fr 1.1.</h3><div class="sub">Silvester + Neujahr in Dresden</div></div>
 
-<div class="day" data-date="2027-01-02"><h3>Sa, 2.1.2027 — RÜCKKEHR 🚗</h3><div class="sub">Dresden → Berlin (~2 h) · sonntags ist Schule wieder</div></div>
+<div class="day" data-date="2027-01-02"><h3>Sa, 2.1.2027 — RÜCKKEHR</h3><div class="sub">Dresden → Berlin (~2 h) · sonntags ist Schule wieder</div></div>
+
+<div class="hiddendays" id="hiddendays" hidden></div>
 
 </div>
 
@@ -389,7 +408,7 @@ document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
 applyTab();
 
 // ===== Fade unter der Leiste nur im geklebten Zustand (Runde 30) =====
-// Ungeklebt wuerde der 30px-Bereich sonst ruhig ueber der obersten Kachel stehen.
+// Ungeklebt wuerde der 48px-Bereich sonst ruhig ueber der obersten Kachel stehen.
 (function(){
   const tabsEl=document.getElementById('tabs');
   function updSticky(){tabsEl.classList.toggle('stuck',tabsEl.getBoundingClientRect().top<=0.5);}
@@ -569,6 +588,11 @@ function applyStep(u,dir){
   }else if(u.kind==='person-mod'){
     const target=redo?u.rowAfter:u.row;
     return sbUpsert('people',target).then(function(){const p=personById(target.id);if(p)Object.assign(p,target);renderTasks();});
+  }else if(u.kind==='day-hide'){
+    // Tag aus-/einblenden (Runde 38): nur der Schalter in daynotes, Tasks bleiben unangetastet
+    const val=redo?u.now:u.was;
+    DAYHIDDEN[u.id]=val;
+    return sbUpsert('daynotes',{day_key:u.id,hidden:val},'day_key').then(function(){setDayHidden(u.id,val);});
   }
   return Promise.resolve();
 }
@@ -1038,7 +1062,8 @@ const erledigtAnzahl={};
 function renderTasks(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
     const key=div.dataset.date,end=div.dataset.end||key,past=end<TODAY;
-    // Kopf: nur Caret + Datum (Klick klappt ein/aus); ✓ zum Ein-/Ausblenden sitzt unten rechts in der Fusszeile
+    // Kopf: Caret + Datum + Farb-Kreis + ✕ (Runde 38: gleicher Aufbau wie die Packkarten — ✕ in der Task-✕-Spalte,
+    // Kreis daneben); ✓ zum Ein-/Ausblenden der Erledigten sitzt unten rechts in der Fusszeile
     let head=div.querySelector('.dayhead');
     if(!head){
       head=document.createElement('div');head.className='dayhead';
@@ -1046,7 +1071,8 @@ function renderTasks(){
       const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
       const cbtn=colorButton(div,'daynotes',function(){return key;},function(){return DAYCOLORS[key]||null;},
         function(c){if(c)DAYCOLORS[key]=c;else delete DAYCOLORS[key];},function(){return {};});
-      div.insertBefore(head,h3);head.append(caret,h3,cbtn);
+      const del=dayDelButton(div,key);
+      div.insertBefore(head,h3);head.append(caret,h3,cbtn,del);
       // Klick auf den Kopf (ausser auf Buttons) klappt die ganze Karte ein/aus
       head.onclick=function(e){
         if(e.target.closest('button'))return;
@@ -1372,6 +1398,59 @@ function attachItemLabel(lbl,it){
     else lbl.textContent=it.label;
   });
 }
+// ===== Tageskarten aus-/einblenden (Runde 38; daynotes.hidden) =====
+// ✕ im Kopf einer Tageskarte blendet den Tag aus — die Tasks des Tages bleiben unverändert in der DB.
+// Am Ende des Tage-Tabs holt ein Chip pro ausgeblendeten Tag die Karte zurück; ↶/↷ macht beides rückgängig.
+let DAYHIDDEN={};
+function dayTitle(key){
+  const h=document.querySelector('.day[data-date="'+key+'"] h3');
+  return h?h.textContent.trim():key;
+}
+function setDayHidden(key,val){
+  const div=document.querySelector('.day[data-date="'+key+'"]');
+  if(div)div.classList.toggle('hiddenday',!!val);
+  renderHiddenDays();
+}
+function renderHiddenDays(){
+  const bar=document.getElementById('hiddendays');
+  if(!bar)return;
+  const keys=Object.keys(DAYHIDDEN).filter(function(k){return DAYHIDDEN[k];});
+  bar.hidden=!keys.length;
+  bar.innerHTML='';
+  if(!keys.length)return;
+  const lab=document.createElement('span');lab.className='hl';
+  lab.textContent=keys.length===1?'1 Tag ausgeblendet':keys.length+' Tage ausgeblendet';
+  bar.appendChild(lab);
+  keys.forEach(function(k){
+    const b=document.createElement('button');b.type='button';b.title='Tag wieder anzeigen';
+    const t=document.createElement('span');t.textContent=dayTitle(k);
+    const rb=document.createElement('span');rb.className='rb';rb.textContent='↩';
+    b.append(t,rb);
+    b.onclick=function(){hideDay(k,false);};
+    bar.appendChild(b);
+  });
+}
+function hideDay(key,hidden){
+  const label=dayTitle(key);
+  DAYHIDDEN[key]=hidden;setDayHidden(key,hidden);
+  sbUpsert('daynotes',{day_key:key,hidden:hidden},'day_key')
+    .then(function(){
+      setUndo({kind:'day-hide',id:key,was:!hidden,now:hidden,
+        label:(hidden?'Tag „'+label+'" ausblenden':'Tag „'+label+'" einblenden')});
+    })
+    .catch(function(){
+      DAYHIDDEN[key]=!hidden;setDayHidden(key,!hidden);
+      plStatus.textContent='Ändern fehlgeschlagen — bitte erneut versuchen.';
+    });
+}
+function dayDelButton(div,key){
+  const del=document.createElement('button');del.className='lbtn del';
+  const n=TASKS.filter(function(t){return t.day_key===key&&!t.hidden;}).length;
+  del.title='Tag „'+dayTitle(key)+'" ausblenden'+(n?' — '+n+' Task'+(n>1?'s':'')+' bleiben erhalten':'');
+  del.onclick=function(e){e.stopPropagation();hideDay(key,true);};
+  return del;
+}
+
 // ===== Tages-Infozeile (Supabase: daynotes) — Klick editiert, Enter speichert, Esc bricht ab =====
 let DAYNOTES={};
 let DAYCOLORS={};
@@ -1405,14 +1484,17 @@ function renderDayNotes(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
     const key=div.dataset.date;
     applyColorAttr(div,DAYCOLORS[key]||null);
+    div.classList.toggle('hiddenday',!!DAYHIDDEN[key]);
     const sub=div.querySelector('.sub');
     if(!sub)return;
     if(key in DAYNOTES){sub.dataset.raw=DAYNOTES[key];fillLabel(sub,DAYNOTES[key]);}
     if(!sub.dataset.init){sub.dataset.init='1';attachSubEditor(sub,key);}
   });
+  renderHiddenDays();
 }
-sbGet('daynotes?select=day_key,info,color')
-  .then(function(rows){rows.forEach(function(r){DAYNOTES[r.day_key]=r.info||'';if(r.color)DAYCOLORS[r.day_key]=r.color;});renderDayNotes();})
+sbGet('daynotes?select=day_key,info,color,hidden')
+  .then(function(rows){rows.forEach(function(r){DAYNOTES[r.day_key]=r.info||'';if(r.color)DAYCOLORS[r.day_key]=r.color;
+    if(r.hidden)DAYHIDDEN[r.day_key]=true;});renderDayNotes();})
   .catch(function(){});
 
 // ===== Unterkunfte + Informationen (Supabase: accom / infonotes) — gleiches Keep-Muster wie Tasks/Punkte =====
