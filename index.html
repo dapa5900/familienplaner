@@ -48,6 +48,11 @@ i.who{cursor:pointer}
 .note{font-size:.85rem;color:var(--muted);margin-top:8px}
 .info{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:10px;font-size:.9rem}
 .info b{color:var(--ink)}
+/* Unterkunfts-/Info-Zeilen (Supabase: accom/infonotes): pro Eintrag eine Karte, Klick editiert, ✕ rechts, Entwurfskarte am Ende */
+.infolist .info{display:flex;align-items:center;gap:10px}
+.infolist .info .lbl{flex:1;cursor:text}
+.infolist .info .lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
+.info.irowdraft{display:flex;align-items:center;gap:10px;padding-top:9px;padding-bottom:9px}
 .warn{color:#9a6b00}
 footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 /* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
@@ -96,12 +101,12 @@ li.done .lbl{text-decoration:line-through;color:#a8a29e}
    Reinklicken, tippen, Enter oder Rausklicken = anlegen; naechste leere Zeile erscheint automatisch.
    Keep-Stil: kein Griff/Kaestchen, stattdessen nacktes Plus in der Kaestchen-Spalte */
 li.draft>span.spacer{width:16px;height:16px;flex:none;margin:3px 0 0 -2px}
-li.draft>span.draftplus{width:16px;height:16px;flex:none;margin-top:3px;display:inline-flex;align-items:center;justify-content:center;
+li.draft>span.draftplus,.irowdraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
   font-size:.95rem;font-weight:600;line-height:1;color:#b6ada2}
-li.draft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
+li.draft input.draftinput,.irowdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
-li.draft input.draftinput::placeholder{color:#b6ada2}
-li.draft input.draftinput:focus{outline:none;border-color:var(--accent);background:#fffdf5}
+li.draft input.draftinput::placeholder,.irowdraft input.draftinput::placeholder{color:#b6ada2}
+li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:#fffdf5}
 /* Icon ohne erledigte Eintraege: ausgegraut, Klick ohne Wirkung */
 .lbtn.off,.lbtn.off:hover{opacity:.22;cursor:default}
 /* Controls rechts (Chip, Papierkorb, Erledigt-Icon): gemeinsam vertikal zentriert; Chip->Korb groesserer Abstand */
@@ -196,16 +201,10 @@ button.fab.undo{color:#b3382c}
 <div class="note" id="packlist-status">Listen werden geladen…</div>
 
 <h2>Unterkünfte (alles gebucht ✓)</h2>
-<div class="info">🛏️ <a href="https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig"><b>B&amp;B Braunschweig-Nord</b></a> · 22.–23.12. · Vierbettzimmer <b>mit Frühstück</b> · 98,81 € bereits bezahlt</div>
-<div class="info">🛏️ <a href="https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach"><b>B&amp;B Eisenach</b></a> · 29.–30.12. · Familienzimmer · <b>ohne Verpflegung</b> · <b class="warn">76,50 € Zahlung vor Ort</b> (Karte mitnehmen)</div>
+<div class="infolist" id="accomlist"></div>
 
 <h2>Informationen</h2>
-<div class="info">
-📅 <b>Diese Woche:</b> <b>Mo</b> nachm. Tina nicht da · <b>Di</b> nachm. Impfen Alfie · <b>Mi</b> nachm. frei · <b>Do</b> nachm. Kinderschwimmen Freddie · <b>Fr</b> Kita-Weihnachtsfeier · <b>Fr–So</b> Großeltern (Tinas Eltern) zu Besuch<br>
-🏖️ <b>Ferien:</b> Berlin 23.12.–02.01. · letzter Schultag Di 22.12. · Schule wieder Mo 4.1.<br>
-🧮 <b>Mengen und Wäsche:</b> Wir reisen 22.12.–2.1. (12 Tage). Gewaschen wird einmal am <b>So, 27.12. in Jülich</b> (bei Daniels Bruder, muss bis zur Abreise 29.12. trocken sein) → frische Wäsche für <b>22.–28.12. (7 Tage + Puffer = 8)</b> und für <b>29.12.–2.1. (5 Tage)</b>. Unterhosen/Socken/T-Shirts täglich gewechselt, Hosen nur ca. alle 3–4 Tage.<br>
-🛏️ <b>Bettwäsche:</b> Hotels und Gastgeber haben welche — nicht einpacken. Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten ✓) ist verplant.
-</div>
+<div class="infolist" id="infolist"></div>
 
 <footer>Familienplaner · Stand: 15.12.2026</footer>
 </div>
@@ -321,6 +320,13 @@ function doUndo(){
       }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
       return;
     }
+    if(u.table==='accom'||u.table==='infonotes'){
+      sbUpsert(u.table,u.row).then(function(){
+        if(u.table==='accom')ACCOM.push(Object.assign({},u.row));else INFONOTES.push(Object.assign({},u.row));
+        renderInfoSections();
+      }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
+      return;
+    }
     sbUpsert(u.table,u.row).then(function(){
       if(u.table==='tasks'){TASKS.push(Object.assign({},u.row));renderTasks();}
       else{PL_ITEMS.push(Object.assign({},u.row));renderPack();}
@@ -334,6 +340,8 @@ function doUndo(){
     sbDelete(u.table,u.id).then(function(){
       if(u.table==='tasks'){TASKS=TASKS.filter(function(x){return x.id!==u.id;});renderTasks();}
       else if(u.table==='lists'){PL_LISTS=PL_LISTS.filter(function(x){return x.id!==u.id;});renderPack();}
+      else if(u.table==='accom'){ACCOM=ACCOM.filter(function(x){return x.id!==u.id;});renderInfoSections();}
+      else if(u.table==='infonotes'){INFONOTES=INFONOTES.filter(function(x){return x.id!==u.id;});renderInfoSections();}
       else{PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==u.id;});renderPack();}
     }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
   }
@@ -365,15 +373,19 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
   return li;
 }
 
-// Label-Markup: [[Text|URL]] wird zum Maps-Link
+// Label-Markup: [[Text|URL]] wird zum Maps-Link, **Text** wird Fettdruck
 function fillLabel(span,label){
   span.textContent='';
-  const re=/\[\[([^\]|]+)\|([^\]]+)\]\]/g;let last=0,m;
+  const re=/\[\[([^\]|]+)\|([^\]]+)\]\]|\*\*([^*]+)\*\*/g;let last=0,m;
   while((m=re.exec(label))!==null){
     if(m.index>last)span.appendChild(document.createTextNode(label.slice(last,m.index)));
-    const a=document.createElement('a');a.href=m[2];a.textContent=m[1];
-    a.addEventListener('click',function(e){e.stopPropagation();});
-    span.appendChild(a);last=re.lastIndex;
+    if(m[1]===undefined){const b=document.createElement('b');b.textContent=m[3];span.appendChild(b);}
+    else{
+      const a=document.createElement('a');a.href=m[2];a.textContent=m[1];
+      a.addEventListener('click',function(e){e.stopPropagation();});
+      span.appendChild(a);
+    }
+    last=re.lastIndex;
   }
   if(last<label.length)span.appendChild(document.createTextNode(label.slice(last)));
 }
@@ -608,18 +620,21 @@ function renderTasks(){
         .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderTasks();});
     });
     if(PENDINGFOCUS===key){dft.querySelector('input').focus();PENDINGFOCUS=null;}
-    // erledigte Tasks dieses Tages — rutschen ans Ende der Liste
+    // erledigte Tasks — eigener Block unter der Fusszeile (✓ bleibt an Ort und Stelle)
     const erledigt=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&t.done;})
       .sort(function(a,b){return a.ord-b.ord;});
     erledigtAnzahl[key]=erledigt.length;
     const eye=div.querySelector('.cardfoot .doneeye');
+    div.querySelectorAll('ul.donelist').forEach(function(x){x.remove();});
     if(erledigt.length){
       eye.classList.remove('off');
       eye.classList.toggle('on',!!SHOWDONE[key]);
       eye.title='Erledigte Tasks anzeigen ('+erledigt.length+')';
       if(SHOWDONE[key]){
-        const lab=document.createElement('li');lab.className='block-label';lab.textContent='Erledigt:';ul.appendChild(lab);
-        erledigt.forEach(function(t){t.past=past;ul.appendChild(taskRow(t,true));});
+        const dul=document.createElement('ul');dul.className='tasks donelist';
+        const lab=document.createElement('li');lab.className='block-label';lab.textContent='Erledigt:';dul.appendChild(lab);
+        erledigt.forEach(function(t){t.past=past;dul.appendChild(taskRow(t,true));});
+        div.appendChild(dul);
       }
     }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine erledigten Tasks';SHOWDONE[key]=false;}
   });
@@ -821,20 +836,22 @@ function packCard(l){
   });
   if(PENDINGFOCUS===l.id){dft.querySelector('input').focus();PENDINGFOCUS=null;}
   card.appendChild(ul);
-  // erledigte Punkte — rutschen ans Ende der Liste
+  // Fusszeile direkt unter Punkte+Entwurfszeile: ✓ bleibt an Ort und Stelle, der Erledigt-Block klappt darunter auf
+  const foot=document.createElement('div');foot.className='cardfoot';
+  foot.append(eye);card.appendChild(foot);
+  // erledigte Punkte — eigener Block unter der Fusszeile
   erledigte=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&i.done;});
   if(erledigte.length){
     eye.classList.remove('off');
     eye.classList.toggle('on',!!SHOWDONEL[l.id]);
     eye.title='Erledigte Punkte anzeigen ('+erledigte.length+')';
     if(SHOWDONEL[l.id]){
-      const lab=document.createElement('li');lab.className='block-label';lab.textContent='Erledigt:';ul.appendChild(lab);
-      erledigte.forEach(function(it){ul.appendChild(itemRow(it,true));});
+      const dul=document.createElement('ul');dul.className='donelist';
+      const lab=document.createElement('li');lab.className='block-label';lab.textContent='Erledigt:';dul.appendChild(lab);
+      erledigte.forEach(function(it){dul.appendChild(itemRow(it,true));});
+      card.appendChild(dul);
     }
   }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine erledigten Punkte';SHOWDONEL[l.id]=false;}
-  // Fusszeile: ✓ unten rechts, buendig zur ✕-Spalte der Punkte; eingeklappt ausgeblendet (X ist im Kopf)
-  const foot=document.createElement('div');foot.className='cardfoot';
-  foot.append(eye);card.appendChild(foot);
   return card;
 }
 function itemDelButton(it){
@@ -930,6 +947,93 @@ function renderDayNotes(){
 sbGet('daynotes?select=day_key,info')
   .then(function(rows){rows.forEach(function(r){DAYNOTES[r.day_key]=r.info||'';});renderDayNotes();})
   .catch(function(){});
+
+// ===== Unterkunfte + Informationen (Supabase: accom / infonotes) — gleiches Keep-Muster wie Tasks/Punkte =====
+let ACCOM=[],INFONOTES=[];
+let INFOFOCUS=null;
+function infoRowCard(r,table){
+  const card=document.createElement('div');card.className='info';card.dataset.id=r.id;
+  const lbl=document.createElement('span');lbl.className='lbl';fillLabel(lbl,r.label);lbl.title='Klicken zum Bearbeiten';
+  const del=document.createElement('button');del.className='lbtn del';
+  del.title='Endgültig löschen';
+  del.onclick=function(){
+    const copy=Object.assign({},r);
+    sbDelete(table,r.id).then(function(){
+      if(table==='accom')ACCOM=ACCOM.filter(function(x){return x.id!==r.id;});
+      else INFONOTES=INFONOTES.filter(function(x){return x.id!==r.id;});
+      setUndo({kind:'delete',table:table,row:copy,label:'Eintrag „'+copy.label.slice(0,40)+'" löschen'});
+      renderInfoSections();
+    }).catch(function(){});
+  };
+  // Klick auf den Text = Editor (Rohformat inkl. ** und [[..|..]]-Markup); Enter speichert, Esc bricht ab
+  let cancelled=false;
+  lbl.addEventListener('click',function(e){
+    if(e.target.closest('a'))return;
+    if(lbl.contentEditable==='true')return;
+    cancelled=false;
+    lbl.contentEditable='true';lbl.textContent=r.label;lbl.focus();
+    const range=document.createRange();range.selectNodeContents(lbl);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+  });
+  lbl.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();lbl.blur();}
+    if(e.key==='Escape'){cancelled=true;lbl.blur();}
+  });
+  lbl.addEventListener('blur',function(){
+    lbl.contentEditable='false';
+    if(cancelled){renderInfoSections();return;}
+    const v=lbl.textContent.trim();
+    if(v&&v!==r.label){
+      r.label=v;
+      sbUpsert(table,{id:r.id,label:v,ord:r.ord,hidden:r.hidden||false}).then(renderInfoSections).catch(renderInfoSections);
+    }else renderInfoSections();
+  });
+  card.append(lbl,del);
+  return card;
+}
+function infoDraftCard(table,rows,placeholder,prefix){
+  const card=document.createElement('div');card.className='info irowdraft';
+  const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
+  const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder=placeholder;
+  card.append(pl,inp);
+  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  function commit(){
+    const v=inp.value.trim();
+    if(!v)return;
+    inp.value='';
+    let maxord=0;rows.forEach(function(r){if(r.ord>maxord)maxord=r.ord;});
+    const row={id:newId(prefix),label:v,ord:maxord+1,hidden:false};
+    // optimistisch: Karte sofort da, naechste leere Entwurfskarte fokussiert; DB im Hintergrund
+    rows.push(row);
+    setUndo({kind:'create',table:table,id:row.id,label:'Eintrag „'+v.slice(0,40)+'" anlegen'});
+    INFOFOCUS=table;renderInfoSections();
+    sbUpsert(table,row).catch(function(){
+      if(table==='accom')ACCOM=ACCOM.filter(function(x){return x.id!==row.id;});
+      else INFONOTES=INFONOTES.filter(function(x){return x.id!==row.id;});
+      renderInfoSections();
+    });
+  }
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();commit();}
+    else if(e.key==='Escape'){inp.value='';}
+  });
+  inp.addEventListener('blur',commit);
+  return card;
+}
+function renderInfoSections(){
+  const a=document.getElementById('accomlist');a.innerHTML='';
+  ACCOM.filter(function(r){return !r.hidden;}).sort(function(x,y){return x.ord-y.ord;})
+    .forEach(function(r){a.appendChild(infoRowCard(r,'accom'));});
+  const da=infoDraftCard('accom',ACCOM,'Neue Unterkunft','ac');a.appendChild(da);
+  const n=document.getElementById('infolist');n.innerHTML='';
+  INFONOTES.filter(function(r){return !r.hidden;}).sort(function(x,y){return x.ord-y.ord;})
+    .forEach(function(r){n.appendChild(infoRowCard(r,'infonotes'));});
+  const dn=infoDraftCard('infonotes',INFONOTES,'Neue Info','inf');n.appendChild(dn);
+  if(INFOFOCUS==='accom'){da.querySelector('input').focus();INFOFOCUS=null;}
+  if(INFOFOCUS==='infonotes'){dn.querySelector('input').focus();INFOFOCUS=null;}
+}
+sbGet('accom?select=*&order=ord.asc').then(function(rows){ACCOM=rows;renderInfoSections();}).catch(function(){});
+sbGet('infonotes?select=*&order=ord.asc').then(function(rows){INFONOTES=rows;renderInfoSections();}).catch(function(){});
 
 document.getElementById('undo').onclick=doUndo;
 loadPack();
