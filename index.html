@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Familienplaner — Weihnachten/Silvester 2026/27: Berlin → Jülich → Dresden</title>
 <style>
-:root{--radius:10px;--bg:#f2f0ea;--card:#fbf7f0;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
+:root{--radius:10px;--band:#5a5957;--bandline:#3f3e3c;--bg:#f2f0ea;--card:#fbf7f0;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
 /* Papierkorn (Runde 28): feines Inline-SVG-Rauschen, feste 3% — keine externe Datei */
 --paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23p)' opacity='.55'/%3E%3C/svg%3E");
 --accent:#4a443c;--green:#2e7d4f;--chipD:#cfe6d6;--chipT:#ffdcc2;--chipK:#f4e3c8;--chipG:#eadcf0;
@@ -18,8 +18,8 @@ html{scrollbar-gutter:stable}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
 /* Kopf (Runde 20): gleich breite Kachele wie die Karten darunter, moderne Systemsans, nur Titel + Subline */
 header{padding:0;margin:0 0 4px}
-/* Kopf invertiert (Runde 30, Runde 31 entfaerbt): neutrales Graphit-Band ohne Warmton, Typo hell */
-header .band{border:1px solid #2e2e2c;border-radius:var(--radius);background:#464646;color:#f7f7f5;padding:16px 20px}
+/* Kopf invertiert (Runde 30/31, Runde 32 eine Stufe weicher): neutrales Graphit ueber --band, Typo hell */
+header .band{border:1px solid var(--bandline);border-radius:var(--radius);background:var(--band);color:#f7f7f5;padding:16px 20px}
 header h1{margin:0;font-weight:650;font-size:1.5rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
 header p{margin:5px 0 0;color:#e4e4e0;opacity:.85;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
 .wrap{max-width:860px;margin:0 auto;padding:16px}
@@ -37,10 +37,13 @@ opacity:0;transition:opacity .15s;
 /* Fade nur wenn die Leiste wirklich klebt — sonst steht er unnoetig ueber der ersten Kachel (Runde 30) */
 .tabs.stuck::after{opacity:1}
 .tabpills{display:flex;gap:8px;flex-wrap:wrap}
+/* Tabs wie die Farb-Kreise (Runde 32): feine dunkle Aussenlinie (box-shadow), weisser Ring als Abstand (Border),
+   innen die Flaeche — ausgwählt in Kopf-Graphit (--band), sonst Papierweiss; Schichtdicken in beiden Zustaenden gleich */
 .tabpills button{font:inherit;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
-border:1px solid #8d8478;border-radius:var(--radius);padding:6px 18px;background:transparent;cursor:pointer}
-.tabpills button:hover{border-color:var(--ink)}
-.tabpills button.on{background:var(--ink);color:#fdfcf9;border-color:#fdfbf6}
+border:2px solid #fdfbf6;border-radius:var(--radius);padding:5px 17px;background:var(--card);cursor:pointer;
+box-shadow:0 0 0 1px rgba(43,40,35,.45)}
+.tabpills button:hover{box-shadow:0 0 0 1px rgba(43,40,35,.8)}
+.tabpills button.on{background:var(--band);color:#f7f7f5;border-color:#fdfbf6}
 /* Aktionen rechts: gleiche Zurueckhaltung wie der Karten-Caret, einfarbig grau */
 .baricons{margin-left:auto;display:flex;gap:8px;align-items:center}
 .bbtn{width:32px;height:32px;padding:0;background:transparent;color:var(--muted);
