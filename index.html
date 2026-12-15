@@ -18,7 +18,11 @@
 --accent:#4a443c;--green:#2e7d4f;
 /* je Ton zwei Stufen: --c.. heller Kachelton, --s.. kraeftigere Variante fuer Picker-Kreise und ◐ */
 --crose:#f9f0ec;--camber:#faf3e1;--clime:#f3f7e8;--cmint:#edf4ef;--csky:#edf2f9;--cviolet:#f5f1fa;
---srose:#d6a392;--samber:#cfae63;--slime:#a9bd7d;--smint:#87bda1;--ssky:#8cb0d4;--sviolet:#ab93c8;}
+--srose:#d6a392;--samber:#cfae63;--slime:#a9bd7d;--smint:#87bda1;--ssky:#8cb0d4;--sviolet:#ab93c8;
+/* Kopftitel-Toene (Runde 62): die Palette selbst erreicht auf dem Graphitband (--band #6e6c69) nur
+   1,9-2,6:1 — zu schwach fuer die 24px-Schrift. Fuer den Titel deshalb je Ton 66% Ton + 34% Weiss:
+   gemessen 3,1:1 (sky) und 3,3:1 (amber). Die Kachel-/Persontoene bleiben unveraendert. */
+--h1a:#b3cbe3;--h1b:#dfca98;}
 *{box-sizing:border-box}
 /* Runde 21: Scrollbahn immer reserviert -> Tabwechsel verschiebt die Seite nicht seitlich.
    Runde 49: scrollbar-gutter allein greift nicht in jedem Browser — overflow-y:scroll erzwingt
@@ -31,6 +35,7 @@ header{padding:0;margin:0 0 4px}
    3px Off-White-Ring als Abstand, innen Graphit; kein reines Weiss */
 header .band{border:3px solid var(--card);border-radius:var(--radius);background:var(--band);color:var(--card);padding:16px 20px;box-shadow:0 0 0 1px var(--bandline)}
 header h1{margin:0;font-weight:650;font-size:1.5rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+header h1 .w1{color:var(--h1a)}header h1 .w2{color:var(--h1b)} /* Runde 62: Titel zweifarbig — FAMILIEN in Himmel, PLANER in Bernstein (beide fuer das Graphitband aufgehellt) */
 header p{margin:5px 0 0;color:var(--card);opacity:.75;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
 .wrap{max-width:860px;margin:0 auto;padding:16px}
 .banner{background:#f7f5f0;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;font-size:.88rem;margin:14px 0}
@@ -330,7 +335,7 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 <div class="wrap">
 <header>
 <div class="band">
-<h1>Familienplaner</h1>
+<h1 aria-label="Familienplaner"><span class="w1">Familien</span><span class="w2">Planer</span></h1>
 <p id="stand">Stand: 15.12.2026</p>
 </div>
 </header>
