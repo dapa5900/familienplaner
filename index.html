@@ -72,7 +72,6 @@ i.who{cursor:pointer}
 .infolist .info .lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
 .info.irowdraft{display:flex;align-items:center;gap:10px;padding-top:9px;padding-bottom:9px}
 .warn{color:#9a6b00}
-footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 /* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
 body:not(.show-past) .day.past{display:none}
 /* Dynamische Packlisten und Tasks */
@@ -215,7 +214,7 @@ button.fab.undo{color:var(--ink)}
 <header>
 <div class="band">
 <h1>Familienplaner</h1>
-<p>Weihnachten/Silvester 2026/27</p>
+<p id="stand">Stand: 15.12.2026</p>
 </div>
 </header>
 
@@ -277,7 +276,6 @@ button.fab.undo{color:var(--ink)}
 <div class="infolist" id="infolist"></div>
 </div>
 
-<footer>Familienplaner · Stand: 15.12.2026</footer>
 </div>
 
 <button id="collapse-all" class="fab" title="Alle Karten einklappen">▾</button>
