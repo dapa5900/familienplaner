@@ -1,9 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Familienplaner-Icon (Runde 42, Crop Runde 44, Proportionen Runde 46, Mitte Runde 47):
+  <!-- Familienplaner-Icon (Runde 42, Crop Runde 44, Proportionen Runde 46, Mitte Runde 47, Freddie Runde 48):
        vier Koepfe in den Familien-Toenen. hinten: Daniel (himmel, gross) + Tina (rosen);
-       vorn in der MITTE: Alfie (violett) + Freddie (mint) — die Kinder ueberlagern sich leicht
-       und verdecken die Stelle, wo sich die Koerper der Eltern kreuzen.
-       Die Koerper laufen ueber die Unterkante hinaus und werden an der Umrandung beschnitten. -->
+       vorn in der MITTE: Alfie (violett) + Freddie (mint, jetzt grosser und etwas weiter rechts).
+       Die Kinder ueberlagern sich (Koerper) und verdecken die Stelle, wo sich die Koerper
+       der Eltern kreuzen. Die Koerper laufen ueber die Unterkante hinaus und werden an der
+       Umrandung beschnitten. -->
   <defs>
     <clipPath id="card"><rect x="32" y="32" width="448" height="448" rx="112"/></clipPath>
   </defs>
@@ -15,9 +16,9 @@
     <!-- Tina (hinten rechts, etwas tiefer) -->
     <circle cx="336" cy="178" r="52" fill="#d6a392"/>
     <path d="M256 520 L256 304 A80 80 0 0 1 416 304 L416 520 Z" fill="#d6a392"/>
-    <!-- Freddie (vorn mitte-rechts, der kleinste Kopf, mint) -->
-    <circle cx="272" cy="288" r="34" fill="#87bda1"/>
-    <path d="M219 520 L219 370 A53 53 0 0 1 325 370 L325 520 Z" fill="#87bda1"/>
+    <!-- Freddie (vorn mitte-rechts, mint; Runde 48: grosser und etwas weiter rechts) -->
+    <circle cx="286" cy="286" r="37" fill="#87bda1"/>
+    <path d="M228 520 L228 376 A58 58 0 0 1 344 376 L344 520 Z" fill="#87bda1"/>
     <!-- Alfie (vorn mitte-links, ueberlagert Freddie leicht) -->
     <circle cx="210" cy="310" r="38" fill="#ab93c8"/>
     <path d="M150 520 L150 402 A60 60 0 0 1 270 402 L270 520 Z" fill="#ab93c8"/>

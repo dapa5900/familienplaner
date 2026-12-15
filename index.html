@@ -122,18 +122,18 @@ i.who{cursor:pointer}
 @media (max-width:640px){.packlist{column-count:2}}
 @media (max-width:430px){.packlist{column-count:1}}
 .packlist .info{margin-bottom:10px;break-inside:avoid;-webkit-column-break-inside:avoid}
-.packlist h4{margin:0 0 6px;font-size:.92rem;color:var(--accent)}
-.packlist li{border-bottom:none;padding:2px 0;font-size:.88rem}
+.packlist h4{margin:0 0 6px;font-size:1rem;color:var(--accent)} /* Runde 48: Kopf-Größe wie .day h3 (Tage = Vorbild) */
+.packlist li{border-bottom:none;padding:2px 0;font-size:.93rem} /* Runde 48: Eintrag-Größe wie die Task-Zeilen */
 .note{font-size:.85rem;color:var(--muted);margin-top:8px}
 .info{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:10px;font-size:.9rem;position:relative}
 .info b{color:var(--ink)}
 /* Info-Kacheln (Runde 41, Supabase: cards): Kopf (⠿ ▾ Titel Farb-Kreis ✕) + ein editierbarer
    Textblock (cards.info, Zeilenumbrüche = Stichpunkte); keine Punkte/Entwurfszeile mehr;
    alle Kacheln in einer Liste untereinander, ohne Zwischenüberschriften */
-.infolist .info h4{font-size:.92rem;color:var(--accent)}
+.infolist .info h4{font-size:1rem;color:var(--accent)} /* Runde 48: wie .day h3 */
 .infolist .info h4 a{color:inherit}
 /* Textblock unter dem Kopf — Glyphkante buendig zum Titel (45px Kopf-Spalten + 3px Titel-Padding + 4px) */
-.infotext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 52px;font-size:.88rem;cursor:text}
+.infotext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 52px;font-size:.93rem;cursor:text} /* Runde 48: wie die Task-Zeilen */
 .infotext[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap}
 .infotext.empty{color:var(--faint)}
 .infotext a{color:var(--accent)}
@@ -181,6 +181,9 @@ li.donetog .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4p
 li.donetog .cb.on{background:var(--faint);border-color:var(--faint)}
 li.donetog .cb.on::after{border-color:var(--card)}
 li.donetog .num{border-radius:3px;padding:1px 3px;cursor:pointer;color:var(--faint);font-weight:600}
+/* Runde 48: zweites ✕ rechts in der Umschaltzeile — löscht alle erledigten Einträge auf einmal (↶ stellt sie her);
+   sitzt exakt in der ✕-Spalte der Zeilen darunter (Kante Diff 0 gemessen) */
+li.donetog button.del{margin-left:auto;margin-top:2px}
 /* Farbtoene der Kacheln (Supabase-Spalte color, Picker Runde 19) */
 .info[data-color="rose"]{background:var(--crose)}
 .info[data-color="amber"]{background:var(--camber)}
@@ -570,6 +573,22 @@ function applyStep(u,dir){
       if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
       else if(u.table==='cards')CARDS.push(Object.assign({},u.row));
       else PL_ITEMS.push(Object.assign({},u.row));
+      renderFor(u.table);
+    });
+  }else if(u.kind==='clear-done'){
+    // Runde 48: alle erledigten Eintraege einer Liste/eines Tages auf einmal — ein Undo-Schritt
+    // stellt samtliche Zeilen inkl. done=true und ord wieder her
+    if(redo){
+      return Promise.all(u.rows.map(function(r){return sbDelete(u.table,r.id);})).then(function(){
+        if(u.table==='tasks')TASKS=TASKS.filter(function(t){return !u.rows.some(function(r){return r.id===t.id;});});
+        else PL_ITEMS=PL_ITEMS.filter(function(x){return !u.rows.some(function(r){return r.id===x.id;});});
+        renderFor(u.table);
+      });
+    }
+    return Promise.all(u.rows.map(function(r){return sbUpsert(u.table,r);})).then(function(){
+      u.rows.forEach(function(r){
+        if(u.table==='tasks')TASKS.push(Object.assign({},r));else PL_ITEMS.push(Object.assign({},r));
+      });
       renderFor(u.table);
     });
   }else if(u.kind==='create'){
@@ -1137,8 +1156,9 @@ function openTaskEditor(lbl,tk){
 let SHOWDONE={};
 const erledigtAnzahl={};
 // Erledigt-Umschaltung (Runde 43): Zeile am Ende der offenen Liste — Kästchen exakt in der
-// Kästchen-Spalte der Zeilen, Anzahl bündig zur Textkante; Klick klappt die erledigten Zeilen auf/zu
-function doneToggleRow(n,open,onToggle,what){
+// Kästchen-Spalte der Zeilen, Anzahl bündig zur Textkante; Klick klappt die erledigten Zeilen auf/zu.
+// Runde 48: rechts in der ✕-Spalte ein zweites ✕ — löscht alle erledigten Einträge auf einmal (↶ stellt sie her)
+function doneToggleRow(n,open,onToggle,what,onDeleteAll){
   const li=document.createElement('li');li.className='donetog';
   const hsp=document.createElement('span');hsp.className='hsp';
   const cb=document.createElement('span');cb.className='cb'+(open?' on':'');
@@ -1146,6 +1166,12 @@ function doneToggleRow(n,open,onToggle,what){
   li.append(hsp,cb,num);
   li.title=n+' '+what+' erledigt — Klick '+(open?'klappt den Block zu':'zeigt sie');
   li.onclick=function(e){e.stopPropagation();onToggle();};
+  if(onDeleteAll){
+    const b=document.createElement('button');b.className='lbtn del';
+    b.title='alle '+n+' erledigten '+what+' löschen — ↶ stellt sie wieder her';
+    b.onclick=function(e){e.stopPropagation();onDeleteAll();};
+    li.appendChild(b);
+  }
   return li;
 }
 function renderTasks(){
@@ -1195,7 +1221,15 @@ function renderTasks(){
     erledigtAnzahl[key]=erledigt.length;
     div.querySelectorAll('ul.donelist').forEach(function(x){x.remove();});
     if(erledigt.length){
-      ul.appendChild(doneToggleRow(erledigt.length,!!SHOWDONE[key],function(){SHOWDONE[key]=!SHOWDONE[key];renderTasks();},'Tasks'));
+      ul.appendChild(doneToggleRow(erledigt.length,!!SHOWDONE[key],function(){SHOWDONE[key]=!SHOWDONE[key];renderTasks();},'Tasks',
+        function(){ // Runde 48: alle erledigten Tasks des Tages auf einmal loeschen (↶ stellt sie her)
+          const rows=erledigt.map(function(t){return {id:t.id,day_key:key,label:t.label,done:true,who:t.who||'D',ord:t.ord,hidden:false};});
+          Promise.all(rows.map(function(r){return sbDelete('tasks',r.id);})).then(function(){
+            TASKS=TASKS.filter(function(t){return !(t.day_key===key&&t.done);});
+            setUndo({kind:'clear-done',table:'tasks',rows:rows,label:'alle '+rows.length+' erledigten Tasks löschen'});
+            renderTasks();
+          }).catch(function(){});
+        }));
       if(SHOWDONE[key]){
         const dul=document.createElement('ul');dul.className='tasks donelist';
         erledigt.forEach(function(t){t.past=past;dul.appendChild(taskRow(t,true));});
@@ -1445,7 +1479,15 @@ function packCard(l){
   // erledigte Punkte — Umschaltzeile am Ende der Liste, der Block klappt darunter auf (Runde 43)
   erledigte=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&i.done;});
   if(erledigte.length){
-    ul.appendChild(doneToggleRow(erledigte.length,!!SHOWDONEL[l.id],function(){SHOWDONEL[l.id]=!SHOWDONEL[l.id];renderPack();},'Punkte'));
+    ul.appendChild(doneToggleRow(erledigte.length,!!SHOWDONEL[l.id],function(){SHOWDONEL[l.id]=!SHOWDONEL[l.id];renderPack();},'Punkte',
+      function(){ // Runde 48: alle erledigten Punkte der Liste auf einmal loeschen (↶ stellt sie her)
+        const rows=erledigte.map(function(i){return {id:i.id,list_id:l.id,label:i.label,qty:i.qty||1,ord:i.ord,done:true,hidden:false};});
+        Promise.all(rows.map(function(r){return sbDelete('items',r.id);})).then(function(){
+          PL_ITEMS=PL_ITEMS.filter(function(x){return !(x.list_id===l.id&&x.done);});
+          setUndo({kind:'clear-done',table:'items',rows:rows,label:'alle '+rows.length+' erledigten Punkte löschen'});
+          renderPack();
+        }).catch(function(){});
+      }));
     if(SHOWDONEL[l.id]){
       const dul=document.createElement('ul');dul.className='donelist';
       erledigte.forEach(function(it){dul.appendChild(itemRow(it,true));});
