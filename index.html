@@ -21,13 +21,27 @@ header h1{margin:0;font-weight:650;font-size:1.5rem;letter-spacing:.12em;text-tr
 header p{margin:5px 0 0;opacity:.7;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
 .wrap{max-width:860px;margin:0 auto;padding:16px}
 .banner{background:#f7f5f0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:.88rem;margin:14px 0}
-/* Tabs (Runde 20/21): Tage / Listen / Infos — aktiver Tab als voller Pill */
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 14px}
-.tabs button{font:inherit;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
+/* Leiste (Runde 25): Tabs links, Aktionen rechtsbuendig, klebt beim Scrollen oben —
+   Karten laufen durch den weichen Verlauf darunter durch */
+.tabs{position:sticky;top:0;z-index:30;background:var(--bg);padding-top:8px;margin:22px 0 10px;
+display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:18px;
+background:linear-gradient(var(--bg),rgba(242,240,234,0));pointer-events:none}
+.tabpills{display:flex;gap:8px;flex-wrap:wrap}
+.tabpills button{font:inherit;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
 border:1px solid #8d8478;border-radius:999px;padding:6px 18px;background:transparent;cursor:pointer}
-.tabs button:hover{border-color:var(--ink)}
-.tabs button.on{background:var(--ink);color:#fdfcf9;border-color:var(--ink)}
-.tabpanel{display:none}
+.tabpills button:hover{border-color:var(--ink)}
+.tabpills button.on{background:var(--ink);color:#fdfcf9;border-color:var(--ink)}
+/* Aktionen rechts: gleiche Zurueckhaltung wie der Karten-Caret, einfarbig grau */
+.baricons{margin-left:auto;display:flex;gap:8px;align-items:center}
+.bbtn{width:32px;height:32px;padding:0;background:transparent;color:var(--muted);
+border:1px solid #8d8478;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.bbtn:hover{color:var(--ink);border-color:var(--ink)}
+.bbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.bbtn .car{font-size:1.2rem;line-height:1;font-weight:600}
+.bbtn .und{font-size:1.05rem;line-height:1}
+.bbtn.gone{visibility:hidden}          /* Platz bleibt reserviert, die Nachbarn wandern nicht */
+.tabpanel{display:none;padding-top:6px}
 .tabpanel.on{display:block}
 /* Unterabschnitte (in Extras) als Outline-Pills (Papeterie-Stil) */
 h2{display:inline-block;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
@@ -49,6 +63,17 @@ li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus){flex:1}
 li .ctrls{flex:none}
 li a{color:var(--accent)}
 .wD{background:var(--chipD);color:#276b4a}.wT{background:var(--chipT);color:#a4541c}.wK{background:var(--chipK)}.wG{background:var(--chipG)}
+/* Wer-Bubble (Runde 24): weisser Ring + feine dunkle Aussenlinie wie die Farb-Kreise — per box-shadow,
+   damit sich die Geometrie (22x20px, 69px-Flucht) nicht veraendert */
+.who{box-shadow:0 0 0 1.5px var(--card),0 0 0 2.5px rgba(0,0,0,.20)}
+.who.two{font-size:.58rem}
+/* Eigenfarbe einer Person = heller Kachelton, Initial dunkelgrau */
+.who[data-tone="rose"]{background:var(--crose);color:var(--ink)}
+.who[data-tone="amber"]{background:var(--camber);color:var(--ink)}
+.who[data-tone="lime"]{background:var(--clime);color:var(--ink)}
+.who[data-tone="mint"]{background:var(--cmint);color:var(--ink)}
+.who[data-tone="sky"]{background:var(--csky);color:var(--ink)}
+.who[data-tone="violet"]{background:var(--cviolet);color:var(--ink)}
 .cb{display:inline-block;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;vertical-align:-3px;margin-right:7px;flex:none;margin-top:3px}
 /* erledigter Haken dezent grau (wie das Kopf-Check), nicht gruen */
 li.done .cb{border-color:#c9c2b9;position:relative}
@@ -200,13 +225,31 @@ li.dragging{opacity:.35}
 .listdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:#fffdf5}
 .packhead .handle{cursor:grab}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
-/* Schwebende Buttons (alle ein-/ausklappen, vergangene Tage, rueckgaengig): einheitliche Groesse */
-button.fab{position:fixed;right:20px;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;
-  background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)}
-button.fab.undo{color:var(--ink)}
-#collapse-all{bottom:104px}
-#toggle-past{bottom:62px}
-#undo{bottom:20px}
+/* Personen-Menue (Runde 24): Popover unter der Wer-Bubble bzw. unter dem Leisten-Icon */
+.pmenu{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:12px;
+  padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.16);min-width:230px;font-size:.86rem}
+.pmenu .phint{display:block;color:var(--muted);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 4px 6px}
+.prow{display:flex;align-items:center;gap:8px;padding:4px;border-radius:8px}
+.prow:hover{background:var(--bg)}
+.prow .nm{flex:1;cursor:pointer;border-radius:3px;padding:1px 3px}
+.prow .nm[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
+.prow .pcol{width:14px;height:14px;min-width:14px;border-radius:50%;border:1.5px solid #8d8478;background:var(--card);
+  padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.prow .pcol[data-tone="rose"]{background:var(--srose);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prow .pcol[data-tone="amber"]{background:var(--samber);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prow .pcol[data-tone="lime"]{background:var(--slime);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prow .pcol[data-tone="mint"]{background:var(--smint);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prow .pcol[data-tone="sky"]{background:var(--ssky);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prow .pcol[data-tone="violet"]{background:var(--sviolet);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.pdots{display:flex;gap:6px;align-items:center;padding:0 4px 4px 30px}
+.pdots .sw{width:16px;height:16px}
+.padd{display:flex;align-items:center;gap:8px;padding:7px 4px 2px;border-top:1px dashed #eee7dd;margin-top:5px}
+.padd .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  font-size:.95rem;font-weight:600;line-height:1;color:#b6ada2}
+.padd input{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;background:transparent;border-radius:3px;
+  padding:1px 5px;min-width:0;cursor:text}
+.padd input::placeholder{color:#b6ada2}
+.padd input:focus{outline:none;border-color:var(--accent);background:#fffdf5}
 </style>
 </head>
 <body>
@@ -219,9 +262,17 @@ button.fab.undo{color:var(--ink)}
 </header>
 
 <nav class="tabs" id="tabs">
+<div class="tabpills">
 <button data-tab="days" class="on">Tage</button>
 <button data-tab="lists">Listen</button>
 <button data-tab="extras">Infos</button>
+</div>
+<div class="baricons">
+<button id="undo" class="bbtn gone" title="Letzten Schritt rückgängig machen"><span class="und">↶</span></button>
+<button id="collapse-all" class="bbtn" title="Alle Karten einklappen"><span class="car">▾</span></button>
+<button id="toggle-past" class="bbtn" title="Vergangene Tage ein-/ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg></button>
+<button id="people" class="bbtn" title="Personen der Zuweisung"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="9.5" r="5.5"/><circle cx="16.5" cy="15" r="4.5"/></svg></button>
+</div>
 </nav>
 
 <div class="tabpanel on" id="tab-days">
@@ -278,13 +329,10 @@ button.fab.undo{color:var(--ink)}
 
 </div>
 
-<button id="collapse-all" class="fab" title="Alle Karten einklappen">▾</button>
-<button id="toggle-past" class="fab" title="Vergangene Tage ein-/ausblenden">📅</button>
-<button id="undo" class="fab undo" style="display:none" title="Letzten Schritt rückgängig machen">↶</button>
-
 <script>
 // ===== Grundlagen =====
 const pastBtn = document.getElementById('toggle-past');
+const peopleBtn = document.getElementById('people');
 let showPast = localStorage.getItem('familienplaner-show-past') === 'true';
 function applyPast() {
   document.body.classList.toggle('show-past', showPast);
@@ -297,18 +345,19 @@ pastBtn.onclick = () => {
 };
 applyPast();
 
-// ===== Tabs (Tage / Listen / Infos) — pro Geraet gemerkt, Scroll nach oben beim Wechsel =====
+// ===== Leiste: Tabs links, Aktionen rechts — Tab pro Geraet gemerkt, Scroll nach oben beim Wechsel =====
 // "Infos" (Panel-ID tab-extras) ist der Sammelort fuer alle zusaetzlichen Info-Bereiche (Unterkuenfte, Informationen, ...)
 const TABS=['days','lists','extras'];
 let TAB=localStorage.getItem('familienplaner-tab')||'days';
 if(TABS.indexOf(TAB)<0)TAB='days';
 function applyTab(){
   document.querySelectorAll('.tabpanel').forEach(function(p){p.classList.toggle('on',p.id==='tab-'+TAB);});
-  document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===TAB);});
-  // "Vergangene Tage" betrifft nur die Tages-Kachel
-  pastBtn.style.display=(TAB==='days')?'':'none';
+  document.querySelectorAll('#tabs .tabpills button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===TAB);});
+  // "Vergangene Tage" und "Personen" betreffen nur die Tages-Kachel — Platz in der Leiste bleibt reserviert
+  pastBtn.classList.toggle('gone',TAB!=='days');
+  peopleBtn.classList.toggle('gone',TAB!=='days');
 }
-document.querySelectorAll('#tabs button').forEach(function(b){
+document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
   b.onclick=function(){
     if(b.dataset.tab===TAB)return;
     TAB=b.dataset.tab;localStorage.setItem('familienplaner-tab',TAB);
@@ -343,7 +392,8 @@ function applyCollapsed(){
   if(b){
     const alle=allCardKeys(),zu=alle.filter(function(k){return COLLAPSED.indexOf(k)>=0;}).length;
     // Pfeil zeigt den aktuellen Zustand (wie die Karten-Carets): alles offen = ▾, irgendwo zu = ▸; Tooltip nennt die Aktion
-    b.textContent=zu?'▸':'▾';
+    const car=b.querySelector('.car')||b;
+    car.textContent=zu?'▸':'▾';
     b.title=zu?'Alle Karten ausklappen':'Alle Karten einklappen';
   }
 }
@@ -395,8 +445,8 @@ function sbDeleteWhere(table,col,id){
 let UNDO=null;
 function renderUndo(){
   const b=document.getElementById('undo');
-  if(!UNDO){b.style.display='none';return;}
-  b.style.display='';b.title='Rückgängig: '+UNDO.label;
+  if(!UNDO){b.classList.add('gone');return;}
+  b.classList.remove('gone');b.title='Rückgängig: '+UNDO.label;
 }
 function setUndo(entry){UNDO=entry;renderUndo();}
 function doUndo(){
@@ -446,6 +496,15 @@ function doUndo(){
       else if(u.table==='infonotes'){const r=INFONOTES.find(function(x){return x.id===u.id;});if(r)r.color=u.was;applyColorAttr(document.querySelector('#infolist .info[data-id="'+u.id+'"]'),u.was);}
       else if(u.table==='daynotes'){if(u.was)DAYCOLORS[u.id]=u.was;else delete DAYCOLORS[u.id];applyColorAttr(document.querySelector('.day[data-date="'+u.id+'"]'),u.was);}
     }).catch(function(){});
+  }else if(u.kind==='who'){
+    const tk=TASKS.find(function(x){return x.id===u.id;});if(tk)tk.who=u.was;
+    sbUpsert('tasks',{id:u.id,who:u.was}).then(function(){renderTasks();}).catch(function(){renderTasks();});
+  }else if(u.kind==='person-add'){
+    sbDelete('people',u.id).then(function(){PEOPLE=PEOPLE.filter(function(p){return p.id!==u.id;});renderTasks();}).catch(function(){});
+  }else if(u.kind==='person-del'){
+    sbUpsert('people',u.row).then(function(){PEOPLE.push(Object.assign({},u.row));renderTasks();}).catch(function(){});
+  }else if(u.kind==='person-mod'){
+    sbUpsert('people',u.row).then(function(){const p=personById(u.row.id);if(p)Object.assign(p,u.row);renderTasks();}).catch(function(){});
   }
 }
 function newId(prefix){return prefix+Date.now();}
@@ -497,6 +556,149 @@ function colorButton(card,table,idGetter,cur,pick,extraGetter){
   };
   return b;
 }
+
+// ===== Personen (Supabase: people) — Bubbles, Zuweisung und Verwaltung (Runde 24) =====
+// people.id ist der Schluessel, den tasks.who traegt; die Bestands-Ids 'D'/'T' bleiben erhalten.
+let PEOPLE=[{id:'D',name:'Daniel',initial:'D',color:null,ord:1,hidden:false},
+            {id:'T',name:'Tina',initial:'T',color:null,ord:2,hidden:false}];
+function personById(id){return PEOPLE.find(function(p){return p.id===id;})||null;}
+function initialOf(p){const i=(p.initial||'').trim();return i||autoInitial(p.name,p.id);}
+function autoInitial(name,exceptId){
+  const n=(name||'').trim();if(!n)return '?';
+  let a=n.charAt(0).toUpperCase();
+  const taken=PEOPLE.filter(function(p){return p.id!==exceptId;}).map(function(p){return (p.initial||'').trim().toUpperCase()||autoInitial(p.name,p.id);});
+  if(taken.indexOf(a)>=0&&n.length>1)a=n.slice(0,2).toUpperCase();
+  return a;
+}
+function usedCount(id){return TASKS.filter(function(t){return t.who===id;}).length;}
+function paintChip(chip,p){
+  let cls='who';
+  if(!p.color)cls+=(p.id==='T'?' wT':(p.id==='D'?' wD':' wK'));
+  if(initialOf(p).length>1)cls+=' two';
+  chip.className=cls;
+  if(p.color)chip.dataset.tone=p.color;else chip.removeAttribute('data-tone');
+  chip.textContent=initialOf(p);
+  chip.title=(p.name||'?')+' — Klick: Personen-Menü · Umschalt+Klick: weiter schalten';
+}
+function nextPerson(cur){
+  if(!PEOPLE.length)return cur;
+  const i=PEOPLE.findIndex(function(p){return p.id===cur;});
+  return PEOPLE[(i<0?0:i+1)%PEOPLE.length].id;
+}
+let PMENU=null;
+function closePMenu(){if(PMENU){PMENU.remove();PMENU=null;}}
+document.addEventListener('click',function(e){if(PMENU&&!PMENU.contains(e.target))closePMenu();});
+function placeMenu(menu,anchor){
+  menu.style.visibility='hidden';document.body.appendChild(menu);
+  const r=anchor.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
+  menu.style.left=Math.min(Math.max(8,r.right-w),Math.max(8,window.innerWidth-w-8))+'px';
+  menu.style.top=(r.bottom+6+h>window.innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px';
+  menu.style.visibility='';
+}
+function personMenu(anchor,onPick){
+  closePop();closePMenu();
+  const menu=document.createElement('div');menu.className='pmenu';
+  const hint=document.createElement('span');hint.className='phint';
+  hint.textContent=onPick?'Task zuweisen · ✎ Name · ◯ Farbton · ✕ löschen':'Personenpflege · ✎ Name · ◯ Farbton · ✕ löschen';
+  menu.appendChild(hint);
+  PEOPLE.forEach(function(p){menu.appendChild(personRow(p,onPick));});
+  const add=document.createElement('div');add.className='padd';
+  const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
+  const inp=document.createElement('input');inp.placeholder='neuer Name';inp.title='Enter = Person anlegen';
+  add.append(pl,inp);menu.appendChild(add);
+  function commit(){
+    const v=inp.value.trim();inp.value='';if(!v)return;
+    const ord=PEOPLE.reduce(function(m,p){return Math.max(m,p.ord||0);},0)+1;
+    const p={id:newId('p'),name:v,initial:autoInitial(v,null),color:null,ord:ord,hidden:false};
+    PEOPLE.push(p);
+    setUndo({kind:'person-add',id:p.id,label:'Person „'+v+'" anlegen'});
+    sbUpsert('people',{id:p.id,name:p.name,initial:p.initial,color:null,ord:ord,hidden:false})
+      .then(function(){renderTasks();}).catch(function(){
+        PEOPLE=PEOPLE.filter(function(x){return x.id!==p.id;});renderTasks();});
+    refreshMenu(anchor,onPick);
+  }
+  inp.onkeydown=function(e){
+    if(e.key==='Enter'){e.preventDefault();commit();}
+    else if(e.key==='Escape'){e.preventDefault();closePMenu();}
+  };
+  inp.onblur=commit;
+  placeMenu(menu,anchor);
+  PMENU=menu;
+  if(!onPick)inp.focus();
+}
+function refreshMenu(anchor,onPick){closePMenu();personMenu(anchor,onPick);}
+function personRow(p,onPick){
+  const row=document.createElement('div');row.className='prow';
+  const chip=document.createElement('i');chip.style.cursor='pointer';paintChip(chip,p);
+  const nm=document.createElement('span');nm.className='nm';nm.textContent=p.name;nm.title='Klicken zum Zuweisen · ✎ zum Umbenennen';
+  const col=document.createElement('button');col.className='pcol';if(p.color)col.dataset.tone=p.color;col.title='Farbton der Person';
+  const pen=document.createElement('button');pen.className='lbtn';pen.textContent='✎';pen.title='Namen ändern';
+  const del=document.createElement('button');del.className='lbtn del';del.title='Person löschen';
+  row.append(chip,nm,col,pen,del);
+  chip.onclick=function(e){e.stopPropagation();if(onPick){onPick(p.id);closePMenu();}else openColors();};
+  nm.onclick=function(e){e.stopPropagation();if(onPick){onPick(p.id);closePMenu();}else editName();};
+  col.onclick=function(e){e.stopPropagation();openColors();};
+  pen.onclick=function(e){e.stopPropagation();editName();};
+  del.onclick=function(e){
+    e.stopPropagation();
+    const n=usedCount(p.id);
+    if(n){del.title='in '+n+' Task(s) verwendet — zuerst umweisen';return;}
+    const before={id:p.id,name:p.name,initial:p.initial,color:p.color,ord:p.ord||0,hidden:false};
+    sbDelete('people',p.id).then(function(){
+      PEOPLE=PEOPLE.filter(function(x){return x.id!==p.id;});
+      setUndo({kind:'person-del',row:before,label:'Person „'+p.name+'" löschen'});
+      renderTasks();closePMenu();
+    }).catch(function(){});
+  };
+  function editName(){
+    nm.contentEditable='true';nm.focus();
+    try{const s=document.getSelection();s.selectAllChildren(nm);}catch(err){}
+    function save(){
+      const v=nm.textContent.trim();nm.contentEditable='false';
+      if(!v||v===p.name){nm.textContent=p.name;return;}
+      const before={id:p.id,name:p.name,initial:p.initial,color:p.color,ord:p.ord||0,hidden:false};
+      const ni=autoInitial(v,p.id);
+      p.name=v;p.initial=ni;nm.textContent=v;
+      setUndo({kind:'person-mod',row:before,label:'Person umbenannt'});
+      sbUpsert('people',{id:p.id,name:v,initial:ni,color:p.color,ord:p.ord||0,hidden:false}).catch(function(){});
+      renderTasks();
+    }
+    nm.onkeydown=function(e){
+      if(e.key==='Enter'){e.preventDefault();nm.blur();}
+      else if(e.key==='Escape'){e.preventDefault();nm.contentEditable='false';nm.textContent=p.name;}
+    };
+    nm.onblur=save;
+  }
+  function openColors(){
+    if(row._dots){row._dots.remove();row._dots=null;return;}
+    function paintCol(){if(p.color)col.dataset.tone=p.color;else col.removeAttribute('data-tone');}
+    const dots=document.createElement('div');dots.className='pdots';
+    function setColor(c){
+      const before={id:p.id,name:p.name,initial:p.initial,color:p.color,ord:p.ord||0,hidden:false};
+      p.color=c;paintCol();
+      setUndo({kind:'person-mod',row:before,label:'Farbton der Person '+(c?c:'weiss')});
+      sbUpsert('people',{id:p.id,name:p.name,initial:p.initial,color:c,ord:p.ord||0,hidden:false})
+        .then(function(){paintChip(chip,p);renderTasks();})
+        .catch(function(){p.color=before.color;paintCol();paintChip(chip,p);});
+      dots.remove();row._dots=null;
+    }
+    const w=document.createElement('button');w.className='sw sw-white';w.title='Weiss';
+    if(!p.color)w.classList.add('sel');
+    w.onclick=function(ev){ev.stopPropagation();setColor(null);};
+    dots.appendChild(w);
+    COLORKEYS.forEach(function(c){
+      const s=document.createElement('button');s.className='sw sw-'+c;if(p.color===c)s.classList.add('sel');s.title='Farbton '+c;
+      s.onclick=function(ev){ev.stopPropagation();setColor(c);};
+      dots.appendChild(s);
+    });
+    row.after(dots);row._dots=dots;
+  }
+  return row;
+}
+peopleBtn.onclick=function(e){e.stopPropagation();personMenu(peopleBtn,null);};
+sbGet('people?select=id,name,initial,color,ord,hidden&hidden=eq.false&order=ord.asc')
+  .then(function(rows){if(rows&&rows.length){PEOPLE=rows;renderTasks();}})
+  .catch(function(){});
 
 // Standige Entwurfszeile (Keep-Stil): tippen + Enter oder Rausklicken = anlegen, darunter entsteht sofort die naechste leere Zeile
 let PENDINGFOCUS=null;
@@ -629,9 +831,9 @@ let TASKS=[];
 function setWho(li,w){
   const chip=li.querySelector('i.who');
   if(!chip)return;
-  chip.className='who '+(w==='T'?'wT':'wD');
-  chip.textContent=(w==='T')?'T':'D';
-  chip.title='Klick: zwischen Daniel und Tina wechseln';
+  const p=personById(w);
+  if(p)paintChip(chip,p);
+  else{chip.className='who wK';chip.textContent='?';chip.title='Keine Person — Klick öffnet die Personenpflege';}
   li.dataset.who=w;
 }
 function taskDelButton(tk){
@@ -657,7 +859,7 @@ function taskRow(tk,doneBlock){
   li.append(hnd,cb,lbl);
   initDrag(li,hnd,'task');
   const ctrls=document.createElement('span');ctrls.className='ctrls';
-  li.dataset.who=(tk.who==='T')?'T':'D';
+  li.dataset.who=personById(tk.who)?tk.who:'D';
   // verschieben: nur bei vergangenen, offenen Tasks
   if(!doneBlock&&tk.past){
     const mv=document.createElement('button');mv.className='lbtn';mv.textContent='↦';mv.title='Nach hinten verschieben';
@@ -680,13 +882,23 @@ function taskRow(tk,doneBlock){
     };
     ctrls.appendChild(mv);
   }
-  const who=document.createElement('i');who.className='who '+(tk.who==='T'?'wT':'wD');who.textContent=(tk.who==='T')?'T':'D';
-  who.title='Klick: zwischen Daniel und Tina wechseln';
+  const who=document.createElement('i');
+  const wp=personById(li.dataset.who)||personById('D')||PEOPLE[0];
+  if(wp)paintChip(who,wp);
   who.onclick=function(e){
     e.stopPropagation();
-    const nw=(li.dataset.who==='T')?'D':'T';
-    setWho(li,nw);tk.who=nw;
-    sbUpsert('tasks',{id:tk.id,who:nw}).catch(function(){});
+    function assign(pid){
+      const was=li.dataset.who;
+      if(!pid||pid===was)return;
+      const old=personById(was);
+      setUndo({kind:'who',id:tk.id,was:was,label:'Zuweisung „'+(old?old.name:was)+'"'});
+      setWho(li,pid);tk.who=pid;
+      // neu rendern: nach anderen Aktionen (z.B. Farbton) koennen die Zeilen neu aufgebaut sein
+      sbUpsert('tasks',{id:tk.id,who:pid}).then(function(){renderTasks();}).catch(function(){});
+    }
+    // Umschalt+Klick = schnell weiter schalten, normaler Klick = Menü
+    if(e.shiftKey)assign(nextPerson(li.dataset.who));
+    else personMenu(who,assign);
   };
   ctrls.append(who,taskDelButton(tk));
   li.appendChild(ctrls);

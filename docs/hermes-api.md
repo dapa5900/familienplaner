@@ -30,13 +30,15 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 | `daynotes` | `day_key text pk, info text` | Info-/Timing-Zeile pro Tageskarte (seit 15.12. auch auf der Seite editierbar); `day_key` = `data-date` der Karte (bei Mehrtageskarten der erste Tag) |
 | `accom` | `id text pk, label text, ord int, hidden bool` | Unterkunfts-Karten (seit 15.12. Runde 17; auf der Seite editierbar, ID-Präfix `ac`) |
 | `infonotes` | `id text pk, label text, ord int, hidden bool` | Info-Abschnitte im Block „Informationen" (seit 15.12. Runde 17; auf der Seite editierbar, ID-Präfix `inf`) |
+| `people` | `id text pk, name text, initial text, color text, ord int, hidden bool` | Personen hinter der Task-Zuweisung (seit Runde 24). `tasks.who` = `people.id`; Seed `D` (Daniel), `T` (Tina); neue Personen `p` + Zeitstempel. `initial` leer = Seite nimmt den ersten Buchstaben des Namens. `color` = `rose/amber/lime/mint/sky/violet` oder `NULL` |
 
 ## Label-Konventionen
 
 - Mengen im Text, nicht in `qty`: `8x T-Shirts`, `3-4x Hose`.
 - Maps-Links im Task-Label als Markup: `[[Kino Toni|https://www.google.com/maps/...]]` — die Seite rendert daraus den Inline-Link; Hermes schreibt genauso.
 - Fettdruck im Label als `**Text**` (seit Runde 17; wird in Tasks, Infozeilen, `accom` und `infonotes` gerendert).
-- Farbton pro Kachel: Spalte `color` auf `lists`, `accom`, `infonotes`, `daynotes` — erlaubt sind `rose`, `amber`, `lime`, `mint`, `sky`, `violet`; `NULL` = Standard (weiße Kachel). Auf der Seite waehlbar (◐ rechts oben, Popup mit Weiss + 6 Toenen). Achtung beim Schreiben per REST: `daynotes` hat PK `day_key` — Upsert mit `on_conflict=day_key`, bei `accom`/`infonotes` muss `label` im Upsert-Body mitgegeben werden (NOT NULL).
+- Farbton pro Kachel: Spalte `color` auf `lists`, `accom`, `infonotes`, `daynotes` — erlaubt sind `rose`, `amber`, `lime`, `mint`, `sky`, `violet`; `NULL` = Standard (weiße Kachel). Auf der Seite waehlbar (Farb-Kreis rechts oben, Popup mit Weiss + 6 Toenen). Achtung beim Schreiben per REST: `daynotes` hat PK `day_key` — Upsert mit `on_conflict=day_key`, bei `accom`/`infonotes` muss `label` im Upsert-Body mitgegeben werden (NOT NULL).
+- Person zuweisen: `tasks.who` = `people.id` (nur Werte, die in `people` existieren — sonst zeigt die Seite „?"). Personen anlegen/umbenennen/loeschen per REST auf `people`; loeschen nur, wenn kein Task die Person nutzt (die Seite blockiert das ebenfalls).
 
 ## ID-Konventionen (neue IDs erzeugt Hermes so)
 
@@ -45,6 +47,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 - `items`: Seed-Bestand `iNN`; neue Items `'i' + Date.now()`.
 - `lists`: Präfix = Kontext, frei wählbar aber stabil: `pk_*` (Packliste Reise: `pk_alfie`, `pk_freddie`, `pk_daniel`, `pk_tina`, `pk_common` = „Rest"; `pk_doc`/`pk_car`/`pk_health` wurden 15.12. endgültig gelöscht), `w2026-51_*` (Kalenderwoche), `geb261218_*` (Event).
 - `tasks.day_key`: ISO-Datum, z. B. `2026-12-18`. Tagesblöcke (24.–26.12.) nutzen das Startdatum.
+- `people`: Bestand `D`, `T`; neue Personen `'p' + Date.now()` (Millisekunden), z. B. `p1765700100123`. `initial` maximal zwei Buchstaben (Großbuchstaben), Spaltenbreiten auf der Seite gehen bis zwei Zeichen.
 - `lists.hidden=true` blendet eine ganze Liste aus; die Items bleiben unverändert erhalten.
 
 ## Regeln für Hermes
@@ -105,4 +108,10 @@ curl -X POST ".../rest/v1/accom?on_conflict=id" -H ... \
 #Info-Abschnitt im Block "Informationen" anlegen/aendern
 curl -X POST ".../rest/v1/infonotes?on_conflict=id" -H ... \
   -d '{"id":"inf1765700210","label":"🎄 **Silvester:** bei Freunden, Mitbringen abgesprochen","ord":5,"hidden":false}'
+
+#Person anlegen und Tasks zuweisen (people.id = tasks.who)
+curl -X POST ".../rest/v1/people?on_conflict=id" -H ... \
+  -d '{"id":"p1765700220","name":"Alfie","initial":"A","color":"mint","ord":3,"hidden":false}'
+curl -X POST ".../rest/v1/tasks?on_conflict=id" -H ... \
+  -d '{"id":"tk1765700100123","who":"p1765700220"}'
 ```

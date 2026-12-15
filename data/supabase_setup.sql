@@ -209,6 +209,21 @@ alter table public.lists add column if not exists color text;
 alter table public.accom add column if not exists color text;
 alter table public.infonotes add column if not exists color text;
 alter table public.daynotes add column if not exists color text;
+-- Personen der Zuweisung (Runde 24): people.id ist der Schluessel, den tasks.who traegt
+create table if not exists public.people (
+  id text primary key,
+  name text not null,
+  initial text,
+  color text,
+  ord int default 0,
+  hidden bool default false
+);
+grant select, insert, update, delete on public.people to anon;
+-- Bestands-Ids D/T = bestehende tasks.who-Werte, damit nichts migriert werden muss
+insert into public.people (id, name, initial, color, ord) values
+  ('D','Daniel','D',null,1),
+  ('T','Tina','T',null,2)
+on conflict (id) do nothing;
 insert into public.accom (id, label, ord, hidden) values
  ('ac1','🛏️ [[B&B Braunschweig-Nord|https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig]] · 22.–23.12. · Vierbettzimmer **mit Frühstück** · 98,81 € bereits bezahlt',1,false),
  ('ac2','🛏️ [[B&B Eisenach|https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach]] · 29.–30.12. · Familienzimmer · **ohne Verpflegung** · ⚠️ 76,50 € Zahlung vor Ort (Karte mitnehmen)',2,false)
