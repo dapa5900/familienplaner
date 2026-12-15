@@ -214,23 +214,23 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 .sw-white{background:var(--card)}
 /* Farb-Icon (Runde 54): wieder als Halbmond — linke Hälfte aktueller Ton (ohne Ton neutrales Grau),
    rechte Hälfte Off-White: Signal „Farbton ändern". Popup-Kreise (.sw) bleiben volle Tonfarbe */
-.lbtn.cbtn{width:16px;height:16px;min-width:16px;border-radius:4px;border:1.5px solid #d6d3d1;
-  background:linear-gradient(90deg,var(--faint) 0 50%,var(--card) 50% 100%);opacity:1} /* Runde 57: Kasten 16×16 = Abhak-Kästchen (.cb): Radius 4, Rand 1,5px #d6d3d1 */
+.lbtn.cbtn{width:16px;height:16px;min-width:16px;border-radius:4px;border:1.5px solid #8d8478;
+  background:linear-gradient(90deg,var(--faint) 0 50%,var(--card) 50% 100%);opacity:1} /* Runde 57: Kasten 16×16 = Abhak-Kästchen (.cb) — Runde 58: Rand dunkler #8d8478, hebt sich von den hellen Zeilen-Kästchen ab */
 .lbtn.cbtn:hover{border-color:var(--ink)}
 /* Kopf (Runde 47): in allen drei Kachelarten einheitlich `Caret Kreis Titel ✕` — das Caret sitzt
    ganz links (-2px-Feinjustierung wie die Zeilen-Griffe, Mittellinie = ⠿-Spalte), der Farb-Kreis
    direkt dahinter (Mittellinie = Kästchen-Spalte); beide höhenzentriert auf der Kopfzeile */
-.dayhead .caret,.packhead .caret{margin-left:0;margin-top:1.35px;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;background:var(--card)} /* Runde 57: Kasten wie .cb (16×16, 1,5px #d6d3d1, Radius 4) — cx = Griffe-Spalte, cy = Titel-Mittellinie */
+.dayhead .caret,.packhead .caret{margin-left:0;margin-top:1.35px;width:16px;height:16px;border:1.5px solid #8d8478;border-radius:4px;background:var(--card)} /* Runde 57: Kasten wie .cb (16×16, Radius 4) — Runde 58: Rand #8d8478; cx = Griffe-Spalte, cy = Titel-Mittellinie */
 .dayhead .cbtn,.packhead .cbtn{margin-left:0;margin-right:0;margin-top:1.35px} /* Runde 57: 16px-Kasten fuellt die Kaestchen-Spalte — cx = 773,8, Diff 0 */
 /* Kopf-Aufbau einheitlich über alle Tabs (Runde 38): wie bei den Packkarten —
    ✕ ganz rechts, mittig über der ✕-Spalte der Tasks; Farb-Kreis eine Stelle links daneben */
 /* Kopf (Runde 44): nur noch Caret/Titel/✕ — der Farb-Kreis sitzt unten rechts in der Karte */
 .packhead button.del{margin-left:auto;color:var(--accent);opacity:.75}
 .dayhead button.del{color:var(--accent);opacity:.75}
-/* Kopf-✕ (Runde 57): Kasten wie die Abhak-Kaestchen (16×16, 1,5px #d6d3d1, Radius 4),
+/* Kopf-✕ (Runde 57): Kasten wie die Abhak-Kaestchen (16×16, Radius 4), Runde 58: Rand #8d8478,
     8 px Balken innen — hebt sich durch den Kasten von den nackten Zeilen-✕ ab und signalisiert „betrifft die Kachel" */
 .dayhead button.del,.packhead button.del{width:16px;height:16px;min-width:16px;border-radius:4px;
-  border:1.5px solid #d6d3d1;background:var(--card);margin-right:9px;margin-top:1.35px} /* Runde 57: Mittellinie = Zeilen-✕-Spalte */
+  border:1.5px solid #8d8478;background:var(--card);margin-right:9px;margin-top:1.35px} /* Runde 57: Mittellinie = Zeilen-✕-Spalte */
 .dayhead button.del:hover,.packhead button.del:hover{border-color:var(--ink)}
 .dayhead button.del::before,.dayhead button.del::after,
 .packhead button.del::before,.packhead button.del::after{width:8px}
