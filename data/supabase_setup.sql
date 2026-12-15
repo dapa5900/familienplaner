@@ -190,6 +190,14 @@ insert into public.tasks (id, day_key, label, who, done, ord, hidden) values
  ('t36','2027-01-02','Rückreise: Verpflegung, letzte Wäsche zusammenrechnen — mit Puffer gut bis Berlin kommen','D',false,1,false)
 on conflict (id) do nothing;
 
+-- RUNDE 51: die Info-/Timing-Zeile (daynotes.info) ist auf der Seite entfallen — Inhalte, die noch
+-- nicht als Task existierten, wurden zu Tasks; daynotes bleibt nur noch für Farbton + Ausblenden.
+insert into public.tasks (id, day_key, label, who, done, ord, hidden) values
+ ('t41','2026-12-17','Kinderschwimmen mit Freddie (nachmittags)','T',false,6,false),
+ ('t42','2026-12-18','Großeltern kommen — schlafen im Hotel (Schlafplatz bei uns nicht nötig)','T',false,6,false)
+on conflict (id) do nothing;
+update public.tasks set label='Check-in [[Unterkunft Eisenach|https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach]] 15:00–23:00 — Zahlung VOR ORT: 76,50 €, Kreditkarte einpacken! · zeitig los (Fahrzeit ab Jülich ~3–3,5 h)' where id='t33';
+
 -- Unterkunfte + Informationen (seit Runde 17: auf der Seite editierbar; Label-Markup [[Text|URL]] und **fett**)
 -- RUNDE 40: accom/infonotes sind nur noch Backup — die Seite liest seit Runde 40 cards/carditems (unten).
 create table if not exists public.accom (

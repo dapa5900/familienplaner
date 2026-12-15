@@ -27,7 +27,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 | `items` | `id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool` | Punkte in (Pack-)Listen; `qty` ungenutzt — Mengen stehen im Text |
 | `lists` | `id text pk, title text, kind text, ord int, hidden bool` | Listen selbst: Titel, Reihenfolge, sichtbar/versteckt |
 | `tasks` | `id text pk, day_key text, label text, who text, done bool, ord int, hidden bool` | Tages-Tasks (LIVE seit 14.12., migriert von den tN) |
-| `daynotes` | `day_key text pk, info text, color text, hidden bool` | Info-/Timing-Zeile pro Tageskarte (seit 15.12. auch auf der Seite editierbar); `day_key` = `data-date` der Karte (bei Mehrtageskarten der erste Tag). `hidden=true` blendet die Tageskarte aus (weicher Schnitt — die Tasks des Tages bleiben unverändert); die Seite bietet das ueber das `✕` im Kartenkopf an, Zurueckholen laeuft dort nur ueber `↶`/`↷` (der Stapel ist clientseitig) — dauerhaft also per Upsert `hidden=false` |
+| `daynotes` | `day_key text pk, info text, color text, hidden bool` | **seit Runde 51 nur noch Farbton + Ausblenden:** die Info-/Timing-Zeile ist auf der Seite entfallen, `info` wird nicht mehr gelesen (Bestand bleibt als Backup). Tages-Inhalte pflegt Hermes als `tasks`. `day_key` = `data-date` der Karte (bei Mehrtageskarten der erste Tag). `hidden=true` blendet die Tageskarte aus (weicher Schnitt — die Tasks des Tages bleiben unverändert); die Seite bietet das ueber das `✕` im Kartenkopf an, Zurueckholen laeuft dort nur ueber `↶`/`↷` (der Stapel ist clientseitig) — dauerhaft also per Upsert `hidden=false` |
 | `accom` | `id text pk, label text, ord int, hidden bool` | **Legacy-Backup seit Runde 40** — die Seite liest nicht mehr; Inhalte stecken in `cards` |
 | `infonotes` | `id text pk, label text, ord int, hidden bool` | **Legacy-Backup seit Runde 40** — die Seite liest nicht mehr; Inhalte stecken in `cards` |
 | `cards` | `id text pk, title text, info text, color text, ord int, hidden bool` | Infos-Kacheln im Infos-Tab (seit Runde 41: Titel + EIN Textblock `info`, Zeilenumbruch `\n` = Stichpunkt; eine ebene Liste, keine Zwischenüberschriften; auf der Seite editierbar + ziehbar). Umzugsbestand `ac1/ac2/inf1..inf4`, neue Kacheln `'c' + Date.now()` |
@@ -100,12 +100,12 @@ curl -X POST ".../rest/v1/items?on_conflict=id" -H ... \
 curl -X POST ".../rest/v1/tasks?on_conflict=id" -H ... \
   -d '{"id":"tk1765700100","day_key":"2026-12-18","label":"Torte für den Kindergeburtstag backen","who":"T"}'
 
-#Info-/Timing-Zeile einer Tageskarte setzen (erscheint unter dem Datum, auf der Seite editierbar)
+#Tageskarte ausblenden / wieder zeigen (Runde 51: daynotes nur noch color/hidden — Inhalte als Tasks pflegen!)
 curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/daynotes?on_conflict=day_key" \
   -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
   -H "Content-Type: application/json" \
   -H "Prefer: resolution=merge-duplicates,return=minimal" \
-  -d '{"day_key":"2026-12-18","info":"Kita-Weihnachtsfeier · Alfie 14:15 zum Kindergeburtstag"}'
+  -d '{"day_key":"2026-12-20","hidden":true}'
 
 #Unterkunfts-/Info-Kachel anlegen/aendern (Infos-Tab, Runde 41; Titel = Stadt/Kurzname, Details in info, \n = neue Zeile)
 curl -X POST ".../rest/v1/cards?on_conflict=id" -H ... \

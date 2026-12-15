@@ -78,12 +78,12 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 /* Abschnitts-Pillen (h2) im Infos-Tab sind seit Runde 40 entfallen — dort stehen nur noch die Kacheln */
 /* Runde 44: unten 30px Grundzone — der Farb-Kreis (unten rechts) steht frei unter den Zeilen */
 .day{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 13px;margin-bottom:10px;position:relative} /* Runde 50: Polster + Abstand wie .info (kein vertikaler Sprung zwischen Tabs) */
-.day h3{margin:0 0 2px;font-size:1rem}
+.day h3{margin:0;font-size:1rem} /* Runde 51: kein Unterrand — Kopfzeile exakte Höhe wie Pack-/Info-Köpfe */
 /* Infozeile in exakt der Textspalte der Tasks: links Einzug wie Kopf (Spacer+Caret+Abstand)
    plus 3px Label-Innenabstand (Runde 30: Glyphenflucht, nicht Boxflucht),
    rechts 71px Abstand = Wer-Chip + ✕ + 14px Chip-Abstand (Runde 39: Chip 20px, ✕-Abstand 7px),
    damit Umbrueche mit den Task-Texten fluchten */
-.day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:55px;margin-right:67px} /* Runde 50: neue Textkante 69px / rechte Flucht an ctrls */
+.day .sub{display:none} /* Runde 51: Infozeile entfallen — Inhalte leben als Tasks; Regel bleibt nur als Alt-Rest-Schutz */
 /* Heute-Karte (Runde 20): kein Badge mehr, nur ein etwas dunklerer Rand */
 /* Heute-Markierung (Runde 41, dickerer Rand Runde 42): nur wenn vergangene Tage eingeblendet sind — sonst ist die
    oberste Karte ohnehin die heutige, und ohne Sonder-Rand springt nichts beim Tab-Wechsel.
@@ -156,14 +156,14 @@ body:not(.show-past) .day.past{display:none}
 li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .linkbtn{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:0;text-decoration:underline;margin-right:10px}
 /* Tageskopf: Datum links, Icon rechts (immer sichtbar) */
-.dayhead{display:flex;align-items:center;gap:10px;cursor:pointer;touch-action:manipulation} /* Runde 50: Kopf-Gap = Zeilen-Gap */
+.dayhead{display:flex;align-items:center;gap:10px;margin-bottom:6px;cursor:pointer;touch-action:manipulation} /* Runde 50: Kopf-Gap = Zeilen-Gap; Runde 51: Kopf-Abstand wie .packhead (6px) */
 /* Tageskopf (Runde 47): Caret + Kreis + Datum + ✕ — Caret in der ⠿-Spalte, Kreis in der Kästchen-Spalte */
 .dayhead h3{flex:1;padding-left:3.5px} /* Runde 50: Datum auf neuer Task-Textkante (69px ab Kartenaußenkante) */
 /* Caret in der Box-Spalte (seit Runde 11; Runde 34: Linien-Chevron als 16px-SVG, gleiche 1,5px-Starke wie die Leisten-Icons) */
 .caret{flex:none;width:16px;margin-right:0;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer} /* Runde 50: Abstand kommt uniform aus dem Kopf-gap (10px) */
 .caret svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
-.day.collapsed ul.tasks,.day.collapsed .sub{display:none}
+.day.collapsed ul.tasks{display:none} /* Runde 51: .sub entfallen */
 .day.collapsed{margin-bottom:8px}
 /* Pack- und Info-Karte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
 .info[data-list].collapsed ul,.info[data-card].collapsed .infotext{display:none}
@@ -247,8 +247,7 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 li.done .ctrls,li.done .ctrls *{text-decoration:none}
 li.done .lbl{text-decoration:line-through;color:var(--faint)}
 /* Tages-Infozeile ist editierbar */
-.day .sub{cursor:text}
-.day .sub[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
+/* Runde 51: die alte .sub-Bearbeitung entfällt (Tages-Infos leben als Tasks) */
 /* Standige Entwurfszeile am Ende der offenen Liste (statt Plus-Button):
    Reinklicken, tippen, Enter oder Rausklicken = anlegen; naechste leere Zeile erscheint automatisch.
    Keep-Stil: kein Griff/Kaestchen, stattdessen nacktes Plus in der Kaestchen-Spalte */
@@ -347,39 +346,39 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 
 <div class="tabpanel on" id="tab-days">
 
-<div class="day" data-date="2026-12-13"><h3>So, 13.12.</h3><div class="sub">Zuhause</div></div>
+<div class="day" data-date="2026-12-13"><h3>So, 13.12.</h3></div>
 
-<div class="day" data-date="2026-12-14"><h3>Mo, 14.12.</h3><div class="sub">nachmittags Tina nicht da → Daniel + Freddie</div></div>
+<div class="day" data-date="2026-12-14"><h3>Mo, 14.12.</h3></div>
 
-<div class="day" data-date="2026-12-15"><h3>Di, 15.12.</h3><div class="sub">vormittags Arbeit · nachmittags Impfen mit Alfie</div></div>
+<div class="day" data-date="2026-12-15"><h3>Di, 15.12.</h3></div>
 
-<div class="day" data-date="2026-12-16"><h3>Mi, 16.12.</h3><div class="sub">nachmittags frei = größtes Zeitfenster der Woche</div></div>
+<div class="day" data-date="2026-12-16"><h3>Mi, 16.12.</h3></div>
 
-<div class="day" data-date="2026-12-17"><h3>Do, 17.12.</h3><div class="sub">nachmittags Kinderschwimmen (Freddie) · abends Rotkraut</div></div>
+<div class="day" data-date="2026-12-17"><h3>Do, 17.12.</h3></div>
 
-<div class="day" data-date="2026-12-18"><h3>Fr, 18.12.</h3><div class="sub">Kita-Weihnachtsfeier (wahrscheinlich alle) · Alfie muss um 14:15 zum Kindergeburtstag · Großeltern kommen — <b>Schlafplatz zu Hause nicht nötig</b>, sie sind im Hotel untergebracht</div></div>
+<div class="day" data-date="2026-12-18"><h3>Fr, 18.12.</h3></div>
 
-<div class="day" data-date="2026-12-19"><h3>Sa, 19.12.</h3><div class="sub">Großeltern-Tag</div></div>
+<div class="day" data-date="2026-12-19"><h3>Sa, 19.12.</h3></div>
 
-<div class="day" data-date="2026-12-20"><h3>So, 20.12.</h3><div class="sub">ausklingen lassen</div></div>
+<div class="day" data-date="2026-12-20"><h3>So, 20.12.</h3></div>
 
-<div class="day" data-date="2026-12-21"><h3>Mo, 21.12.</h3><div class="sub">letzter voller Tag zu Hause</div></div>
+<div class="day" data-date="2026-12-21"><h3>Mo, 21.12.</h3></div>
 
-<div class="day" data-date="2026-12-22"><h3>Di, 22.12. — ABREISE</h3><div class="sub">nach der Schule → Braunschweig (~3,5 h)</div></div>
+<div class="day" data-date="2026-12-22"><h3>Di, 22.12. — ABREISE</h3></div>
 
-<div class="day" data-date="2026-12-23"><h3>Mi, 23.12.</h3><div class="sub">Check-out bis 12:00 → Jülich (~2 h) → Ankunft beim Bruder</div></div>
+<div class="day" data-date="2026-12-23"><h3>Mi, 23.12.</h3></div>
 
-<div class="day" data-date="2026-12-24" data-end="2026-12-26"><h3>Do 24. – Sa 26.12.</h3><div class="sub">Jülich · Weihnachten beim Bruder</div></div>
+<div class="day" data-date="2026-12-24" data-end="2026-12-26"><h3>Do 24. – Sa 26.12.</h3></div>
 
-<div class="day" data-date="2026-12-27" data-end="2026-12-28"><h3>So 27. / Mo 28.12.</h3><div class="sub">Jülich — Wäsche-Tag beim Bruder</div></div>
+<div class="day" data-date="2026-12-27" data-end="2026-12-28"><h3>So 27. / Mo 28.12.</h3></div>
 
-<div class="day" data-date="2026-12-29"><h3>Di, 29.12.</h3><div class="sub">Jülich → Eisenach (~300 km, ~3–3,5 h) — zeitig los!</div></div>
+<div class="day" data-date="2026-12-29"><h3>Di, 29.12.</h3></div>
 
-<div class="day" data-date="2026-12-30"><h3>Mi, 30.12.</h3><div class="sub">Check-out bis 12:00 → Dresden (~2,5 h) → bei den Freunden</div></div>
+<div class="day" data-date="2026-12-30"><h3>Mi, 30.12.</h3></div>
 
-<div class="day" data-date="2026-12-31" data-end="2027-01-01"><h3>Do 31.12. / Fr 1.1.</h3><div class="sub">Silvester + Neujahr in Dresden</div></div>
+<div class="day" data-date="2026-12-31" data-end="2027-01-01"><h3>Do 31.12. / Fr 1.1.</h3></div>
 
-<div class="day" data-date="2027-01-02"><h3>Sa, 2.1.2027 — RÜCKKEHR</h3><div class="sub">Dresden → Berlin (~2 h) · sonntags ist Schule wieder</div></div>
+<div class="day" data-date="2027-01-02"><h3>Sa, 2.1.2027 — RÜCKKEHR</h3></div>
 
 </div>
 
@@ -1605,48 +1604,18 @@ function dayDelButton(div,key){
   return del;
 }
 
-// ===== Tages-Infozeile (Supabase: daynotes) — Klick editiert, Enter speichert, Esc bricht ab =====
-let DAYNOTES={};
+// ===== Tages-Notizen (Supabase: daynotes) — RUNDE 51: die Info-/Timing-Zeile ist entfallen =====
+// daynotes liefert nur noch Farbton (color) und Ausblenden (hidden); Inhalte pflegt Hermes als Tasks.
 let DAYCOLORS={};
-function rawSub(key,sub){
-  return (key in DAYNOTES) ? DAYNOTES[key] : (sub.dataset.raw||sub.textContent);
-}
-function attachSubEditor(sub,key){
-  let cancelled=false;
-  sub.addEventListener('click',function(e){
-    if(e.target.closest('a'))return;
-    if(sub.contentEditable==='true')return;
-    cancelled=false;
-    sub.contentEditable='true';sub.textContent=rawSub(key,sub);sub.focus();
-    const range=document.createRange();range.selectNodeContents(sub);
-    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
-  });
-  sub.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();sub.blur();}
-    if(e.key==='Escape'){cancelled=true;sub.blur();}
-  });
-  sub.addEventListener('blur',function(){
-    sub.contentEditable='false';
-    if(cancelled){renderDayNotes();return;}
-    const v=sub.textContent.trim();
-    if(v===rawSub(key,sub)){renderDayNotes();return;}
-    DAYNOTES[key]=v;
-    sbUpsert('daynotes',{day_key:key,info:v},'day_key').then(renderDayNotes).catch(function(){renderDayNotes();});
-  });
-}
 function renderDayNotes(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
     const key=div.dataset.date;
     applyColorAttr(div,DAYCOLORS[key]||null);
     div.classList.toggle('hiddenday',!!DAYHIDDEN[key]);
-    const sub=div.querySelector('.sub');
-    if(!sub)return;
-    if(key in DAYNOTES){sub.dataset.raw=DAYNOTES[key];fillLabel(sub,DAYNOTES[key]);}
-    if(!sub.dataset.init){sub.dataset.init='1';attachSubEditor(sub,key);}
   });
 }
-sbGet('daynotes?select=day_key,info,color,hidden')
-  .then(function(rows){rows.forEach(function(r){DAYNOTES[r.day_key]=r.info||'';if(r.color)DAYCOLORS[r.day_key]=r.color;
+sbGet('daynotes?select=day_key,color,hidden')
+  .then(function(rows){rows.forEach(function(r){if(r.color)DAYCOLORS[r.day_key]=r.color;
     if(r.hidden)DAYHIDDEN[r.day_key]=true;});renderDayNotes();})
   .catch(function(){});
 
