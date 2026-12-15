@@ -74,7 +74,8 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .tabpanel{display:none;padding-top:12px}
 .tabpanel.on{display:block}
 /* Abschnitts-Pillen (h2) im Infos-Tab sind seit Runde 40 entfallen — dort stehen nur noch die Kacheln */
-.day{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;position:relative}
+/* Runde 44: unten 30px Grundzone — der Farb-Kreis (unten rechts) steht frei unter den Zeilen */
+.day{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 30px;margin-bottom:12px;position:relative}
 .day h3{margin:0 0 2px;font-size:1rem}
 /* Infozeile in exakt der Textspalte der Tasks: links Einzug wie Kopf (Spacer+Caret+Abstand)
    plus 3px Label-Innenabstand (Runde 30: Glyphenflucht, nicht Boxflucht),
@@ -93,7 +94,7 @@ li:last-child{border-bottom:none}
 li input[type=checkbox]{margin-top:4px;accent-color:var(--green);width:15px;height:15px;flex:none;cursor:pointer}
 li.done span:not(.handle):not(.cb):not(.ctrls){text-decoration:line-through;color:var(--faint)}
 .who{display:inline-flex;align-items:center;justify-content:center;font-size:.66rem;width:20px;height:18px;border-radius:99px;white-space:nowrap;flex:none;background:var(--card);color:var(--ink);font-style:normal}
-li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus){flex:1}
+li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus):not(.hsp){flex:1}
 li .ctrls{flex:none}
 li a{color:var(--accent)}
 /* Wer-Bubble (Runde 40): ohne gewaehlten Ton neutral in Kachelfarbe — die fest verdrahteten
@@ -124,7 +125,7 @@ i.who{cursor:pointer}
 .packlist h4{margin:0 0 6px;font-size:.92rem;color:var(--accent)}
 .packlist li{border-bottom:none;padding:2px 0;font-size:.88rem}
 .note{font-size:.85rem;color:var(--muted);margin-top:8px}
-.info{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:10px;font-size:.9rem;position:relative}
+.info{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px 30px;margin-bottom:10px;font-size:.9rem;position:relative}
 .info b{color:var(--ink)}
 /* Info-Kacheln (Runde 41, Supabase: cards): Kopf (⠿ ▾ Titel Farb-Kreis ✕) + ein editierbarer
    Textblock (cards.info, Zeilenumbrüche = Stichpunkte); keine Punkte/Entwurfszeile mehr;
@@ -162,19 +163,22 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .caret svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks,.day.collapsed .sub{display:none}
-.day.collapsed{margin-bottom:8px}
+.day.collapsed{margin-bottom:8px;padding-bottom:14px}
 /* Pack- und Info-Karte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
 .info[data-list].collapsed ul,.info[data-card].collapsed .infotext{display:none}
 .info[data-list].collapsed,.info[data-card].collapsed{padding-bottom:8px}
-/* Fusszeile (Pack- und Tageskarten): ✓ zum Ein-/Ausblenden der Erledigten, unten rechts,
-   buendig zur ✕-Spalte der Zeilen; eingeklappt ausgeblendet.
-   Runde 39: das Feld steht immer — ohne Erledigte ist es unsichtbar, mit Erledigten eindeutig
-   gefuellt (plus Anzahl links daneben); die Kartenhoehe aendert sich dadurch nie */
-.cardfoot{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:2px}
-.info[data-list].collapsed .cardfoot,.day.collapsed .cardfoot{display:none}
-/* Listen-Kopf: Farb-Picker ◐ und rotes ✕ sitzen rechts; der Picker schiebt beide nach rechts */
-.packhead .cbtn{margin-left:auto}
-.packhead button.del{color:var(--accent);opacity:.75}
+/* Erledigt-Umschaltzeile (Runde 43): sitzt am Ende der offenen Liste unter der Entwurfszeile —
+   Kästchen exakt in der Kästchen-Spalte der Zeilen (gleiche Größe), die Anzahl bündig zur Textkante;
+   Klick auf Zeile (Kästchen oder Zahl) klappt die erledigten Punkte darunter auf/zu */
+li.donetog{cursor:pointer}
+li.donetog .hsp{width:16px;height:16px;flex:none;margin:3px 0 0 -2px}
+li.donetog .cb{position:relative;cursor:pointer;background:var(--faint);border-color:var(--faint)}
+li.donetog .cb::before{content:'';position:absolute;inset:-7px}
+li.donetog .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--card);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* aufgeschlossener Block: nur Kontur + Haken im dezenten Grau */
+li.donetog .cb.on{background:none;border-color:var(--faint)}
+li.donetog .cb.on::after{border-color:var(--faint)}
+li.donetog .num{border-radius:3px;padding:1px 3px;cursor:pointer;color:var(--faint);font-weight:600}
 /* Farbtoene der Kacheln (Supabase-Spalte color, Picker Runde 19) */
 .info[data-color="rose"]{background:var(--crose)}
 .info[data-color="amber"]{background:var(--camber)}
@@ -188,9 +192,10 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .day[data-color="mint"]{background:var(--cmint)}
 .day[data-color="sky"]{background:var(--csky)}
 .day[data-color="violet"]{background:var(--cviolet)}
-/* Picker-Popup: Weiss + 6 Toene, oben rechts an der Karte; die Kreise zeigen die kraeftigere Stufe */
-.swatches{position:absolute;top:8px;right:8px;z-index:40;display:flex;gap:7px;align-items:center;
+/* Picker-Popup (Runde 44): öffnet sich über dem Farb-Kreis unten rechts (Klapplage: unter dem Kopf) */
+.swatches{position:absolute;bottom:34px;right:6px;z-index:40;display:flex;gap:7px;align-items:center;
 background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.info[data-list].collapsed .swatches,.info[data-card].collapsed .swatches,.day.collapsed .swatches{bottom:auto;top:40px}
 /* Popup-Kreise im gleichen Look wie das Kachel-Icon: weisser Rand um die Farbe, 1px feine Aussenlinie */
 .sw{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.24);cursor:pointer;padding:0}
 .sw:hover{transform:scale(1.12)}
@@ -203,9 +208,15 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 .lbtn.cbtn{width:15px;height:15px;min-width:15px;border-radius:50%;border:1.5px solid #8d8478;
   background:var(--card);opacity:1}
 .lbtn.cbtn:hover{border-color:var(--ink)}
+/* Farb-Kreis (Runde 44): nicht mehr im Kopf, sondern unten rechts in jeder Kachel —
+   x-Mittellinie = ✕-Spalte (16px Karteninnenrand + halbe 20px-✕-Breite = 26; Kreisaußenmaß 18 → right 17).
+   Eingeklappte Kacheln: der Kreis wandert zurück in Kopfhohe links neben das ✕ */
+.cbtn.corner{position:absolute;bottom:9px;right:18.5px}
+.info[data-list].collapsed .cbtn.corner,.info[data-card].collapsed .cbtn.corner,.day.collapsed .cbtn.corner{bottom:auto;top:14px;right:42px}
 /* Kopf-Aufbau einheitlich über alle Tabs (Runde 38): wie bei den Packkarten —
    ✕ ganz rechts, mittig über der ✕-Spalte der Tasks; Farb-Kreis eine Stelle links daneben */
-.dayhead .cbtn{margin-left:auto}
+/* Kopf (Runde 44): nur noch Caret/Titel/✕ — der Farb-Kreis sitzt unten rechts in der Karte */
+.packhead button.del{margin-left:auto;color:var(--accent);opacity:.75}
 .dayhead button.del{color:var(--accent);opacity:.75}
 /* Runde 39: ausgeblendete Tage — kein Chip-Pfad mehr; der Tag ist weg und kommt nur über ↶/↷ zurück
    (der Schalter selbst bleibt in der DB, die Tasks des Tages bleiben unangetastet) */
@@ -224,14 +235,7 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
    Ohne erledigte Eintraege: kein Zeichen, kein Rand (das Feld ist schlicht unsichtbar).
    Mit erledigten Eintraegen: gefuelltes Feld im dezenten Grau --faint (wie die Entwurfszeile);
    die Anzahl sitzt absolut links daneben, das ✓ wandert also nicht aus seiner Spalte. */
-button.doneeye{position:relative;width:17px;height:17px;min-width:17px;font-size:.7rem;opacity:1;
-  color:transparent;border:1.5px solid transparent;border-radius:4px;background:none;cursor:default}
-button.doneeye.has{color:var(--card);background:var(--faint);border-color:var(--faint);cursor:pointer}
-button.doneeye.has:hover{color:var(--card);background:var(--faint)}
-/* aufgemachter Erledigt-Block: nur noch Kontur + Haken im dezenten Grau */
-button.doneeye.has.on{background:none;color:var(--faint);border-color:var(--faint)}
-button.doneeye .cnt{position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);
-  font-size:.68rem;font-weight:600;line-height:1;color:var(--faint);white-space:nowrap}
+/* Fusszeilen-✓ entfällt (Runde 43) — Erledigt-Umschaltung ist die li.donetog-Zeile am Listenende */
 /* erledigte Zeile: nur das Label durchgestrichen, Controls bleiben normal */
 li.done .ctrls,li.done .ctrls *{text-decoration:none}
 li.done .lbl{text-decoration:line-through;color:var(--faint)}
@@ -256,7 +260,7 @@ li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;b
    14px Innenabstand links = Distanz Textende -> Wer-Chip (plus Zeilen-Gap 6px = 20px, Runde 39) */
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;padding-top:2px;padding-left:14px}
 .ctrls .del{margin-left:7px} /* Runde 39: 5 -> 7px, etwas mehr Luft zwischen Wer-Chip und ✕ */
-.block-label{font-size:.68rem;color:var(--faint);padding:2px 10px;margin:8px 0 2px;display:inline-block;border:1px solid var(--faint);border-radius:999px;text-transform:uppercase;letter-spacing:.1em}
+/* (Runde 43: „Erledigt:"-Pill entfallen — die erledigten Zeilen folgen direkt unter der Umschaltzeile) */
 /* Loesch-Kreuz: zwei CSS-Balken (2px dick, 10px lang) wie das Plus der Entwurfszeile, kein Fontzeichen */
 button.del{position:relative}
 button.del::before,button.del::after{content:'';position:absolute;inset:0;margin:auto;width:10px;height:2px;
@@ -268,7 +272,7 @@ select.mvsel{font-size:.8rem;max-width:180px}
 li.task .cb{position:relative;cursor:pointer}
 li.task .cb::before{content:'';position:absolute;inset:-7px}
 /* Drag & Drop */
-li.task,li.it{gap:6px}
+li.task,li.it,li.donetog{gap:6px}
 .handle{width:16px;height:16px;flex:none;margin:3px 0 0 -2px;display:inline-flex;align-items:center;justify-content:center;
   font-size:.8rem;line-height:1;color:var(--faint);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .handle:hover{color:var(--ink)}
@@ -1124,23 +1128,23 @@ function openTaskEditor(lbl,tk){
 }
 let SHOWDONE={};
 const erledigtAnzahl={};
-// ✓ der Fusszeile (Runde 39): immer dasselbe 17x17-Feld; paintEye macht es sichtbar (mit Anzahl) oder unsichtbar
-function doneEye(){
-  const b=document.createElement('button');b.className='lbtn doneeye';b.textContent='✓';
-  const c=document.createElement('span');c.className='cnt';b.appendChild(c);
-  return b;
-}
-function paintEye(eye,n,open,what){
-  eye.classList.toggle('has',n>0);
-  eye.classList.toggle('on',n>0&&!!open);
-  eye.querySelector('.cnt').textContent=n>0?String(n):'';
-  eye.title=n>0?(n+' '+what+' erledigt — '+(open?'Klick klappt den Block wieder zu':'Klick zeigt sie')):('Keine '+what+' erledigt');
+// Erledigt-Umschaltung (Runde 43): Zeile am Ende der offenen Liste — Kästchen exakt in der
+// Kästchen-Spalte der Zeilen, Anzahl bündig zur Textkante; Klick klappt die erledigten Zeilen auf/zu
+function doneToggleRow(n,open,onToggle,what){
+  const li=document.createElement('li');li.className='donetog';
+  const hsp=document.createElement('span');hsp.className='hsp';
+  const cb=document.createElement('span');cb.className='cb'+(open?' on':'');
+  const num=document.createElement('span');num.className='num';num.textContent=String(n);
+  li.append(hsp,cb,num);
+  li.title=n+' '+what+' erledigt — Klick '+(open?'klappt den Block zu':'zeigt sie');
+  li.onclick=function(e){e.stopPropagation();onToggle();};
+  return li;
 }
 function renderTasks(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
     const key=div.dataset.date,end=div.dataset.end||key,past=end<TODAY;
-    // Kopf: Caret + Datum + Farb-Kreis + ✕ (Runde 38: gleicher Aufbau wie die Packkarten — ✕ in der Task-✕-Spalte,
-    // Kreis daneben); ✓ zum Ein-/Ausblenden der Erledigten sitzt unten rechts in der Fusszeile
+    // Kopf: Caret + Datum + ✕ (Runde 44: der Farb-Kreis sitzt jetzt unten rechts in der Karte,
+    // die Umschaltung für Erledigte ist die donetog-Zeile am Ende der Liste)
     let head=div.querySelector('.dayhead');
     if(!head){
       head=document.createElement('div');head.className='dayhead';
@@ -1148,8 +1152,10 @@ function renderTasks(){
       const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
       const cbtn=colorButton(div,'daynotes',function(){return key;},function(){return DAYCOLORS[key]||null;},
         function(c){if(c)DAYCOLORS[key]=c;else delete DAYCOLORS[key];},function(){return {};});
+      cbtn.classList.add('corner');
       const del=dayDelButton(div,key);
-      div.insertBefore(head,h3);head.append(caret,h3,cbtn,del);
+      div.insertBefore(head,h3);head.append(caret,h3,del);
+      div.appendChild(cbtn);
       // Klick auf den Kopf (ausser auf Buttons) klappt die ganze Karte ein/aus
       head.onclick=function(e){
         if(e.target.closest('button'))return;
@@ -1160,17 +1166,6 @@ function renderTasks(){
     const dbtn=head.querySelector('button.del');if(dbtn)dbtn.title=dayDelTitle(key);
     let ul=div.querySelector('ul.tasks');
     if(!ul){ul=document.createElement('ul');ul.className='tasks';div.appendChild(ul);}
-    let foot=div.querySelector('.cardfoot');
-    if(!foot){
-      foot=document.createElement('div');foot.className='cardfoot';div.appendChild(foot);
-      const eye=doneEye();eye.title='Keine erledigten Tasks';
-      foot.appendChild(eye);
-      eye.onclick=function(e){
-        e.stopPropagation();
-        if(!erledigtAnzahl[key])return;
-        SHOWDONE[key]=!SHOWDONE[key];renderTasks();
-      };
-    }
     ul.innerHTML='';
     const offen=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&!t.done;})
       .sort(function(a,b){return a.ord-b.ord;});
@@ -1188,21 +1183,19 @@ function renderTasks(){
         .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderTasks();});
     });
     if(PENDINGFOCUS===key){dft.querySelector('input').focus();PENDINGFOCUS=null;}
-    // erledigte Tasks — eigener Block unter der Fusszeile (✓ bleibt an Ort und Stelle)
+    // erledigte Tasks — Umschaltzeile am Ende der Liste, der Block klappt darunter auf (Runde 43)
     const erledigt=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&t.done;})
       .sort(function(a,b){return a.ord-b.ord;});
     erledigtAnzahl[key]=erledigt.length;
-    const eye=div.querySelector('.cardfoot .doneeye');
     div.querySelectorAll('ul.donelist').forEach(function(x){x.remove();});
     if(erledigt.length){
-      paintEye(eye,erledigt.length,SHOWDONE[key],'Tasks');
+      ul.appendChild(doneToggleRow(erledigt.length,!!SHOWDONE[key],function(){SHOWDONE[key]=!SHOWDONE[key];renderTasks();},'Tasks'));
       if(SHOWDONE[key]){
         const dul=document.createElement('ul');dul.className='tasks donelist';
-        const lab=document.createElement('li');lab.className='block-label';lab.textContent='Erledigt:';dul.appendChild(lab);
         erledigt.forEach(function(t){t.past=past;dul.appendChild(taskRow(t,true));});
         div.appendChild(dul);
       }
-    }else{paintEye(eye,0,false,'Tasks');SHOWDONE[key]=false;}
+    }else{SHOWDONE[key]=false;}
   });
   applyCollapsed();
 }
@@ -1361,28 +1354,25 @@ function applyListDrop(card,target){
 }
 function packCard(l){
   const card=document.createElement('div');card.className='info';card.dataset.list=l.id;
-  // Kopf: Griff + Caret + Titel + rotes X (Klick klappt ein/aus, Titelklick benennt um); ✓ sitzt unten in der Fusszeile
+  // Kopf: Griff + Caret + Titel + ✕ (Runde 44: Farb-Kreis unten rechts in der Karte);
+  // Klick klappt ein/aus, Titelklick benennt um
   const head=document.createElement('div');head.className='packhead';
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: Reihenfolge der Listen ändern';
   const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
   const h4=document.createElement('h4');h4.textContent=l.title;h4.title='Klicken zum Umbenennen';
-  const eye=doneEye();eye.title='Keine erledigten Punkte';
   const del=listDelButton(l);
   const cbtn=colorButton(card,'lists',function(){return l.id;},function(){return l.color||null;},function(c){l.color=c;});
+  cbtn.classList.add('corner');
   if(l.color)card.dataset.color=l.color;
   let erledigte=[];
-  eye.onclick=function(e){
-    e.stopPropagation();
-    if(!erledigte.length)return;
-    SHOWDONEL[l.id]=!SHOWDONEL[l.id];renderPack();
-  };
   head.onclick=function(e){
     if(e.target.closest('button')||e.target.closest('.handle')||e.target.closest('h4'))return;
     toggleCollapsed(l.id);
   };
   attachListTitle(h4,l);
   initListDrag(card,hnd);
-  head.append(hnd,caret,h4,cbtn,del);card.appendChild(head);
+  head.append(hnd,caret,h4,del);card.appendChild(head);
+  card.appendChild(cbtn);
   const ul=document.createElement('ul');
   const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&!i.done;});
   its.forEach(function(it){ul.appendChild(itemRow(it,false));});
@@ -1404,20 +1394,16 @@ function packCard(l){
   });
   if(PENDINGFOCUS===l.id){dft.querySelector('input').focus();PENDINGFOCUS=null;}
   card.appendChild(ul);
-  // Fusszeile direkt unter Punkte+Entwurfszeile: ✓ bleibt an Ort und Stelle, der Erledigt-Block klappt darunter auf
-  const foot=document.createElement('div');foot.className='cardfoot';
-  foot.append(eye);card.appendChild(foot);
-  // erledigte Punkte — eigener Block unter der Fusszeile
+  // erledigte Punkte — Umschaltzeile am Ende der Liste, der Block klappt darunter auf (Runde 43)
   erledigte=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&i.done;});
   if(erledigte.length){
-    paintEye(eye,erledigte.length,SHOWDONEL[l.id],'Punkte');
+    ul.appendChild(doneToggleRow(erledigte.length,!!SHOWDONEL[l.id],function(){SHOWDONEL[l.id]=!SHOWDONEL[l.id];renderPack();},'Punkte'));
     if(SHOWDONEL[l.id]){
       const dul=document.createElement('ul');dul.className='donelist';
-      const lab=document.createElement('li');lab.className='block-label';lab.textContent='Erledigt:';dul.appendChild(lab);
       erledigte.forEach(function(it){dul.appendChild(itemRow(it,true));});
       card.appendChild(dul);
     }
-  }else{paintEye(eye,0,false,'Punkte');SHOWDONEL[l.id]=false;}
+  }else{SHOWDONEL[l.id]=false;}
   return card;
 }
 function itemDelButton(it){
@@ -1637,13 +1623,15 @@ function infoCard(c){
   const cbtn=colorButton(card,'cards',function(){return c.id;},function(){return c.color||null;},
     function(x){c.color=x;},function(){return {title:c.title,ord:c.ord||0,hidden:!!c.hidden};});
   const del=cardDelButton(c);
+  cbtn.classList.add('corner');
   head.onclick=function(e){
     if(e.target.closest('button')||e.target.closest('.handle')||e.target.closest('h4'))return;
     toggleCollapsed(c.id);
   };
   attachCardTitle(h4,c);
   initCardDrag(card,hnd);
-  head.append(hnd,caret,h4,cbtn,del);card.appendChild(head);
+  head.append(hnd,caret,h4,del);card.appendChild(head);
+  card.appendChild(cbtn);
   // Textblock (cards.info) — Zeilenumbrüche als Stichpunkte, Markup wie überall
   const txt=document.createElement('div');txt.className='infotext';
   if(c.info){fillLabel(txt,c.info);txt.title='Klicken zum Bearbeiten';}
