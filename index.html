@@ -120,7 +120,7 @@ li.done span.tx{text-decoration:line-through;color:var(--faint)}
 i.who{cursor:pointer}
 /* Runde 54: LISTEN zurück auf feste 3 Spalten — Spalte 1 linksbündig, Spalte 3 rechtsbündig
    zu den Vollbreite-Kacheln der anderen Tabs, Mittelsäule exakt zentriert (Grid füllt die ganze Breite) */
-.packlist{column-count:3;column-gap:10px}
+.packlist{column-count:3;column-gap:9px} /* Runde 56: 9px — 3x270+2x9=828 exakt, Spalte 3 endet kantengleich (Pixel-Rundung behoben) */
 @media (max-width:640px){.packlist{column-count:2}}
 @media (max-width:430px){.packlist{column-count:1}}
 .packlist .info{margin-bottom:10px;break-inside:avoid;-webkit-column-break-inside:avoid}
@@ -163,7 +163,7 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .dayhead h3{flex:1;padding-left:3.5px} /* Runde 50: Datum auf neuer Task-Textkante (69px ab Kartenaußenkante) */
 /* Caret in der Box-Spalte (seit Runde 11; Runde 34: Linien-Chevron als 16px-SVG, gleiche 1,5px-Starke wie die Leisten-Icons) */
 .caret{flex:none;width:16px;margin-right:0;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer} /* Runde 50: Abstand kommt uniform aus dem Kopf-gap (10px) */
-.caret svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round} /* Runde 54: Caret 18 px (Box bleibt 16 px — Mittellinie wandert nicht) */
+.caret svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round} /* Runde 56: Chevron an Rechteck-Höhe (13 px) angepasst */
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks{display:none} /* Runde 51: .sub entfallen */
 .day.collapsed{margin-bottom:8px}
@@ -202,7 +202,7 @@ li.donetog button.del{margin-left:auto;margin-top:2px;margin-right:7px} /* Runde
 .day[data-color="sky"]{background:var(--csky)}
 .day[data-color="violet"]{background:var(--cviolet)}
 /* Picker-Popup (Runde 47): öffnet sich unter dem Farb-Kreis (zweite Kopfposition, links) */
-.swatches{position:absolute;top:36px;left:27.2px;z-index:40;display:flex;gap:7px;align-items:center; /* Runde 54: Weisser Kreis mittig unter dem 17px-Kreis (Diff 0) */
+.swatches{position:absolute;top:33px;left:27.2px;z-index:40;display:flex;gap:7px;align-items:center; /* Runde 56: Weisser Kreis mittig unter dem Rechteck (cx = Kaestchen-Spalte 773,8) */
 background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 /* Picker-Popup (Runde 46): öffnet sich unter dem Farb-Kreis oben links — eingeklappt genauso (Kopf bleibt stehen) */
 /* Popup-Kreise im gleichen Look wie das Kachel-Icon: weisser Rand um die Farbe, 1px feine Aussenlinie */
@@ -214,23 +214,23 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 .sw-white{background:var(--card)}
 /* Farb-Icon (Runde 54): wieder als Halbmond — linke Hälfte aktueller Ton (ohne Ton neutrales Grau),
    rechte Hälfte Off-White: Signal „Farbton ändern". Popup-Kreise (.sw) bleiben volle Tonfarbe */
-.lbtn.cbtn{width:17px;height:17px;min-width:17px;border-radius:50%;border:1.5px solid #8d8478;
-  background:linear-gradient(90deg,var(--faint) 0 50%,var(--card) 50% 100%);opacity:1} /* Runde 54: Kreis 17 px */
+.lbtn.cbtn{width:13px;height:13px;min-width:13px;border-radius:4px;border:1px solid #8d8478;
+  background:linear-gradient(90deg,var(--faint) 0 50%,var(--card) 50% 100%);opacity:1} /* Runde 56: abgerundetes Rechteck 13 px = Kapitaetshoehe der Headline (vorher Kreis 17 px) */
 .lbtn.cbtn:hover{border-color:var(--ink)}
 /* Kopf (Runde 47): in allen drei Kachelarten einheitlich `Caret Kreis Titel ✕` — das Caret sitzt
    ganz links (-2px-Feinjustierung wie die Zeilen-Griffe, Mittellinie = ⠿-Spalte), der Farb-Kreis
    direkt dahinter (Mittellinie = Kästchen-Spalte); beide höhenzentriert auf der Kopfzeile */
-.dayhead .caret,.packhead .caret{margin-left:0} /* Runde 50: Caret-Mittellinie = Griffe-Spalte im neuen Raster */
-.dayhead .cbtn,.packhead .cbtn{margin-left:-.5px;margin-right:0} /* Runde 54: Kreis 17 px — Feinjustur, Mittellinie bleibt = Kaestchen-Spalte (Diff 0) */
+.dayhead .caret,.packhead .caret{margin-left:.5px;margin-top:2px;width:15px;height:13px;border:1px solid #8d8478;border-radius:4px;background:var(--card)} /* Runde 56: Rechteck 15x13 — cx = Griffe-Spalte (747,8); Ober-/Unterkante = Versalhoehe */
+.dayhead .cbtn,.packhead .cbtn{margin-left:2px;margin-right:0;margin-top:2px} /* Runde 56: Rechteck-cx = Kaestchen-Spalte (773,8, Diff 0) */
 /* Kopf-Aufbau einheitlich über alle Tabs (Runde 38): wie bei den Packkarten —
    ✕ ganz rechts, mittig über der ✕-Spalte der Tasks; Farb-Kreis eine Stelle links daneben */
 /* Kopf (Runde 44): nur noch Caret/Titel/✕ — der Farb-Kreis sitzt unten rechts in der Karte */
 .packhead button.del{margin-left:auto;color:var(--accent);opacity:.75}
 .dayhead button.del{color:var(--accent);opacity:.75}
-/* Kopf-✕ (Runde 54): im Kreis wie der Farb-Punkt (17 px, 1,5 px Außenlinie, Fläche --card,
-   8 px Balken innen) — hebt sich klar von den nackten Zeilen-✕ ab und signalisiert „betrifft die Kachel" */
-.dayhead button.del,.packhead button.del{width:17px;height:17px;min-width:17px;border-radius:50%;
-  border:1.5px solid #8d8478;background:var(--card);margin-right:8.5px} /* Runde 55: Kreis-Mittellinie = Zeilen-✕-Spalte (Diff 0) */
+/* Kopf-✕ (Runde 56): wie Caret und Farb-Icon ein abgerundetes Rechteck 13 px (= Kapitaetshoehe),
+    8 px Balken innen — hebt sich klar von den nackten Zeilen-✕ ab und signalisiert „betrifft die Kachel" */
+.dayhead button.del,.packhead button.del{width:13px;height:13px;min-width:13px;border-radius:4px;
+  border:1px solid #8d8478;background:var(--card);margin-right:10.5px;margin-top:2.05px} /* Runde 56: Mittellinie = Zeilen-✕-Spalte (17.8-6.5) */
 .dayhead button.del:hover,.packhead button.del:hover{border-color:var(--ink)}
 .dayhead button.del::before,.dayhead button.del::after,
 .packhead button.del::before,.packhead button.del::after{width:8px}
