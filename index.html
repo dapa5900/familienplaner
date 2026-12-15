@@ -59,17 +59,16 @@ body:not(.show-past) .day.past{display:none}
 .lbl{border-radius:3px;padding:1px 3px;cursor:text}
 .lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
 li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
-li.empty{color:var(--muted);font-style:italic}
 .linkbtn{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:0;text-decoration:underline;margin-right:10px}
 /* Tageskopf: Datum links, Icon rechts (immer sichtbar) */
 .dayhead{display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
 .dayhead h3{flex:1}
 .caret{flex:none;width:10px;color:var(--muted);font-size:.75rem}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
-.day.collapsed ul.tasks,.day.collapsed .sub,.day.collapsed button.addtask{display:none}
+.day.collapsed ul.tasks,.day.collapsed .sub{display:none}
 .day.collapsed{margin-bottom:8px}
 /* Packkarte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt */
-.info[data-list].collapsed ul,.info[data-list].collapsed button.addtask{display:none}
+.info[data-list].collapsed ul{display:none}
 .info[data-list].collapsed{margin-bottom:4px;padding-bottom:8px}
 /* Check-Icon im Kasten wie das Abhak-Kaestchen */
 button.doneeye{width:17px;height:17px;min-width:17px;font-size:.7rem;color:#8a8177;
@@ -81,28 +80,19 @@ li.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Tages-Infozeile ist editierbar */
 .day .sub{cursor:text}
 .day .sub[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
-/* Plus unterhalb der Liste, linksbuendig (Tageskarten + Packlisten) */
-button.addtask{display:block;border:none;background:none;color:var(--accent);cursor:pointer;
-  font-size:.85rem;padding:7px 0 0;text-align:left;text-decoration:underline}
-/* Plus-Icon ohne Text: Kasten (16px wie das Abhak-Kaestchen) in der Kaestchen-Spalte; Plus als CSS-Balken, exakt zentriert */
-button.addplus{padding:7px 0 2px;margin-left:20px;text-decoration:none}
-button.addplus .plusbox{display:inline-block;position:relative;width:16px;height:16px;
-  border:1.5px solid #d6d3d1;border-radius:4px;background:none}
-button.addplus .plusbox::before,button.addplus .plusbox::after{content:'';position:absolute;inset:0;margin:auto;
-  background:var(--accent);border-radius:1px}
-button.addplus .plusbox::before{width:10px;height:2px}
-button.addplus .plusbox::after{width:2px;height:10px}
-button.addplus:hover .plusbox{border-color:var(--accent)}
+/* Standige Entwurfszeile am Ende der offenen Liste (statt Plus-Button):
+   Reinklicken, tippen, Enter oder Rausklicken = anlegen; naechste leere Zeile erscheint automatisch */
+li.draft .handle,li.draft .cb{opacity:.25;cursor:default}
+li.draft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
+  background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
+li.draft input.draftinput::placeholder{color:#b6ada2}
+li.draft input.draftinput:focus{outline:none;border-color:var(--accent);background:#fffdf5}
 /* Icon ohne erledigte Eintraege: ausgegraut, Klick ohne Wirkung */
 .lbtn.off,.lbtn.off:hover{opacity:.22;cursor:default}
 /* Controls rechts (Chip, Papierkorb, Erledigt-Icon): gemeinsam vertikal zentriert; Chip->Korb groesserer Abstand */
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;padding-top:2px}
 .ctrls .del{margin-left:5px}
 .block-label{font-size:.78rem;color:var(--muted);padding:8px 0 2px}
-/* Inline-Anlage: neue Zeile mit Eingabefeld statt Popup */
-li.newrow input.newinput{flex:1;font-size:inherit;font-family:inherit;border:1.5px solid var(--accent);
-  background:#fffdf5;border-radius:3px;padding:1px 5px;min-width:0}
-li.newrow .handle{opacity:.25;cursor:default}
 li.task .del{font-size:1.05rem}
 select.mvsel{font-size:.8rem;max-width:180px}
 /* Klick-Logik Tasks: nur das Kaestchen hackt ab, Text oeffnet Editor */
@@ -297,23 +287,29 @@ function doUndo(){
 }
 function newId(prefix){return prefix+Date.now();}
 
-// Inline-Anlage: leere Zeile mit Eingabefeld statt Popup (Enter = speichern, Esc/Blur leer = verwerfen)
-function inlineAddRow(ul,rowClass,placeholder,commit){
-  const old=ul.querySelector('li.newrow');if(old)old.remove();
-  const li=document.createElement('li');li.className=rowClass+' newrow';
+// Standige Entwurfszeile (Keep-Stil): tippen + Enter oder Rausklicken = anlegen, darunter entsteht sofort die naechste leere Zeile
+let PENDINGFOCUS=null;
+function buildDraftRow(ul,rowClass,placeholder,onCommit){
+  const li=document.createElement('li');li.className=rowClass+' draft';
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';
   const cb=document.createElement('span');cb.className='cb';
-  const inp=document.createElement('input');inp.type='text';inp.className='newinput';inp.placeholder=placeholder;
+  const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder=placeholder;
   li.append(hnd,cb,inp);
-  const lab=ul.querySelector('li.block-label');
-  if(lab)ul.insertBefore(li,lab);else ul.appendChild(li);
-  inp.focus();
-  let settled=false;
+  // Reinklicken irgendwo in die Zeile = Fokus ins Feld (Placeholder verschwindet beim ersten Tippzeichen)
+  li.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  function commit(){
+    const v=inp.value.trim();
+    if(!v)return;
+    inp.value='';
+    onCommit(v);
+  }
   inp.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();settled=true;const v=inp.value.trim();li.remove();if(v)commit(v);}
-    else if(e.key==='Escape'){e.preventDefault();settled=true;li.remove();}
+    if(e.key==='Enter'){e.preventDefault();commit();}
+    else if(e.key==='Escape'){inp.value='';}
   });
-  inp.addEventListener('blur',function(){if(!settled)li.remove();});
+  inp.addEventListener('blur',commit);
+  ul.appendChild(li);
+  return li;
 }
 
 // Label-Markup: [[Text|URL]] wird zum Maps-Link
@@ -543,6 +539,18 @@ function renderTasks(){
     const offen=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&!t.done;})
       .sort(function(a,b){return a.ord-b.ord;});
     offen.forEach(function(t){t.past=past;ul.appendChild(taskRow(t,false));});
+    // Standige Entwurfszeile direkt nach den offenen Tasks (vor dem Erledigt-Block)
+    const dft=buildDraftRow(ul,'task','Neuer Task',function(label){
+      let maxord=0;TASKS.forEach(function(x){if(x.day_key===key&&x.ord>maxord)maxord=x.ord;});
+      const tk={id:newId('tk'),day_key:key,label:label,done:false,who:'D',ord:maxord+1,hidden:false,past:past};
+      // optimistisch: Zeile sofort da, naechste leere Zeile fokussiert; DB-Schreibvorgang laeuft im Hintergrund
+      TASKS.push(tk);
+      setUndo({kind:'create',table:'tasks',id:tk.id,label:'Task „'+label.slice(0,40)+'" anlegen'});
+      PENDINGFOCUS=key;renderTasks();
+      sbUpsert('tasks',{id:tk.id,day_key:key,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
+        .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderTasks();});
+    });
+    if(PENDINGFOCUS===key){dft.querySelector('input').focus();PENDINGFOCUS=null;}
     // erledigte Tasks dieses Tages — rutschen ans Ende der Liste
     const erledigt=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&t.done;})
       .sort(function(a,b){return a.ord-b.ord;});
@@ -557,18 +565,6 @@ function renderTasks(){
         erledigt.forEach(function(t){t.past=past;ul.appendChild(taskRow(t,true));});
       }
     }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine erledigten Tasks';SHOWDONE[key]=false;}
-    // Plus unterhalb der Liste: fuegt eine Inline-Zeile ein (kein Popup)
-    let add=div.querySelector('button.addtask');
-    if(!add){add=document.createElement('button');add.className='addtask addplus';add.innerHTML='<span class="plusbox"></span>';add.title='Neuer Task';div.appendChild(add);}
-    add.onclick=function(){
-      inlineAddRow(ul,'task','Neuer Task — Enter speichert, Esc bricht ab',function(label){
-        let maxord=0;TASKS.forEach(function(x){if(x.day_key===key&&x.ord>maxord)maxord=x.ord;});
-        const tk={id:newId('tk'),day_key:key,label:label,done:false,who:'D',ord:maxord+1,hidden:false,past:past};
-        sbUpsert('tasks',{id:tk.id,day_key:key,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
-          .then(function(){TASKS.push(tk);setUndo({kind:'create',table:'tasks',id:tk.id,label:'Task „'+label.slice(0,40)+'" anlegen'});renderTasks();})
-          .catch(function(){});
-      });
-    };
   });
   applyCollapsed();
 }
@@ -610,8 +606,24 @@ function packCard(l){
   head.append(caret,h4,eye);card.appendChild(head);
   const ul=document.createElement('ul');
   const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&!i.done;});
-  if(!its.length){const e=document.createElement('li');e.className='empty';e.textContent='— leer —';ul.appendChild(e);}
   its.forEach(function(it){ul.appendChild(itemRow(it,false));});
+  // Standige Entwurfszeile direkt nach den offenen Punkten (vor dem Erledigt-Block)
+  const dft=buildDraftRow(ul,'it','Neuer Punkt',function(label){
+    let maxord=0;PL_ITEMS.forEach(function(i){if(i.list_id===l.id&&i.ord>maxord)maxord=i.ord;});
+    const id=newId('i');
+    const zeile={id:id,list_id:l.id,label:label,qty:1,ord:maxord+1,done:false,hidden:false};
+    // optimistisch: Zeile sofort da, naechste leere Zeile fokussiert; DB-Schreibvorgang laeuft im Hintergrund
+    PL_ITEMS.push(zeile);
+    setUndo({kind:'create',table:'items',id:id,label:'Punkt „'+label.slice(0,40)+'" anlegen'});
+    PENDINGFOCUS=l.id;renderPack();
+    sbUpsert('items',{id:id,list_id:l.id,label:label,qty:1,ord:maxord+1,done:false,hidden:false})
+      .catch(function(){
+        PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==id;});
+        plStatus.textContent='Speichern fehlgeschlagen — bitte erneut versuchen.';
+        renderPack();
+      });
+  });
+  if(PENDINGFOCUS===l.id){dft.querySelector('input').focus();PENDINGFOCUS=null;}
   card.appendChild(ul);
   // erledigte Punkte — rutschen ans Ende der Liste
   erledigte=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&i.done;});
@@ -624,22 +636,6 @@ function packCard(l){
       erledigte.forEach(function(it){ul.appendChild(itemRow(it,true));});
     }
   }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine erledigten Punkte';SHOWDONEL[l.id]=false;}
-  // Plus unterhalb der Liste: fuegt eine Inline-Zeile ein (kein Popup)
-  const add=document.createElement('button');add.className='addtask addplus';add.innerHTML='<span class="plusbox"></span>';add.title='Neuer Punkt';
-  add.onclick=function(){
-    inlineAddRow(ul,'it','Neuer Punkt — Enter speichert, Esc bricht ab',function(label){
-      let maxord=0;PL_ITEMS.forEach(function(i){if(i.list_id===l.id&&i.ord>maxord)maxord=i.ord;});
-      const id=newId('i');
-      sbUpsert('items',{id:id,list_id:l.id,label:label,qty:1,ord:maxord+1,done:false,hidden:false})
-        .then(function(){
-          PL_ITEMS.push({id:id,list_id:l.id,label:label,qty:1,ord:maxord+1,done:false,hidden:false});
-          setUndo({kind:'create',table:'items',id:id,label:'Punkt „'+label.slice(0,40)+'" anlegen'});
-          renderPack();
-        })
-        .catch(function(){plStatus.textContent='Speichern fehlgeschlagen — bitte erneut versuchen.';});
-    });
-  };
-  card.appendChild(add);
   return card;
 }
 function itemDelButton(it){
