@@ -36,6 +36,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 - Mengen im Text, nicht in `qty`: `8x T-Shirts`, `3-4x Hose`.
 - Maps-Links im Task-Label als Markup: `[[Kino Toni|https://www.google.com/maps/...]]` — die Seite rendert daraus den Inline-Link; Hermes schreibt genauso.
 - Fettdruck im Label als `**Text**` (seit Runde 17; wird in Tasks, Infozeilen, `accom` und `infonotes` gerendert).
+- Farbton pro Kachel: Spalte `color` auf `lists`, `accom`, `infonotes`, `daynotes` — erlaubt sind `rose`, `amber`, `lime`, `mint`, `sky`, `violet`; `NULL` = Standard. Auf der Seite waehlbar (◐ rechts oben). Achtung beim Schreiben per REST: `daynotes` hat PK `day_key` — Upsert mit `on_conflict=day_key`, bei `accom`/`infonotes` muss `label` im Upsert-Body mitgegeben werden (NOT NULL).
 
 ## ID-Konventionen (neue IDs erzeugt Hermes so)
 

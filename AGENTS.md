@@ -52,6 +52,8 @@ Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900
 - **Erledigte Zeilen = normale Zeilen:** Griff, Kästchen (Haken dezent grau), Label, Chip, ✕; nur das Label ist durchgestrichen.
 - **Maps-Links inline im Tasktext**, Linktext = der Familienname des Ortes (z. B. "Kino Toni", "Familienpraxis Weißensee"), Strasse nur in der Maps-URL. Kein Maps-Link fuer Zuhause/Garten.
 - Keine Status-/Meta-Boxen oben (kein Sammelphasen-Banner, keine Orte-Uebersicht).
+- **Kachelfarben (seit Runde 19):** `color`-Spalte auf `lists`/`accom`/`infonotes`/`daynotes` — Töne `rose/amber/lime/mint/sky/violet` oder NULL. Picker `◐` rechts oben in jeder Kachel, Popup mit 6 Farbkreisen + „kein Ton" (✕); Auswahl sofort sichtbar, DB im Hintergrund, `↶` macht sie rückgängig. Hermes kann Töne direkt per REST setzen (daynotes: `on_conflict=day_key`; accom/infonotes: `label` mitschicken, NOT NULL).
+- **Papeterie-Design (seit Runde 19, nach Vorlage „To-Do-Liste"):** heller Papier-Hintergrund, Kopf = helles Band mit feinem dunklem Rand, Titel Serif (Georgia), GROSSBUCHSTABEN mit Letter-Spacing; Abschnitts-Überschriften als Outline-Pills (uppercase, Letter-Spacing, nicht mehr rot); Karten flach (1px Rand `--line`, Radius 14px, kein Schatten); Heute-Karte = Rand in Akzent-Rot + roter „HEUTE"-Pill im Kopf; „Erledigt:"-Label als Outline-Pill. Rotes Seitenakzent bleibt für Links, `✕` der Listen, Heute.
 - **Abhaken ist Supabase-gesteuert** (alle Geräte sehen dasselbe). Task-Inhalte/IDs pflegt weiterhin der Assistent per Chat; IDs sind der Schluessel zur Datenbank, nie umnummerieren.
 - **Kein Cron/Auto-Deploy**: pushen nur, wenn Inhalte bewusst geändert wurden.
 - Wochentage vor jeder Datums-Aussage verifizieren (Silvester 2026 = Donnerstag).

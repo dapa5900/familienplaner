@@ -5,25 +5,31 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Familienplaner — Weihnachten/Silvester 2026/27: Berlin → Jülich → Dresden</title>
 <style>
-:root{--bg:#f6f4f0;--card:#ffffff;--ink:#26221d;--muted:#7a7168;--line:#e5ded4;
---accent:#b3382c;--green:#2e7d4f;--chipD:#cfe6d6;--chipT:#ffdcc2;--chipK:#f4e3c8;--chipG:#eadcf0;}
+:root{--bg:#f4f1ea;--card:#fffdf7;--ink:#26221d;--muted:#7a7168;--line:#d8d0c4;
+--accent:#b3382c;--green:#2e7d4f;--chipD:#cfe6d6;--chipT:#ffdcc2;--chipK:#f4e3c8;--chipG:#eadcf0;
+--crose:#f3e0da;--camber:#f3e7ca;--clime:#e7eed4;--cmint:#dcebe0;--csky:#dde7f1;--cviolet:#e7e0ef;}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
-header{background:linear-gradient(135deg,#7c1d15,#b3382c);color:#fff;padding:28px 20px 22px}
-header h1{margin:0 0 6px;font-size:1.5rem}
-header p{margin:0;opacity:.9;font-size:.92rem}
+/* Papeterie-Kopf (Runde 19): helles Band mit feinem Rand, Serif-Titel in Grossbuchstaben */
+header{background:transparent;color:var(--ink);padding:22px 16px 6px}
+header .band{max-width:860px;margin:0 auto;border:1px solid #6f665a;border-radius:16px;background:#efece3;padding:18px 22px}
+header h1{margin:0 0 6px;font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:1.9rem;letter-spacing:.14em;text-transform:uppercase;text-align:center}
+header p{margin:0;opacity:.75;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;text-align:center}
 .wrap{max-width:860px;margin:0 auto;padding:16px}
-.route{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:14px 0 4px;font-size:.85rem}
-.route span{background:rgba(255,255,255,.15);padding:3px 10px;border-radius:99px}
-.route b{opacity:.6}
+.route{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:14px 0 2px;font-size:.85rem}
+.route span{background:transparent;border:1px solid #9a9184;color:var(--ink);padding:3px 10px;border-radius:99px}
+.route b{opacity:.5}
 .banner{background:#fff7e6;border:1px solid #eadfc0;border-radius:10px;padding:10px 14px;font-size:.88rem;margin:14px 0}
-h2{font-size:1.05rem;margin:22px 0 10px;color:var(--accent)}
-.day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+/* Abschnitts-Überschriften als Outline-Pills (Papeterie-Stil, Runde 19) */
+h2{display:inline-block;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
+border:1px solid #8d8478;border-radius:999px;padding:5px 14px;margin:26px 0 12px;background:transparent}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;position:relative}
 .day h3{margin:0 0 2px;font-size:1rem}
 /* Infozeile in exakt der Textspalte der Tasks: links Einzug wie Kopf (Spacer+Caret+Abstand),
    rechts 57px Abstand = Breite von Wer-Chip + X, damit Umbrueche mit den Task-Texten fluchten */
 .day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:49px;margin-right:57px}
-.day.today{border-left:4px solid var(--accent)}
+.day.today{border-color:var(--accent)}
+.day.today .dayhead::after{content:'HEUTE';font-size:.6rem;letter-spacing:.12em;font-weight:700;color:#fff;background:var(--accent);border-radius:999px;padding:3px 9px;margin-left:2px}
 ul{list-style:none;margin:6px 0 0;padding:0}
 li{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px dashed #eee7dd;font-size:.93rem}
 li:last-child{border-bottom:none}
@@ -46,7 +52,7 @@ i.who{cursor:pointer}
 .packlist h4{margin:0 0 6px;font-size:.92rem;color:var(--accent)}
 .packlist li{border-bottom:none;padding:2px 0;font-size:.88rem}
 .note{font-size:.85rem;color:var(--muted);margin-top:8px}
-.info{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:10px;font-size:.9rem}
+.info{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-bottom:10px;font-size:.9rem;position:relative}
 .info b{color:var(--ink)}
 /* Unterkunfts-/Info-Zeilen (Supabase: accom/infonotes): pro Eintrag eine Karte, Klick editiert, ✕ rechts, Entwurfskarte am Ende */
 .infolist .info{display:flex;align-items:center;gap:10px}
@@ -85,8 +91,31 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
    buendig zur ✕-Spalte der Zeilen; eingeklappt ausgeblendet */
 .cardfoot{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:2px}
 .info[data-list].collapsed .cardfoot,.day.collapsed .cardfoot{display:none}
-/* Listen-✕ zurueck im Kopf: gleicher Rohton wie der Titel, damit klar ist, dass es zur Liste gehoert */
-.packhead button.del{margin-left:auto;color:var(--accent);opacity:.75}
+/* Listen-Kopf: Farb-Picker ◐ und rotes ✕ sitzen rechts; der Picker schiebt beide nach rechts */
+.packhead .cbtn{margin-left:auto}
+.packhead button.del{color:var(--accent);opacity:.75}
+/* Farbtoene der Kacheln (Supabase-Spalte color, Picker Runde 19) */
+.info[data-color="rose"]{background:var(--crose)}
+.info[data-color="amber"]{background:var(--camber)}
+.info[data-color="lime"]{background:var(--clime)}
+.info[data-color="mint"]{background:var(--cmint)}
+.info[data-color="sky"]{background:var(--csky)}
+.info[data-color="violet"]{background:var(--cviolet)}
+.day[data-color="rose"]{background:var(--crose)}
+.day[data-color="amber"]{background:var(--camber)}
+.day[data-color="lime"]{background:var(--clime)}
+.day[data-color="mint"]{background:var(--cmint)}
+.day[data-color="sky"]{background:var(--csky)}
+.day[data-color="violet"]{background:var(--cviolet)}
+/* Picker-Popup: 6 Toene + kein Ton, oben rechts an der Karte */
+.swatches{position:absolute;top:8px;right:8px;z-index:40;display:flex;gap:7px;align-items:center;
+background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.sw{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(0,0,0,.28);cursor:pointer;padding:0}
+.sw:hover{transform:scale(1.12)}
+.sw.sel{outline:2px solid var(--ink);outline-offset:1px}
+.sw-rose{background:var(--crose)}.sw-amber{background:var(--camber)}.sw-lime{background:var(--clime)}
+.sw-mint{background:var(--cmint)}.sw-sky{background:var(--csky)}.sw-violet{background:var(--cviolet)}
+.sw-none{background:#fff;color:var(--muted);font-size:.65rem;display:inline-flex;align-items:center;justify-content:center}
 /* Check-Icon im Kasten wie das Abhak-Kaestchen */
 button.doneeye{width:17px;height:17px;min-width:17px;font-size:.7rem;color:#8a8177;
   border:1.5px solid #d6d3d1;border-radius:4px;background:none}
@@ -115,7 +144,7 @@ li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;b
 /* Controls rechts (Chip, Papierkorb, Erledigt-Icon): gemeinsam vertikal zentriert; Chip->Korb groesserer Abstand */
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;padding-top:2px}
 .ctrls .del{margin-left:5px}
-.block-label{font-size:.78rem;color:var(--muted);padding:8px 0 2px}
+.block-label{font-size:.68rem;color:var(--muted);padding:2px 10px;margin:8px 0 2px;display:inline-block;border:1px solid #b9b0a3;border-radius:999px;text-transform:uppercase;letter-spacing:.1em}
 /* Loesch-Kreuz: zwei CSS-Balken (2px dick, 10px lang) wie das Plus der Entwurfszeile, kein Fontzeichen */
 button.del{position:relative}
 button.del::before,button.del::after{content:'';position:absolute;inset:0;margin:auto;width:10px;height:2px;
@@ -155,10 +184,12 @@ button.fab.undo{color:#b3382c}
 </head>
 <body>
 <header>
-<h1>🎄 Familienplaner — Weihnachten/Silvester 2026/27</h1>
-<p>12 Tage unterwegs: Berlin → Braunschweig → Jülich (Bruder) → Eisenach → Dresden (Freunde, Silvester) → Berlin</p>
+<div class="band">
+<h1>Familienplaner</h1>
+<p>Weihnachten/Silvester 2026/27 · 12 Tage unterwegs</p>
 <div class="route">
 <span>Di 22.12.</span><b>→</b><span>Braunschweig</span><b>→</b><span>Mi 23.12.</span><b>→</b><span>Jülich bis 29.12.</span><b>→</b><span>Eisenach</span><b>→</b><span>Dresden bis 2.1.</span><b>→</b><span>Berlin</span>
+</div>
 </div>
 </header>
 <div class="wrap">
@@ -287,8 +318,8 @@ function sbGet(path){
   return fetch(SB_URL+'/rest/v1/'+path,{headers:SB_H,cache:'no-store'})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});
 }
-function sbUpsert(table,row){
-  return fetch(SB_URL+'/rest/v1/'+table+'?on_conflict=id',{method:'POST',
+function sbUpsert(table,row,conflict){
+  return fetch(SB_URL+'/rest/v1/'+table+'?on_conflict='+(conflict||'id'),{method:'POST',
     headers:Object.assign({},SB_H,{'Prefer':'resolution=merge-duplicates,return=minimal'}),
     body:JSON.stringify(row)
   }).then(function(r){if(!r.ok)throw new Error(r.status);});
@@ -347,9 +378,57 @@ function doUndo(){
       else if(u.table==='infonotes'){INFONOTES=INFONOTES.filter(function(x){return x.id!==u.id;});renderInfoSections();}
       else{PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==u.id;});renderPack();}
     }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
+  }else if(u.kind==='color'){
+    const body=Object.assign({},u.extra||{},{color:u.was});
+    if(u.table==='daynotes')body.day_key=u.id;else body.id=u.id;
+    sbUpsert(u.table,body,u.table==='daynotes'?'day_key':'id').then(function(){
+      if(u.table==='lists'){const l=PL_LISTS.find(function(x){return x.id===u.id;});if(l)l.color=u.was;applyColorAttr(document.querySelector('.info[data-list="'+u.id+'"]'),u.was);}
+      else if(u.table==='accom'){const r=ACCOM.find(function(x){return x.id===u.id;});if(r)r.color=u.was;applyColorAttr(document.querySelector('#accomlist .info[data-id="'+u.id+'"]'),u.was);}
+      else if(u.table==='infonotes'){const r=INFONOTES.find(function(x){return x.id===u.id;});if(r)r.color=u.was;applyColorAttr(document.querySelector('#infolist .info[data-id="'+u.id+'"]'),u.was);}
+      else if(u.table==='daynotes'){if(u.was)DAYCOLORS[u.id]=u.was;else delete DAYCOLORS[u.id];applyColorAttr(document.querySelector('.day[data-date="'+u.id+'"]'),u.was);}
+    }).catch(function(){});
   }
 }
 function newId(prefix){return prefix+Date.now();}
+
+// ===== Farbtoene pro Kachel (Spalte color; Picker ◐ rechts oben, Popup mit 6 Toenen + kein Ton) =====
+const COLORKEYS=['rose','amber','lime','mint','sky','violet'];
+let OPENPOP=null;
+function closePop(){if(OPENPOP){OPENPOP.remove();OPENPOP=null;}}
+document.addEventListener('click',function(e){if(OPENPOP&&!OPENPOP.contains(e.target))closePop();});
+function applyColorAttr(el,c){if(!el)return;if(c)el.dataset.color=c;else el.removeAttribute('data-color');}
+function colorButton(card,table,idGetter,cur,pick,extraGetter){
+  const b=document.createElement('button');b.className='lbtn cbtn';b.textContent='◐';b.title='Farbton der Karte';
+  b.onclick=function(e){
+    e.stopPropagation();
+    if(OPENPOP&&OPENPOP._card===card){closePop();return;}
+    closePop();
+    const pop=document.createElement('div');pop.className='swatches';pop._card=card;
+    function applyColor(c){
+      const was=cur();
+      closePop();
+      if(was===c)return;
+      const id=idGetter();
+      // NOT-null-Pflichtfelder mitgeben, sonst lehnt PostgREST den Upsert ab (400)
+      const extra=extraGetter?extraGetter():{};
+      pick(c);applyColorAttr(card,c);
+      setUndo({kind:'color',table:table,id:id,was:was,extra:extra,label:'Farbton '+(c?c:'kein Ton')});
+      const body=Object.assign({},extra,{color:c});
+      if(table!=='daynotes')body.id=id;else body.day_key=id;
+      sbUpsert(table,body,table==='daynotes'?'day_key':'id').catch(function(){pick(was);applyColorAttr(card,was);});
+    }
+    COLORKEYS.forEach(function(c){
+      const s=document.createElement('button');s.className='sw sw-'+c;if(cur()===c)s.classList.add('sel');s.title='Farbton waehlen';
+      s.onclick=function(ev){ev.stopPropagation();applyColor(c);};
+      pop.appendChild(s);
+    });
+    const n=document.createElement('button');n.className='sw sw-none';n.textContent='✕';n.title='Kein Ton';
+    n.onclick=function(ev){ev.stopPropagation();applyColor(null);};
+    pop.appendChild(n);
+    card.appendChild(pop);OPENPOP=pop;
+  };
+  return b;
+}
 
 // Standige Entwurfszeile (Keep-Stil): tippen + Enter oder Rausklicken = anlegen, darunter entsteht sofort die naechste leere Zeile
 let PENDINGFOCUS=null;
@@ -588,6 +667,8 @@ function renderTasks(){
       const h3=div.querySelector('h3');
       const caret=document.createElement('span');caret.className='caret';caret.textContent='▾';
       div.insertBefore(head,h3);head.append(caret,h3);
+      head.appendChild(colorButton(div,'daynotes',function(){return key;},function(){return DAYCOLORS[key]||null;},
+        function(c){if(c)DAYCOLORS[key]=c;else delete DAYCOLORS[key];},function(){return {};}));
       // Klick auf den Kopf (ausser auf Buttons) klappt die ganze Karte ein/aus
       head.onclick=function(e){
         if(e.target.closest('button'))return;
@@ -805,6 +886,8 @@ function packCard(l){
   const h4=document.createElement('h4');h4.textContent=l.title;h4.title='Klicken zum Umbenennen';
   const eye=document.createElement('button');eye.className='lbtn doneeye off';eye.textContent='✓';eye.title='Keine erledigten Punkte';
   const del=listDelButton(l);
+  const cbtn=colorButton(card,'lists',function(){return l.id;},function(){return l.color||null;},function(c){l.color=c;});
+  if(l.color)card.dataset.color=l.color;
   let erledigte=[];
   eye.onclick=function(e){
     e.stopPropagation();
@@ -817,7 +900,7 @@ function packCard(l){
   };
   attachListTitle(h4,l);
   initListDrag(card,hnd);
-  head.append(hnd,caret,h4,del);card.appendChild(head);
+  head.append(hnd,caret,h4,cbtn,del);card.appendChild(head);
   const ul=document.createElement('ul');
   const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&!i.done;});
   its.forEach(function(it){ul.appendChild(itemRow(it,false));});
@@ -912,6 +995,7 @@ function attachItemLabel(lbl,it){
 }
 // ===== Tages-Infozeile (Supabase: daynotes) — Klick editiert, Enter speichert, Esc bricht ab =====
 let DAYNOTES={};
+let DAYCOLORS={};
 function rawSub(key,sub){
   return (key in DAYNOTES) ? DAYNOTES[key] : (sub.dataset.raw||sub.textContent);
 }
@@ -935,20 +1019,21 @@ function attachSubEditor(sub,key){
     const v=sub.textContent.trim();
     if(v===rawSub(key,sub)){renderDayNotes();return;}
     DAYNOTES[key]=v;
-    sbUpsert('daynotes',{day_key:key,info:v}).then(renderDayNotes).catch(function(){renderDayNotes();});
+    sbUpsert('daynotes',{day_key:key,info:v},'day_key').then(renderDayNotes).catch(function(){renderDayNotes();});
   });
 }
 function renderDayNotes(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
     const key=div.dataset.date;
+    applyColorAttr(div,DAYCOLORS[key]||null);
     const sub=div.querySelector('.sub');
     if(!sub)return;
     if(key in DAYNOTES){sub.dataset.raw=DAYNOTES[key];fillLabel(sub,DAYNOTES[key]);}
     if(!sub.dataset.init){sub.dataset.init='1';attachSubEditor(sub,key);}
   });
 }
-sbGet('daynotes?select=day_key,info')
-  .then(function(rows){rows.forEach(function(r){DAYNOTES[r.day_key]=r.info||'';});renderDayNotes();})
+sbGet('daynotes?select=day_key,info,color')
+  .then(function(rows){rows.forEach(function(r){DAYNOTES[r.day_key]=r.info||'';if(r.color)DAYCOLORS[r.day_key]=r.color;});renderDayNotes();})
   .catch(function(){});
 
 // ===== Unterkunfte + Informationen (Supabase: accom / infonotes) — gleiches Keep-Muster wie Tasks/Punkte =====
@@ -956,6 +1041,7 @@ let ACCOM=[],INFONOTES=[];
 let INFOFOCUS=null;
 function infoRowCard(r,table){
   const card=document.createElement('div');card.className='info';card.dataset.id=r.id;
+  if(r.color)card.dataset.color=r.color;
   const lbl=document.createElement('span');lbl.className='lbl';fillLabel(lbl,r.label);lbl.title='Klicken zum Bearbeiten';
   const del=document.createElement('button');del.className='lbtn del';
   del.title='Endgültig löschen';
@@ -991,7 +1077,8 @@ function infoRowCard(r,table){
       sbUpsert(table,{id:r.id,label:v,ord:r.ord,hidden:r.hidden||false}).then(renderInfoSections).catch(renderInfoSections);
     }else renderInfoSections();
   });
-  card.append(lbl,del);
+  card.append(lbl,colorButton(card,table,function(){return r.id;},function(){return r.color||null;},function(c){r.color=c;},
+    function(){return {label:r.label,ord:r.ord,hidden:!!r.hidden};}),del);
   return card;
 }
 function infoDraftCard(table,rows,placeholder,prefix){
