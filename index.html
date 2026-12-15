@@ -112,7 +112,7 @@ li a{color:var(--accent)}
 .who[data-tone="mint"]{background:var(--smint);color:var(--ink)}
 .who[data-tone="sky"]{background:var(--ssky);color:var(--ink)}
 .who[data-tone="violet"]{background:var(--sviolet);color:var(--ink)}
-.cb{display:inline-block;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;vertical-align:-3px;margin-right:0;flex:none;margin-top:3px} /* Runde 50: Spaltenabstand kommt jetzt uniform aus dem li-gap (10px) */
+.cb{display:inline-block;width:16px;height:16px;border:1.5px solid var(--cbs,#d6d3d1);border-radius:4px;vertical-align:-3px;margin-right:0;flex:none;margin-top:3px} /* Runde 50: Spaltenabstand kommt jetzt uniform aus dem li-gap (10px) — Runde 61: Rand = voller Farbton der Kachel (--cbs), ohne Ton wie bisher #d6d3d1 */
 /* erledigter Haken dezent grau (wie das Kopf-Check), nicht gruen */
 li.done .cb{border-color:#c9c2b9;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--faint);border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -188,19 +188,16 @@ li.donetog .num{border-radius:3px;padding:1px 3px;cursor:pointer;color:var(--fai
 /* Runde 48: zweites ✕ rechts in der Umschaltzeile — löscht alle erledigten Einträge auf einmal (↶ stellt sie her);
    sitzt exakt in der ✕-Spalte der Zeilen darunter (Kante Diff 0 gemessen) */
 li.donetog button.del{margin-left:auto;margin-top:2px;margin-right:7px} /* Runde 50: Flucht zu den ✕ der Zeilen */
-/* Farbtoene der Kacheln (Supabase-Spalte color, Picker Runde 19) */
-.info[data-color="rose"]{background:var(--crose)}
-.info[data-color="amber"]{background:var(--camber)}
-.info[data-color="lime"]{background:var(--clime)}
-.info[data-color="mint"]{background:var(--cmint)}
-.info[data-color="sky"]{background:var(--csky)}
-.info[data-color="violet"]{background:var(--cviolet)}
-.day[data-color="rose"]{background:var(--crose)}
-.day[data-color="amber"]{background:var(--camber)}
-.day[data-color="lime"]{background:var(--clime)}
-.day[data-color="mint"]{background:var(--cmint)}
-.day[data-color="sky"]{background:var(--csky)}
-.day[data-color="violet"]{background:var(--cviolet)}
+/* Farbtoene der Kacheln (Supabase-Spalte color, Picker Runde 19).
+   Runde 61: --cbs = gleicher Ton in voller Saettigung — Rand der offenen Abhak-Kaestchen in dieser
+   Kachel (vererbt an die Zeilen). Ohne Ton greift der Fallback #d6d3d1; erledigte Kaestchen
+   (li.done .cb) und die Umschaltzeile (li.donetog .cb) setzen ihren Rand weiterhin explizit dezenter. */
+.info[data-color="rose"],.day[data-color="rose"]{background:var(--crose);--cbs:var(--srose)}
+.info[data-color="amber"],.day[data-color="amber"]{background:var(--camber);--cbs:var(--samber)}
+.info[data-color="lime"],.day[data-color="lime"]{background:var(--clime);--cbs:var(--slime)}
+.info[data-color="mint"],.day[data-color="mint"]{background:var(--cmint);--cbs:var(--smint)}
+.info[data-color="sky"],.day[data-color="sky"]{background:var(--csky);--cbs:var(--ssky)}
+.info[data-color="violet"],.day[data-color="violet"]{background:var(--cviolet);--cbs:var(--sviolet)}
 /* Picker-Popup (Runde 47): öffnet sich unter dem Farb-Kreis (zweite Kopfposition, links) */
 .swatches{position:absolute;top:36px;left:27.2px;z-index:40;display:flex;gap:7px;align-items:center; /* Runde 57: Weisser Kreis mittig unter dem 16px-Kasten (cx = Kaestchen-Spalte 773,8) */
 background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
@@ -1379,27 +1376,24 @@ function attachListTitle(h4,l){
 // vor der Schwelle NICHT mehr ab — nach LP_MS geht der Drag immer an; native Textauswahl
 // (Kopier-Modus) wird waehrend des Haltens unterdrueckt.
 const LP_MS=350,LP_SLOP=8; /* Runde 60: Schwelle 300→350 ms */
-// Gemeinsamer Picker: Zeiger in einer Karte -> vor/hinten nach VERTIKALER Mitte (Spalten fließen oben->unten);
-// Zeiger in Lücke/Rand -> nächste Karte per Mittenabstand bis LP_SNAP px (Drop geht nie ins Nichts)
-const LP_SNAP=240;
-function pickAmong(cards,x,y){
-  let best=null,bd=1e9;
-  for(const c of cards){
-    const r=c.getBoundingClientRect();
-    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)
-      return {card:c,before:y<r.top+r.height/2};
-    const d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2));
-    if(d<bd){bd=d;best={card:c,before:y<r.top+r.height/2};}
-  }
-  return (best&&bd<=LP_SNAP)?best:null;
-}
-function longPressCardDrag(card,pick,apply){
+// Zielauswahl beim Kachel-Drag (Runde 61). Die Geometrie der Nachbarn wird beim Drag-Start
+// gemessen und nach jedem Umbruch mit den END-Positionen aktualisiert — solange die anderen
+// Kacheln per FLIP gleiten, wird also nicht gegen die wandernde Zwischenposition entschieden
+// (Hauptursache des Pendelns). LP_SNAP = Radius fuer Zeiger in Luecke/Rand (Drop ins Nichts gibt
+// es nicht). LP_HYST = tote Zone um die vertikale Mitte des Nachbarn: innerhalb davon bleibt die
+// Einsortierung, wie sie ist — dort "haengt" der Zeiger, dort darf nichts hin- und herspringen.
+// LP_GUARD = Zeigerweg, der nach einem Umbruch noetig ist, bevor derselbe Nachbar auf der
+// anderen Seite erneut einsortiert wird (A/B/A-Ping-Pong).
+const LP_SNAP=240,LP_HYST=14,LP_GUARD=24;
+function longPressCardDrag(card,sel,apply){
   card.addEventListener('pointerdown',function(e){
     if(e.button!==undefined&&e.button!==0)return;
     if(e.target.closest('[contenteditable="true"]'))return; // offener Editor: tippen, nicht ziehen
     const id=e.pointerId,sx=e.clientX,sy=e.clientY,touch=e.pointerType==='touch';
     let lx=sx,ly=sy;
     let active=false,timer=null,cancelled=false,flipOld=null;
+    let rects=null,byEl=null;        // Nachbar-Geometrie in Dokumentkoordinaten (Cache, Runde 61)
+    let lastMove=null,lastSide=null; // Anti-Pendel-Sperre (LP_GUARD)
     const wrap=card.parentNode; // Raster der Kachel (packlist / infolist)
     card.classList.add('lpdrag');
     function mdown(ev){ // Kopier-/Auswahl-Modus waehrend des Haltens gar nicht erst entstehen lassen
@@ -1407,43 +1401,76 @@ function longPressCardDrag(card,pick,apply){
       ev.preventDefault();
     }
     card.addEventListener('mousedown',mdown);
+    function rectOf(el){
+      const r=el.getBoundingClientRect();
+      return {el:el,l:r.left+window.scrollX,r:r.right+window.scrollX,t:r.top+window.scrollY,
+        b:r.bottom+window.scrollY,cx:r.left+r.width/2+window.scrollX,cy:r.top+r.height/2+window.scrollY};
+    }
+    // Cache der Nachbar-Rechtecke (die gezogene Kachel ausgenommen). Dokumentkoordinaten:
+    // das Rand-Auto-Scrollen unten verschiebt damit keine Trefferzone
+    function buildRects(){
+      rects=[];byEl=new Map();
+      wrap.querySelectorAll(sel).forEach(function(el){
+        if(el===card)return;
+        const q=rectOf(el);rects.push(q);byEl.set(el,q);
+      });
+    }
     timer=setTimeout(function(){
       if(cancelled)return;
       active=true;card.classList.add('dragging');
-      place(lx,ly); // Runde 60: Live-Vorschau — die Karte wandert sofort an die Einfügestelle (Keep-Stil)
+      buildRects();
+      // Runde 61: beim Aufnehmen wird NICHT einsortiert — erst ab der ersten Zeigerbewegung,
+      // sonst springt die Kachel beim Greifen sofort einen Slot weit
     },LP_MS);
+    // x,y = Dokumentkoordinaten des Zeigers; entschieden wird ausschliesslich gegen den Cache
     function place(x,y){
-      const hit=pick(x,y);
-      if(!hit)return;
-      const ref=hit.card;
-      // liegt die Karte bereits genau dort? Dann nichts tun (verhindert Flackern bei jedem Move)
-      const already=hit.before?ref.previousElementSibling===card:ref.nextElementSibling===card;
-      if(already)return;
+      if(!rects||!rects.length)return;
+      let ref=null;
+      for(const q of rects){if(x>=q.l&&x<=q.r&&y>=q.t&&y<=q.b){ref=q;break;}}
+      if(!ref){ // Zeiger in Luecke/am Rand: naechste Kachel, aber nur bis LP_SNAP
+        let bd=1e9;
+        for(const q of rects){const d=Math.hypot(x-q.cx,y-q.cy);if(d<bd){bd=d;ref=q;}}
+        if(!ref||bd>LP_SNAP)return;
+      }
+      const mid=(ref.t+ref.b)/2, before=y<mid;
+      // Tote Zone (Runde 61): liegt die eigene Kachel bereits direkt vor/hinter diesem Nachbarn,
+      // wechselt die Einsortierung erst ausserhalb von LP_HYST px um die Mitte — in diesem Band
+      // haengt der Zeiger, dort darf nichts hin- und herspringen
+      const cur=ref.el.previousElementSibling===card?true:ref.el.nextElementSibling===card?false:null;
+      if(cur===before)return; // liegt schon genau dort — nichts tun
+      if(cur!==null&&Math.abs(y-mid)<=LP_HYST)return; // tote Zone: Seite wechselt nicht
+      // Anti-Pendel (Runde 61): derselbe Nachbar, andere Seite — erst ab LP_GUARD px Zeigerweg
+      if(lastMove&&lastMove.el===ref.el&&lastSide!==before&&
+         Math.hypot(x-lastMove.x,y-lastMove.y)<LP_GUARD)return;
       flipCapture();
-      if(hit.before)wrap.insertBefore(card,ref);
-      else wrap.insertBefore(card,ref.nextSibling); // null = ans Ende
+      if(before)wrap.insertBefore(card,ref.el);
+      else wrap.insertBefore(card,ref.el.nextSibling); // null = ans Ende
+      lastMove={el:ref.el,x:x,y:y};lastSide=before;
       flipPlay();
     }
     // FLIP: Positionen aller Kacheln vor dem Umbruch merken, nach dem Umbruch gegenläufig
-    // zurückschieben und weich auslaufen lassen — die anderen Kacheln gleiten an ihre neue Stelle
+    // zurückschieben und weich auslaufen lassen — die anderen Kacheln gleiten an ihre neue Stelle.
+    // Runde 61: dabei den Geometrie-Cache sofort auf die neuen END-Positionen stellen — die
+    // Trefferzonen stehen ruhig, während die Kacheln sichtbar nachgleiten
     function flipCapture(){
       flipOld=new Map();
-      wrap.querySelectorAll('.info[data-list],.info[data-card]').forEach(function(el){
+      wrap.querySelectorAll(sel).forEach(function(el){
         const r=el.getBoundingClientRect();flipOld.set(el,{x:r.left,y:r.top});
       });
     }
     function flipPlay(){
       if(!flipOld)return;
-      wrap.querySelectorAll('.info[data-list],.info[data-card]').forEach(function(el){
+      wrap.querySelectorAll(sel).forEach(function(el){
+        const r=el.getBoundingClientRect();
+        const q=byEl&&byEl.get(el);if(q)Object.assign(q,rectOf(el)); // Cache = neue Endposition
         if(el===card)return; // die ziehende Karte bleibt angehoben (CSS .dragging)
         const o=flipOld.get(el);if(!o)return;
-        const r=el.getBoundingClientRect();
         const dx=o.x-r.left,dy=o.y-r.top;
         if(!dx&&!dy)return;
         el.style.transition='none';el.style.transform='translate('+dx+'px,'+dy+'px)';
         requestAnimationFrame(function(){requestAnimationFrame(function(){
-          el.style.transition='transform .18s ease';el.style.transform='';
-          setTimeout(function(){el.style.transition='';},250);
+          el.style.transition='transform .14s ease';el.style.transform='';
+          setTimeout(function(){el.style.transition='';},200);
         });});
       });
       flipOld=null;
@@ -1460,7 +1487,7 @@ function longPressCardDrag(card,pick,apply){
         if(Math.abs(lx-sx)<LP_SLOP&&Math.abs(ly-sy)<LP_SLOP)return;
         cancelled=true;clearTimeout(timer);return; // Touch: frueh bewegt = normaler Scroll
       }
-      place(lx,ly);
+      place(lx+window.scrollX,ly+window.scrollY); // Dokumentkoordinaten — Cache bleibt gueltig
       if(ly<70)window.scrollBy(0,-14);
       else if(ly>window.innerHeight-70)window.scrollBy(0,14);
     }
@@ -1491,12 +1518,7 @@ function longPressCardDrag(card,pick,apply){
   });
 }
 function initListLongPress(card){
-  longPressCardDrag(card,
-    function(x,y){return pickListTarget(x,y);},
-    function(c){commitListOrder(c);});
-}
-function pickListTarget(x,y){
-  return pickAmong([...document.querySelectorAll('#packlist .info[data-list]:not(.dragging)')],x,y); /* Runde 59: y-basiert + Snap (vorher x-Mitte — falsche Seite bei vertikalem Spaltenfluss) */
+  longPressCardDrag(card,'.info[data-list]',function(c){commitListOrder(c);}); /* Runde 61: Picker ist in longPressCardDrag (Cache-Geometrie), hier nur noch das Raster-Selector */
 }
 // Runde 60: Der Drag hat die Karte live einsortiert — beim Loslassen nur die geänderten
 // ord-Werte speichern und einen Undo-Schritt ("reorder") mit Vorher/Nachher ablegen
@@ -1815,12 +1837,7 @@ function renderInfos(){
 }
 // Kacheln am Griff ziehen: Reihenfolge der Kacheln, Persistenz über cards.ord
 function initCardLongPress(card){
-  longPressCardDrag(card,
-    function(x,y){return pickCardTarget(x,y);},
-    function(c){commitCardOrder(c);});
-}
-function pickCardTarget(x,y){
-  return pickAmong([...document.querySelectorAll('#infolist .info[data-card]:not(.dragging)')],x,y); /* Runde 59: mit Snap */
+  longPressCardDrag(card,'.info[data-card]',function(c){commitCardOrder(c);}); /* Runde 61: wie bei den Packlisten */
 }
 // Runde 60: wie bei den Packlisten — finale DOM-Reihenfolge speichern + Undo-Schritt "reorder"
 // (title mitsenden: NOT NULL, PostgREST lehnt reine ord-Updates sonst ab)
