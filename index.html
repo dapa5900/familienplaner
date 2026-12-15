@@ -3,9 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- App-/Bookmark-Icon (Runde 42): Tab-Favicon, iOS-Startbildschirm, "Als App installieren" -->
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#6e6c69">
 <title>Familienplaner — Weihnachten/Silvester 2026/27: Berlin → Jülich → Dresden</title>
 <style>
 :root{--radius:10px;--band:#6e6c69;--bandline:#3f3e3c;--bg:#f2f0ea;--card:#fbf7f0;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
+/* ein dezentes Grau (Runde 42): Entwurfszeilen-Platzhalter + Erledigt-Block nutzen denselben Wert */
+--faint:#b6ada2;
 /* Papierkorn (Runde 28): feines Inline-SVG-Rauschen, feste 3% — keine externe Datei */
 --paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23p)' opacity='.55'/%3E%3C/svg%3E");
 --accent:#4a443c;--green:#2e7d4f;
@@ -75,14 +82,16 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
    damit Umbrueche mit den Task-Texten fluchten */
 .day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:52px;margin-right:71px}
 /* Heute-Karte (Runde 20): kein Badge mehr, nur ein etwas dunklerer Rand */
-/* Heute-Markierung (Runde 41): nur wenn vergangene Tage eingeblendet sind — sonst ist die
-   oberste Karte ohnehin die heutige, und ohne Sonder-Rand springt nichts beim Tab-Wechsel */
-body.show-past .day.today{border-color:#a29889}
+/* Heute-Markierung (Runde 41, dickerer Rand Runde 42): nur wenn vergangene Tage eingeblendet sind — sonst ist die
+   oberste Karte ohnehin die heutige, und ohne Sonder-Rand springt nichts beim Tab-Wechsel.
+   Runde 42: der Rand wird auf ~2 px verdickt, aber kantenzentriert — die 0,5 px Ringe (box-shadow)
+   wachsen nach innen UND außen über die bestehende 1-px-Kante hinaus; die Kartenaußenkante bleibt liegen */
+body.show-past .day.today{border-color:#a29889;box-shadow:inset 0 0 0 .5px #a29889,0 0 0 .5px #a29889}
 ul{list-style:none;margin:6px 0 0;padding:0}
 li{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px dashed #eee7dd;font-size:.93rem}
 li:last-child{border-bottom:none}
 li input[type=checkbox]{margin-top:4px;accent-color:var(--green);width:15px;height:15px;flex:none;cursor:pointer}
-li.done span:not(.handle):not(.cb):not(.ctrls){text-decoration:line-through;color:var(--muted)}
+li.done span:not(.handle):not(.cb):not(.ctrls){text-decoration:line-through;color:var(--faint)}
 .who{display:inline-flex;align-items:center;justify-content:center;font-size:.66rem;width:20px;height:18px;border-radius:99px;white-space:nowrap;flex:none;background:var(--card);color:var(--ink);font-style:normal}
 li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus){flex:1}
 li .ctrls{flex:none}
@@ -103,8 +112,8 @@ li a{color:var(--accent)}
 .cb{display:inline-block;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;vertical-align:-3px;margin-right:7px;flex:none;margin-top:3px}
 /* erledigter Haken dezent grau (wie das Kopf-Check), nicht gruen */
 li.done .cb{border-color:#c9c2b9;position:relative}
-li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #8a8177;border-width:0 2px 2px 0;transform:rotate(45deg)}
-li.done span.tx{text-decoration:line-through;color:#a8a29e}
+li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--faint);border-width:0 2px 2px 0;transform:rotate(45deg)}
+li.done span.tx{text-decoration:line-through;color:var(--faint)}
 i.who{cursor:pointer}
 /* Keep-Prinzip: feste 3 Spalten (Runde 21) — die Spaltenbreite darf sich beim Tabwechsel nicht veraendern;
    erst auf schmalen Bildschirmen weniger Spalten */
@@ -125,7 +134,7 @@ i.who{cursor:pointer}
 /* Textblock unter dem Kopf — Glyphkante buendig zum Titel (45px Kopf-Spalten + 3px Titel-Padding + 4px) */
 .infotext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 52px;font-size:.88rem;cursor:text}
 .infotext[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap}
-.infotext.empty{color:#b6ada2}
+.infotext.empty{color:var(--faint)}
 .infotext a{color:var(--accent)}
 .infotext b{color:var(--ink)}
 .info.irowdraft{display:flex;align-items:center;gap:10px;padding-top:9px;padding-bottom:9px}
@@ -210,22 +219,22 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 .lbtn.cbtn[data-tone="mint"]{background:var(--smint)}
 .lbtn.cbtn[data-tone="sky"]{background:var(--ssky)}
 .lbtn.cbtn[data-tone="violet"]{background:var(--sviolet)}
-/* Fusszeilen-✓ (Runde 39): festes 17x17-Feld, das in jedem Fall stehen bleibt — die Karte springt nie
-   und der Abstand nach unten bleibt gleich.
+/* Fusszeilen-✓ (Runde 39, dezenter Ton Runde 42): festes 17x17-Feld, das in jedem Fall stehen bleibt —
+   die Karte springt nie und der Abstand nach unten bleibt gleich.
    Ohne erledigte Eintraege: kein Zeichen, kein Rand (das Feld ist schlicht unsichtbar).
-   Mit erledigten Eintraegen: gefuelltes Feld in Akzentfarbe — eindeutig als Knopf zu erkennen;
+   Mit erledigten Eintraegen: gefuelltes Feld im dezenten Grau --faint (wie die Entwurfszeile);
    die Anzahl sitzt absolut links daneben, das ✓ wandert also nicht aus seiner Spalte. */
 button.doneeye{position:relative;width:17px;height:17px;min-width:17px;font-size:.7rem;opacity:1;
   color:transparent;border:1.5px solid transparent;border-radius:4px;background:none;cursor:default}
-button.doneeye.has{color:var(--card);background:var(--accent);border-color:var(--accent);cursor:pointer}
-button.doneeye.has:hover{color:var(--card);background:var(--accent)}
-/* aufgemachter Erledigt-Block: nur noch Kontur + Haken in Akzentfarbe */
-button.doneeye.has.on{background:none;color:var(--accent)}
+button.doneeye.has{color:var(--card);background:var(--faint);border-color:var(--faint);cursor:pointer}
+button.doneeye.has:hover{color:var(--card);background:var(--faint)}
+/* aufgemachter Erledigt-Block: nur noch Kontur + Haken im dezenten Grau */
+button.doneeye.has.on{background:none;color:var(--faint);border-color:var(--faint)}
 button.doneeye .cnt{position:absolute;right:calc(100% + 6px);top:50%;transform:translateY(-50%);
-  font-size:.68rem;font-weight:600;line-height:1;color:var(--accent);white-space:nowrap}
+  font-size:.68rem;font-weight:600;line-height:1;color:var(--faint);white-space:nowrap}
 /* erledigte Zeile: nur das Label durchgestrichen, Controls bleiben normal */
 li.done .ctrls,li.done .ctrls *{text-decoration:none}
-li.done .lbl{text-decoration:line-through;color:#a8a29e}
+li.done .lbl{text-decoration:line-through;color:var(--faint)}
 /* Tages-Infozeile ist editierbar */
 .day .sub{cursor:text}
 .day .sub[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
@@ -234,11 +243,11 @@ li.done .lbl{text-decoration:line-through;color:#a8a29e}
    Keep-Stil: kein Griff/Kaestchen, stattdessen nacktes Plus in der Kaestchen-Spalte */
 li.draft>span.spacer{width:16px;height:16px;flex:none;margin:3px 0 0 -2px}
 li.draft>span.draftplus,.irowdraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
-  font-size:.95rem;font-weight:600;line-height:1;color:#b6ada2}
+  font-size:.95rem;font-weight:600;line-height:1;color:var(--faint)}
 li.draft>span.draftplus{margin-top:3px} /* + in Zeilenhoehe (entfiel versehentlich in Runde 17) */
 li.draft input.draftinput,.irowdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
-li.draft input.draftinput::placeholder,.irowdraft input.draftinput::placeholder{color:#b6ada2}
+li.draft input.draftinput::placeholder,.irowdraft input.draftinput::placeholder{color:var(--faint)}
 /* Placeholder/Text der Entwurfszeile startet exakt in der Label-Spalte (3,5px nach rechts) */
 li.draft input.draftinput{padding-left:10px} /* Placeholder startet auf der Task-Textkante: Zeile bei 42 + 10 = 52 (Runde 30) */
 li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
@@ -247,7 +256,7 @@ li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;b
    14px Innenabstand links = Distanz Textende -> Wer-Chip (plus Zeilen-Gap 6px = 20px, Runde 39) */
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;padding-top:2px;padding-left:14px}
 .ctrls .del{margin-left:7px} /* Runde 39: 5 -> 7px, etwas mehr Luft zwischen Wer-Chip und ✕ */
-.block-label{font-size:.68rem;color:var(--muted);padding:2px 10px;margin:8px 0 2px;display:inline-block;border:1px solid #b9b0a3;border-radius:999px;text-transform:uppercase;letter-spacing:.1em}
+.block-label{font-size:.68rem;color:var(--faint);padding:2px 10px;margin:8px 0 2px;display:inline-block;border:1px solid var(--faint);border-radius:999px;text-transform:uppercase;letter-spacing:.1em}
 /* Loesch-Kreuz: zwei CSS-Balken (2px dick, 10px lang) wie das Plus der Entwurfszeile, kein Fontzeichen */
 button.del{position:relative}
 button.del::before,button.del::after{content:'';position:absolute;inset:0;margin:auto;width:10px;height:2px;
@@ -261,7 +270,7 @@ li.task .cb::before{content:'';position:absolute;inset:-7px}
 /* Drag & Drop */
 li.task,li.it{gap:6px}
 .handle{width:16px;height:16px;flex:none;margin:3px 0 0 -2px;display:inline-flex;align-items:center;justify-content:center;
-  font-size:.8rem;line-height:1;color:#b6ada2;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+  font-size:.8rem;line-height:1;color:var(--faint);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .handle:hover{color:var(--ink)}
 li.dragging{opacity:.35}
 .info.dragging{opacity:.35}
@@ -269,10 +278,10 @@ li.dragging{opacity:.35}
 /* Entwurfskarte für neue Listen (am Ende des Rasters) */
 .info.listdraft{display:flex;align-items:center;gap:6px;padding:10px 16px;cursor:text}
 .listdraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
-  font-size:.95rem;font-weight:600;line-height:1;color:#b6ada2}
+  font-size:.95rem;font-weight:600;line-height:1;color:var(--faint)}
 .listdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
-.listdraft input.draftinput::placeholder{color:#b6ada2}
+.listdraft input.draftinput::placeholder{color:var(--faint)}
 .listdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
 .packhead .handle{cursor:grab}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
@@ -294,10 +303,10 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 .pdots .sw{width:16px;height:16px}
 .padd{display:flex;align-items:center;gap:8px;padding:7px 4px 2px;border-top:1px dashed #eee7dd;margin-top:5px}
 .padd .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
-  font-size:.95rem;font-weight:600;line-height:1;color:#b6ada2}
+  font-size:.95rem;font-weight:600;line-height:1;color:var(--faint)}
 .padd input{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;background:transparent;border-radius:3px;
   padding:1px 5px;min-width:0;cursor:text}
-.padd input::placeholder{color:#b6ada2}
+.padd input::placeholder{color:var(--faint)}
 .padd input:focus{outline:none;border-color:var(--accent);background:var(--card)}
 </style>
 </head>
@@ -700,12 +709,47 @@ function autoInitial(name,exceptId){
   return a;
 }
 function usedCount(id){return TASKS.filter(function(t){return t.who===id;}).length;}
+// Runde 42: optische Zentrierung der Initialen — CSS zentriert die Schrift-Laufweite (inkl. Innenabstand),
+// nicht den sichtbaren Buchstaben. Wir messen den Tinten-Kasten (Canvas) und schieben den Buchstaben
+// um den Differenzbetrag (max. ±1,5 px, auf 0,25 px gerundet) in einen inneren Span.
+let CHIP_NUDGE={};
+function chipNudge(txt){
+  const key=txt;
+  if(CHIP_NUDGE[key])return CHIP_NUDGE[key];
+  const probe=document.createElement('span');
+  probe.className='who'+(txt.length>1?' two':'');
+  probe.style.cssText='position:absolute;visibility:hidden;left:-99px;top:0;display:inline-block';
+  probe.textContent=txt;document.body.appendChild(probe);
+  const cs=getComputedStyle(probe);
+  const cv=document.createElement('canvas');const cx=cv.getContext('2d');
+  cx.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
+  const m=cx.measureText(txt);
+  let lh=parseFloat(cs.lineHeight);
+  if(!isFinite(lh))lh=probe.offsetHeight;   // line-height:normal -> Zeilenbox-Höhe ablesen
+  probe.remove();
+  const fAsc=m.fontBoundingBoxAscent,fDesc=m.fontBoundingBoxDescent;
+  const aAsc=m.actualBoundingBoxAscent,aDesc=m.actualBoundingBoxDescent;
+  if(![fAsc,fDesc,aAsc,aDesc].every(isFinite)){CHIP_NUDGE[key]={dx:0,dy:0};return CHIP_NUDGE[key];}
+  const halfLead=(lh-(fAsc+fDesc))/2;
+  const baseline=halfLead+fAsc;                       // Basislinie von der Zeilenbox-Oberkante
+  const inkMidY=baseline-(aAsc-aDesc)/2;              // Mitte des sichtbaren Buchstabens
+  const inkMidX=(-m.actualBoundingBoxLeft+m.actualBoundingBoxRight)/2; // Mitte der Tinte vom Anlaufpunkt
+  let dx=m.width/2-inkMidX, dy=lh/2-inkMidY;
+  const r4=v=>Math.max(-1.5,Math.min(1.5,Math.round(v*4)/4));
+  CHIP_NUDGE[key]={dx:r4(dx),dy:r4(dy)};
+  return CHIP_NUDGE[key];
+}
 function paintChip(chip,p){
   let cls='who';
-  if(initialOf(p).length>1)cls+=' two';
+  const ini=initialOf(p);
+  if(ini.length>1)cls+=' two';
   chip.className=cls;
   if(p.color)chip.dataset.tone=p.color;else chip.removeAttribute('data-tone');
-  chip.textContent=initialOf(p);
+  chip.textContent='';
+  const sp=document.createElement('span');sp.textContent=ini;
+  const n=chipNudge(ini);
+  if(n.dx||n.dy)sp.style.transform='translate('+n.dx+'px,'+n.dy+'px)';
+  chip.appendChild(sp);
   chip.title=(p.name||'?')+' — Klick: zuweisen · Umschalt+Klick: weiter schalten';
 }
 function nextPerson(cur){
