@@ -17,7 +17,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
   `Prefer: resolution=merge-duplicates,return=minimal`
   → Upsert; es genügen Primärschlüssel + die geänderten Felder.
 - Alternativ: `PATCH /rest/v1/<tabelle>?id=eq.<id>` für ein Einzelupdate.
-- Löschen ist hart: `DELETE /rest/v1/{items|tasks|lists}?id=eq.X` ist erlaubt (anon hat DELETE auf `items`, `tasks` und seit 15.12. auch `lists`). Eine Liste loeschen nimmt in der UI alle ihre Punkte mit (`DELETE items?list_id=eq.X` zuerst); beim Anlegen neuer Listen per API `ord` mitgeben (Sortierung = `ord` aufsteigend). `hidden` bleibt als Reservefeld bestehen, wird von der Seite aber nicht mehr gesetzt oder ausgewertet.
+- Löschen ist hart: `DELETE /rest/v1/{items|tasks|lists|cards}?id=eq.X` ist erlaubt (anon hat DELETE auf all diesen Tabellen). Eine Liste loeschen nimmt in der UI alle ihre Punkte mit (`DELETE items?list_id=eq.X` zuerst); eine Infos-Kachel ist seit Runde 41 ein Einzeldatensatz und wird direkt geloescht (`DELETE cards?id=eq.X`). Beim Anlegen neuer Listen/Kacheln per API `ord` mitgeben (Sortierung = `ord` aufsteigend). `hidden` bleibt als Reservefeld bestehen, wird von der Seite aber nicht mehr gesetzt oder ausgewertet.
 
 ## Tabellen (Stand 15.12.2026)
 
@@ -27,15 +27,22 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 | `items` | `id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool` | Punkte in (Pack-)Listen; `qty` ungenutzt — Mengen stehen im Text |
 | `lists` | `id text pk, title text, kind text, ord int, hidden bool` | Listen selbst: Titel, Reihenfolge, sichtbar/versteckt |
 | `tasks` | `id text pk, day_key text, label text, who text, done bool, ord int, hidden bool` | Tages-Tasks (LIVE seit 14.12., migriert von den tN) |
-| `daynotes` | `day_key text pk, info text` | Info-/Timing-Zeile pro Tageskarte (seit 15.12. auch auf der Seite editierbar); `day_key` = `data-date` der Karte (bei Mehrtageskarten der erste Tag) |
-| `accom` | `id text pk, label text, ord int, hidden bool` | Unterkunfts-Karten (seit 15.12. Runde 17; auf der Seite editierbar, ID-Präfix `ac`) |
-| `infonotes` | `id text pk, label text, ord int, hidden bool` | Info-Abschnitte im Block „Informationen" (seit 15.12. Runde 17; auf der Seite editierbar, ID-Präfix `inf`) |
+| `daynotes` | `day_key text pk, info text, color text, hidden bool` | **seit Runde 51 nur noch Farbton + Ausblenden:** die Info-/Timing-Zeile ist auf der Seite entfallen, `info` wird nicht mehr gelesen (Bestand bleibt als Backup). Tages-Inhalte pflegt Hermes als `tasks`. `day_key` = `data-date` der Karte (bei Mehrtageskarten der erste Tag). `hidden=true` blendet die Tageskarte aus (weicher Schnitt — die Tasks des Tages bleiben unverändert); die Seite bietet das ueber das `✕` im Kartenkopf an, Zurueckholen laeuft dort nur ueber `↶`/`↷` (der Stapel ist clientseitig) — dauerhaft also per Upsert `hidden=false` |
+| `accom` | `id text pk, label text, ord int, hidden bool` | **Legacy-Backup seit Runde 40** — die Seite liest nicht mehr; Inhalte stecken in `cards` |
+| `infonotes` | `id text pk, label text, ord int, hidden bool` | **Legacy-Backup seit Runde 40** — die Seite liest nicht mehr; Inhalte stecken in `cards` |
+| `cards` | `id text pk, title text, info text, color text, ord int, hidden bool` | Infos-Kacheln im Infos-Tab (seit Runde 41: Titel + EIN Textblock `info`, Zeilenumbruch `\n` = Stichpunkt; eine ebene Liste, keine Zwischenüberschriften; auf der Seite editierbar + ziehbar). Umzugsbestand `ac1/ac2/inf1..inf4`, neue Kacheln `'c' + Date.now()` |
+| `carditems` | `id text pk, card_id text, label text, ord int, hidden bool` | **Legacy-Backup seit Runde 41** — die Punkte sind in `cards.info` zusammengezogen; die Seite liest die Tabelle nicht mehr |
+| `people` | `id text pk, name text, initial text, color text, ord int, hidden bool` | Personen hinter der Task-Zuweisung (seit Runde 24). `tasks.who` = `people.id`; Seed `D` (Daniel), `T` (Tina); neue Personen `p` + Zeitstempel. `initial` leer = Seite nimmt den ersten Buchstaben des Namens. `color` = `rose/amber/lime/mint/sky/violet` oder `NULL` |
 
 ## Label-Konventionen
 
 - Mengen im Text, nicht in `qty`: `8x T-Shirts`, `3-4x Hose`.
 - Maps-Links im Task-Label als Markup: `[[Kino Toni|https://www.google.com/maps/...]]` — die Seite rendert daraus den Inline-Link; Hermes schreibt genauso.
-- Fettdruck im Label als `**Text**` (seit Runde 17; wird in Tasks, Infozeilen, `accom` und `infonotes` gerendert).
+- Fettdruck im Label als `**Text**` (seit Runde 17; wird in Tasks, Infozeilen, `cards`-Titel und `cards.info` gerendert).
+- **Keine Emoji in Inhalten** (seit Runde 37): keine bildhaften Emoji in `tasks`, `items`, `lists`, `daynotes`, `cards` — der Bestandsbestand wurde am 15.12. bereinigt, neue Einträge schreibt Hermes ohne Emoji. **Seit Runde 54 ist auch `✓` in Inhalten verboten** (Bestand entfernt: `t18`, `t28`, `cards.inf4`) — der Haken ist nur ein UI-Symbol. Als Textzeichen ok: `→`, `·`.
+- Farbton pro Kachel: Spalte `color` auf `lists`, `cards`, `daynotes` — erlaubt sind `rose`, `amber`, `lime`, `mint`, `sky`, `violet`; `NULL` = Standard (weiße Kachel). Auf der Seite waehlbar (Farb-Kreis rechts oben, Popup mit Weiss + 6 Toenen). Auch `people.color` nutzt dieselben Toene — die Wer-Bubble zeigt den Ton in voller Staerke (seit Runde 40). Achtung beim Schreiben per REST: `daynotes` hat PK `day_key` — Upsert mit `on_conflict=day_key`, bei `cards` muss `title` im Upsert-Body mitgegeben werden (NOT NULL — auch bei reinem `ord`-/`info`-Update).
+- Infos-Kacheln (Runde 41): Titel = Kurzname/Stadt (Maps-Links als `[[Text|URL]]` auch im Titel erlaubt), alle Details stehen in EINEM Textblock `cards.info` — Zeilenumbruch `\n` = Stichpunkt, ` · ` entfällt. Eine Kachel loeschen = direkt `DELETE cards?id=eq.X` (Punkt-Tabelle `carditems` ist seit Runde 41 Legacy-Backup).
+- Person zuweisen: `tasks.who` = `people.id` (nur Werte, die in `people` existieren — sonst zeigt die Seite „?"). Personen anlegen/umbenennen/loeschen per REST auf `people`; loeschen nur, wenn kein Task die Person nutzt (die Seite blockiert das ebenfalls).
 
 ## ID-Konventionen (neue IDs erzeugt Hermes so)
 
@@ -44,6 +51,9 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 - `items`: Seed-Bestand `iNN`; neue Items `'i' + Date.now()`.
 - `lists`: Präfix = Kontext, frei wählbar aber stabil: `pk_*` (Packliste Reise: `pk_alfie`, `pk_freddie`, `pk_daniel`, `pk_tina`, `pk_common` = „Rest"; `pk_doc`/`pk_car`/`pk_health` wurden 15.12. endgültig gelöscht), `w2026-51_*` (Kalenderwoche), `geb261218_*` (Event).
 - `tasks.day_key`: ISO-Datum, z. B. `2026-12-18`. Tagesblöcke (24.–26.12.) nutzen das Startdatum.
+- `people`: Bestand `D`, `T`; neue Personen `'p' + Date.now()` (Millisekunden), z. B. `p1765700100123`. `initial` maximal zwei Buchstaben (Großbuchstaben), Spaltenbreiten auf der Seite gehen bis zwei Zeichen.
+- `cards`: Umzugsbestand `ac1/ac2/inf1..inf4` (IDs behalten); neue Kacheln `'c' + Date.now()`, z. B. `c1765700300123`.
+- `carditems`: **Legacy seit Runde 41** — Umzugsbestand `ci_ac1_1` … `ci_inf4_2` bleibt als Backup stehen, wird von der Seite nicht mehr gelesen; Details gehören in `cards.info`.
 - `lists.hidden=true` blendet eine ganze Liste aus; die Items bleiben unverändert erhalten.
 
 ## Regeln für Hermes
@@ -90,18 +100,23 @@ curl -X POST ".../rest/v1/items?on_conflict=id" -H ... \
 curl -X POST ".../rest/v1/tasks?on_conflict=id" -H ... \
   -d '{"id":"tk1765700100","day_key":"2026-12-18","label":"Torte für den Kindergeburtstag backen","who":"T"}'
 
-#Info-/Timing-Zeile einer Tageskarte setzen (erscheint unter dem Datum, auf der Seite editierbar)
+#Tageskarte ausblenden / wieder zeigen (Runde 51: daynotes nur noch color/hidden — Inhalte als Tasks pflegen!)
 curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/daynotes?on_conflict=day_key" \
   -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
   -H "Content-Type: application/json" \
   -H "Prefer: resolution=merge-duplicates,return=minimal" \
-  -d '{"day_key":"2026-12-18","info":"Kita-Weihnachtsfeier · Alfie 14:15 zum Kindergeburtstag"}'
+  -d '{"day_key":"2026-12-20","hidden":true}'
 
-#Unterkunft anlegen/aendern (Block "Unterkunfte"; Label mit [[..|..]] und **fett**)
-curl -X POST ".../rest/v1/accom?on_conflict=id" -H ... \
-  -d '{"id":"ac1765700200","label":"🛏️ [[Pension Eisenach|https://www.google.com/maps/...]] · 29.–30.12. · **reserviert**","ord":3,"hidden":false}'
+#Unterkunfts-/Info-Kachel anlegen/aendern (Infos-Tab, Runde 41; Titel = Stadt/Kurzname, Details in info, \n = neue Zeile)
+curl -X POST ".../rest/v1/cards?on_conflict=id" -H ... \
+  -d '{"id":"c1765700300123","title":"Eisenach","info":"[[B&B Eisenach|https://www.google.com/maps/...]]\n29.–30.12.\nFamilienzimmer","ord":7,"hidden":false}'
 
-#Info-Abschnitt im Block "Informationen" anlegen/aendern
-curl -X POST ".../rest/v1/infonotes?on_conflict=id" -H ... \
-  -d '{"id":"inf1765700210","label":"🎄 **Silvester:** bei Freunden, Mitbringen abgesprochen","ord":5,"hidden":false}'
+#Kachel endgültig loeschen
+curl -X DELETE ".../rest/v1/cards?id=eq.c1765700300123" -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY"
+
+#Person anlegen und Tasks zuweisen (people.id = tasks.who)
+curl -X POST ".../rest/v1/people?on_conflict=id" -H ... \
+  -d '{"id":"p1765700220","name":"Alfie","initial":"A","color":"mint","ord":3,"hidden":false}'
+curl -X POST ".../rest/v1/tasks?on_conflict=id" -H ... \
+  -d '{"id":"tk1765700100123","who":"p1765700220"}'
 ```
