@@ -240,12 +240,12 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 /* Mit Ton: weisser Ring um die Farbflaeche + 1px feine dunkle Aussenlinie (wie in den Popup-Kreisen) */
 .lbtn.cbtn[data-tone]{border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
 .lbtn.cbtn[data-tone]:hover{border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.38)}
-.lbtn.cbtn[data-tone="rose"]{background:linear-gradient(90deg,var(--srose) 0 50%,var(--card) 50% 100%)}
-.lbtn.cbtn[data-tone="amber"]{background:linear-gradient(90deg,var(--samber) 0 50%,var(--card) 50% 100%)}
-.lbtn.cbtn[data-tone="lime"]{background:linear-gradient(90deg,var(--slime) 0 50%,var(--card) 50% 100%)}
-.lbtn.cbtn[data-tone="mint"]{background:linear-gradient(90deg,var(--smint) 0 50%,var(--card) 50% 100%)}
-.lbtn.cbtn[data-tone="sky"]{background:linear-gradient(90deg,var(--ssky) 0 50%,var(--card) 50% 100%)}
-.lbtn.cbtn[data-tone="violet"]{background:linear-gradient(90deg,var(--sviolet) 0 50%,var(--card) 50% 100%)}
+.lbtn.cbtn[data-tone="rose"]{background:linear-gradient(90deg,var(--srose) 0 50%,var(--crose) 50% 100%)}
+.lbtn.cbtn[data-tone="amber"]{background:linear-gradient(90deg,var(--samber) 0 50%,var(--camber) 50% 100%)}
+.lbtn.cbtn[data-tone="lime"]{background:linear-gradient(90deg,var(--slime) 0 50%,var(--clime) 50% 100%)}
+.lbtn.cbtn[data-tone="mint"]{background:linear-gradient(90deg,var(--smint) 0 50%,var(--cmint) 50% 100%)}
+.lbtn.cbtn[data-tone="sky"]{background:linear-gradient(90deg,var(--ssky) 0 50%,var(--csky) 50% 100%)}
+.lbtn.cbtn[data-tone="violet"]{background:linear-gradient(90deg,var(--sviolet) 0 50%,var(--cviolet) 50% 100%)}
 /* Fusszeilen-✓ (Runde 39, dezenter Ton Runde 42): festes 17x17-Feld, das in jedem Fall stehen bleibt —
    die Karte springt nie und der Abstand nach unten bleibt gleich.
    Ohne erledigte Eintraege: kein Zeichen, kein Rand (das Feld ist schlicht unsichtbar).
@@ -294,7 +294,7 @@ li.dragging{opacity:.35}
 .info.dragging{opacity:.9;transform:scale(1.02);box-shadow:0 8px 20px rgba(0,0,0,.18);cursor:grabbing}
 /* Runde 46: während des Langdrucks keine Textauswahl (Kacheln ziehen wie bei Google Keep) */
 .info.lpdrag{user-select:none;-webkit-user-select:none}
-.dropline-v{position:fixed;z-index:50;height:3px;background:var(--accent);border-radius:2px;pointer-events:none} /* Runde 59: Overlay-Marker — liegt über dem Raster, löst keine Spalten-Neubalancierung aus */
+/* .dropline-v entfallen (Runde 60): Kachel-Drag zeigt die Live-Position der Kachel selbst, kein Marker */
 /* Entwurfskarte für neue Listen (am Ende des Rasters) */
 .info.listdraft{display:flex;align-items:center;gap:10px;padding:10px 13px;cursor:text} /* Runde 50: Plus in der Griffe-Spalte des neuen Rasters */
 .listdraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
@@ -647,6 +647,19 @@ function applyStep(u,dir){
     const val=redo?u.now:u.was;
     DAYHIDDEN[u.id]=val;
     return sbUpsert('daynotes',{day_key:u.id,hidden:val},'day_key').then(function(){setDayHidden(u.id,val);});
+  }else if(u.kind==='reorder'){
+    // Runde 60: Kachel-Umsortierung per Drag — ein Schritt stellt die ganze Vorher-/Nachher-Ordnung her
+    const tgt=redo?u.after:u.before;
+    const arr=u.table==='lists'?PL_LISTS:u.table==='cards'?CARDS:PL_ITEMS;
+    const ps=tgt.map(function(e){
+      if(u.table==='cards'){const c=CARDS.find(function(x){return x.id===e.id;});return sbUpsert('cards',{id:e.id,ord:e.ord,title:c?c.title:''});}
+      return sbUpsert(u.table,{id:e.id,ord:e.ord});
+    });
+    return Promise.all(ps).then(function(){
+      tgt.forEach(function(e){const l=arr.find(function(x){return x.id===e.id;});if(l)l.ord=e.ord;});
+      arr.sort(function(a,b){return (a.ord||0)-(b.ord||0);}); // renderPack rendert in Array-Reihenfolge — also nach ord sortieren
+      renderFor(u.table);
+    });
   }
   return Promise.resolve();
 }
@@ -1365,7 +1378,7 @@ function attachListTitle(h4,l){
 // (nur Touch: fruehe Bewegung = Scrollen). Runde 47: bei der Maus bricht kleines Handwackeln
 // vor der Schwelle NICHT mehr ab — nach LP_MS geht der Drag immer an; native Textauswahl
 // (Kopier-Modus) wird waehrend des Haltens unterdrueckt.
-const LP_MS=300,LP_SLOP=8; /* Runde 59: Schwelle 400→300 ms */
+const LP_MS=350,LP_SLOP=8; /* Runde 60: Schwelle 300→350 ms */
 // Gemeinsamer Picker: Zeiger in einer Karte -> vor/hinten nach VERTIKALER Mitte (Spalten fließen oben->unten);
 // Zeiger in Lücke/Rand -> nächste Karte per Mittenabstand bis LP_SNAP px (Drop geht nie ins Nichts)
 const LP_SNAP=240;
@@ -1386,7 +1399,8 @@ function longPressCardDrag(card,pick,apply){
     if(e.target.closest('[contenteditable="true"]'))return; // offener Editor: tippen, nicht ziehen
     const id=e.pointerId,sx=e.clientX,sy=e.clientY,touch=e.pointerType==='touch';
     let lx=sx,ly=sy;
-    let active=false,target=null,marker=null,timer=null,cancelled=false;
+    let active=false,timer=null,cancelled=false,flipOld=null;
+    const wrap=card.parentNode; // Raster der Kachel (packlist / infolist)
     card.classList.add('lpdrag');
     function mdown(ev){ // Kopier-/Auswahl-Modus waehrend des Haltens gar nicht erst entstehen lassen
       if(ev.target.closest('[contenteditable="true"],button,input,textarea'))return;
@@ -1396,20 +1410,43 @@ function longPressCardDrag(card,pick,apply){
     timer=setTimeout(function(){
       if(cancelled)return;
       active=true;card.classList.add('dragging');
-      marker=document.createElement('div');marker.className='dropline-v';
-      place(lx,ly); // Marker sofort an der aktuellen Zeigerposition
+      place(lx,ly); // Runde 60: Live-Vorschau — die Karte wandert sofort an die Einfügestelle (Keep-Stil)
     },LP_MS);
     function place(x,y){
       const hit=pick(x,y);
-      if(hit){
-        target=hit;
-        // Runde 59: Marker als fixes Overlay an der Kartenkante — der Spaltenfluss bleibt unberührt,
-        // die Karten springen nicht, wenn der Marker erscheint
-        const r=hit.card.getBoundingClientRect();
-        marker.style.left=r.left+'px';marker.style.width=r.width+'px';
-        marker.style.top=(hit.before?r.top-4:r.bottom+2)+'px';
-        if(!marker.parentNode)document.body.appendChild(marker);
-      }else if(marker&&marker.parentNode){marker.remove();}
+      if(!hit)return;
+      const ref=hit.card;
+      // liegt die Karte bereits genau dort? Dann nichts tun (verhindert Flackern bei jedem Move)
+      const already=hit.before?ref.previousElementSibling===card:ref.nextElementSibling===card;
+      if(already)return;
+      flipCapture();
+      if(hit.before)wrap.insertBefore(card,ref);
+      else wrap.insertBefore(card,ref.nextSibling); // null = ans Ende
+      flipPlay();
+    }
+    // FLIP: Positionen aller Kacheln vor dem Umbruch merken, nach dem Umbruch gegenläufig
+    // zurückschieben und weich auslaufen lassen — die anderen Kacheln gleiten an ihre neue Stelle
+    function flipCapture(){
+      flipOld=new Map();
+      wrap.querySelectorAll('.info[data-list],.info[data-card]').forEach(function(el){
+        const r=el.getBoundingClientRect();flipOld.set(el,{x:r.left,y:r.top});
+      });
+    }
+    function flipPlay(){
+      if(!flipOld)return;
+      wrap.querySelectorAll('.info[data-list],.info[data-card]').forEach(function(el){
+        if(el===card)return; // die ziehende Karte bleibt angehoben (CSS .dragging)
+        const o=flipOld.get(el);if(!o)return;
+        const r=el.getBoundingClientRect();
+        const dx=o.x-r.left,dy=o.y-r.top;
+        if(!dx&&!dy)return;
+        el.style.transition='none';el.style.transform='translate('+dx+'px,'+dy+'px)';
+        requestAnimationFrame(function(){requestAnimationFrame(function(){
+          el.style.transition='transform .18s ease';el.style.transform='';
+          setTimeout(function(){el.style.transition='';},250);
+        });});
+      });
+      flipOld=null;
     }
     function cm(ev){if(active)ev.preventDefault();}
     card.addEventListener('contextmenu',cm);
@@ -1436,13 +1473,12 @@ function longPressCardDrag(card,pick,apply){
       card.removeEventListener('contextmenu',cm);
       card.removeEventListener('touchmove',blockTouchScroll);
       card.classList.remove('lpdrag','dragging');
-      if(marker){marker.remove();marker=null;}
     }
     function up(ev){
       if(ev.pointerId!==id)return;
       const wasActive=active;
       cleanup();
-      if(wasActive&&target)apply(card,target);
+      if(wasActive)apply(card); // Runde 60:commit aus der finalen DOM-Reihenfolge (Live-Vorschau)
       if(wasActive){ // Klick nach dem Drop unterdrücken (sonst klappt die Karte zu / Editor geht auf)
         const blk=function(b){b.stopPropagation();b.preventDefault();card.removeEventListener('click',blk,true);};
         card.addEventListener('click',blk,true);
@@ -1456,24 +1492,28 @@ function longPressCardDrag(card,pick,apply){
 }
 function initListLongPress(card){
   longPressCardDrag(card,
-    function(x,y){const h=pickListTarget(x,y);return h&&(h.wrap=plWrap,h)||null;},
-    function(c,t){applyListDrop(c,t);});
+    function(x,y){return pickListTarget(x,y);},
+    function(c){commitListOrder(c);});
 }
 function pickListTarget(x,y){
   return pickAmong([...document.querySelectorAll('#packlist .info[data-list]:not(.dragging)')],x,y); /* Runde 59: y-basiert + Snap (vorher x-Mitte — falsche Seite bei vertikalem Spaltenfluss) */
 }
-function applyListDrop(card,target){
-  const cards=[...plWrap.querySelectorAll('.info[data-list]')].filter(function(c){return c!==card;});
-  const order=cards.slice();
-  const at=order.indexOf(target.card);
-  if(at>=0)order.splice(target.before?at:at+1,0,card);
-  const ids=order.map(function(c){return c.dataset.list;});
+// Runde 60: Der Drag hat die Karte live einsortiert — beim Loslassen nur die geänderten
+// ord-Werte speichern und einen Undo-Schritt ("reorder") mit Vorher/Nachher ablegen
+function commitListOrder(card){
+  const wrap=card.parentNode;
+  const ids=[...wrap.querySelectorAll('.info[data-list]')].map(function(c){return c.dataset.list;});
   const reordered=ids.map(function(i){return PL_LISTS.find(function(l){return l.id===i;});}).filter(Boolean);
-  PL_LISTS=reordered.concat(PL_LISTS.filter(function(l){return reordered.indexOf(l)<0;}));
-  PL_LISTS.forEach(function(l,i){
-    if(l.ord!==i+1){l.ord=i+1;sbUpsert('lists',{id:l.id,ord:i+1}).catch(function(){});}
-  });
-  renderPack();
+  const lists=reordered.concat(PL_LISTS.filter(function(l){return reordered.indexOf(l)<0;}));
+  const changed=[];
+  lists.forEach(function(l,i){if(l.ord!==i+1)changed.push([l,l.ord,i+1]);l.ord=i+1;});
+  PL_LISTS=lists;
+  if(!changed.length)return;
+  Promise.all(changed.map(function(ch){return sbUpsert('lists',{id:ch[0].id,ord:ch[2]});})).catch(function(){});
+  setUndo({kind:'reorder',table:'lists',
+    before:changed.map(function(ch){return {id:ch[0].id,ord:ch[1]};}),
+    after:changed.map(function(ch){return {id:ch[0].id,ord:ch[2]};}),
+    label:'Reihenfolge: '+changed.map(function(ch){return ch[0].title;}).join(', ')+' verschoben'});
 }
 function packCard(l){
   const card=document.createElement('div');card.className='info';card.dataset.list=l.id;
@@ -1775,29 +1815,29 @@ function renderInfos(){
 }
 // Kacheln am Griff ziehen: Reihenfolge der Kacheln, Persistenz über cards.ord
 function initCardLongPress(card){
-  const wrap=document.getElementById('infolist');
   longPressCardDrag(card,
-    function(x,y){const h=pickCardTarget(x,y);return h&&(h.wrap=wrap,h)||null;},
-    function(c,t){applyCardDrop(c,t);});
+    function(x,y){return pickCardTarget(x,y);},
+    function(c){commitCardOrder(c);});
 }
 function pickCardTarget(x,y){
   return pickAmong([...document.querySelectorAll('#infolist .info[data-card]:not(.dragging)')],x,y); /* Runde 59: mit Snap */
 }
-function applyCardDrop(card,target){
-  const wrap=document.getElementById('infolist');
-  const others=[...wrap.querySelectorAll('.info[data-card]')].filter(function(c){return c!==card;});
-  const order=others.slice();
-  const at=order.indexOf(target.card);
-  if(at>=0)order.splice(target.before?at:at+1,0,card);
-  else order.push(card);
-  const ids=order.map(function(c){return c.dataset.card;});
+// Runde 60: wie bei den Packlisten — finale DOM-Reihenfolge speichern + Undo-Schritt "reorder"
+// (title mitsenden: NOT NULL, PostgREST lehnt reine ord-Updates sonst ab)
+function commitCardOrder(card){
+  const wrap=card.parentNode;
+  const ids=[...wrap.querySelectorAll('.info[data-card]')].map(function(c){return c.dataset.card;});
   const reordered=ids.map(function(i){return CARDS.find(function(c){return c.id===i;});}).filter(Boolean);
-  CARDS=reordered.concat(CARDS.filter(function(c){return reordered.indexOf(c)<0;}));
-  CARDS.forEach(function(c,i){
-    // title mitgeben: label/titel sind NOT NULL, PostgREST lehnt ein reines ord-Update sonst ab (23502)
-    if(c.ord!==i+1){c.ord=i+1;sbUpsert('cards',{id:c.id,title:c.title,ord:i+1}).catch(function(){});}
-  });
-  renderInfos();
+  const cards=reordered.concat(CARDS.filter(function(c){return reordered.indexOf(c)<0;}));
+  const changed=[];
+  cards.forEach(function(c,i){if(c.ord!==i+1)changed.push([c,c.ord,i+1]);c.ord=i+1;});
+  CARDS=cards;
+  if(!changed.length)return;
+  Promise.all(changed.map(function(ch){return sbUpsert('cards',{id:ch[0].id,ord:ch[2],title:ch[0].title});})).catch(function(){});
+  setUndo({kind:'reorder',table:'cards',
+    before:changed.map(function(ch){return {id:ch[0].id,ord:ch[1]};}),
+    after:changed.map(function(ch){return {id:ch[0].id,ord:ch[2]};}),
+    label:'Reihenfolge: '+changed.map(function(ch){return ch[0].title;}).join(', ')+' verschoben'});
 }
 function loadInfos(){
   sbGet('cards?select=*&order=ord.asc')
