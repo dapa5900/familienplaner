@@ -84,10 +84,10 @@ li.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Plus unterhalb der Liste, linksbuendig (Tageskarten + Packlisten) */
 button.addtask{display:block;border:none;background:none;color:var(--accent);cursor:pointer;
   font-size:.85rem;padding:7px 0 0;text-align:left;text-decoration:underline}
-/* Plus-Icon ohne Text: sitzt wie ein leeres Abhak-Kaestchen in einem Kasten */
-button.addplus{font-size:.72rem;font-weight:600;line-height:1;padding:5px 0 0;text-decoration:none}
+/* Plus-Icon ohne Text: Kasten (16px wie das Abhak-Kaestchen) in der Kaestchen-Spalte der Zeilen */
+button.addplus{font-size:.72rem;font-weight:600;line-height:1;padding:7px 0 2px;margin-left:20px;text-decoration:none}
 button.addplus .plusbox{display:inline-flex;align-items:center;justify-content:center;
-  width:17px;height:17px;border:1.5px solid #d6d3d1;border-radius:4px;color:var(--accent);background:none}
+  width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;color:var(--accent);background:none}
 button.addplus:hover .plusbox{border-color:var(--accent)}
 /* Icon ohne erledigte Eintraege: ausgegraut, Klick ohne Wirkung */
 .lbtn.off,.lbtn.off:hover{opacity:.22;cursor:default}
@@ -219,9 +219,10 @@ function applyCollapsed(){
   });
   const b=document.getElementById('collapse-all');
   if(b){
-    const alle=allCardKeys(),offen=alle.filter(function(k){return COLLAPSED.indexOf(k)<0;}).length;
-    b.textContent=offen?'▾':'▴';
-    b.title=offen?'Alle Karten einklappen':'Alle Karten ausklappen';
+    const alle=allCardKeys(),zu=alle.filter(function(k){return COLLAPSED.indexOf(k)>=0;}).length;
+    // Sobald irgendeine Karte eingeklappt ist: Button bietet "alle ausklappen"; nur wenn alles offen ist: "alle einklappen"
+    b.textContent=zu?'▴':'▾';
+    b.title=zu?'Alle Karten ausklappen':'Alle Karten einklappen';
   }
 }
 function saveCollapsed(){localStorage.setItem('familienplaner-collapsed',JSON.stringify(COLLAPSED));applyCollapsed();}
@@ -232,8 +233,8 @@ function toggleCollapsed(key){
 }
 document.getElementById('collapse-all').onclick=function(){
   const alle=allCardKeys();
-  const offen=alle.filter(function(k){return COLLAPSED.indexOf(k)<0;});
-  COLLAPSED=offen.length?alle:[];
+  const zu=alle.filter(function(k){return COLLAPSED.indexOf(k)>=0;});
+  COLLAPSED=zu.length?[]:alle;
   saveCollapsed();
 };
 
