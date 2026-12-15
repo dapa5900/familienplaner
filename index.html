@@ -18,10 +18,11 @@ html{scrollbar-gutter:stable}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
 /* Kopf (Runde 20): gleich breite Kachele wie die Karten darunter, moderne Systemsans, nur Titel + Subline */
 header{padding:0;margin:0 0 4px}
-/* Kopf invertiert (Runde 30/31, Runde 32 eine Stufe weicher): neutrales Graphit ueber --band, Typo hell */
-header .band{border:1px solid var(--bandline);border-radius:var(--radius);background:var(--band);color:#f7f7f5;padding:16px 20px}
+/* Kopf invertiert (Runde 30-32, Runde 33): Aufbau wie ein selektierter Tab — feine Aussenlinie (box-shadow),
+   3px Off-White-Ring als Abstand, innen Graphit; kein reines Weiss */
+header .band{border:3px solid var(--card);border-radius:var(--radius);background:var(--band);color:var(--card);padding:16px 20px;box-shadow:0 0 0 1px var(--bandline)}
 header h1{margin:0;font-weight:650;font-size:1.5rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
-header p{margin:5px 0 0;color:#e4e4e0;opacity:.85;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
+header p{margin:5px 0 0;color:var(--card);opacity:.75;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
 .wrap{max-width:860px;margin:0 auto;padding:16px}
 .banner{background:#f7f5f0;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;font-size:.88rem;margin:14px 0}
 /* Leiste (Runde 25/28): Tabs links, Aktionen rechtsbuendig, klebt beim Scrollen oben —
@@ -40,10 +41,10 @@ opacity:0;transition:opacity .15s;
 /* Tabs wie die Farb-Kreise (Runde 32): feine dunkle Aussenlinie (box-shadow), weisser Ring als Abstand (Border),
    innen die Flaeche — ausgwählt in Kopf-Graphit (--band), sonst Papierweiss; Schichtdicken in beiden Zustaenden gleich */
 .tabpills button{font:inherit;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
-border:2px solid #fdfbf6;border-radius:var(--radius);padding:5px 17px;background:var(--card);cursor:pointer;
+border:2px solid var(--card);border-radius:var(--radius);padding:5px 17px;background:var(--card);cursor:pointer;
 box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .tabpills button:hover{box-shadow:0 0 0 1px rgba(43,40,35,.8)}
-.tabpills button.on{background:var(--band);color:#f7f7f5;border-color:#fdfbf6}
+.tabpills button.on{background:var(--band);color:var(--card);border-color:var(--card)}
 /* Aktionen rechts: gleiche Zurueckhaltung wie der Karten-Caret, einfarbig grau */
 .baricons{margin-left:auto;display:flex;gap:8px;align-items:center}
 .bbtn{width:32px;height:32px;padding:0;background:transparent;color:var(--muted);
@@ -109,7 +110,7 @@ i.who{cursor:pointer}
 /* Unterkunfts-/Info-Zeilen (Supabase: accom/infonotes): pro Eintrag eine Karte, Klick editiert, ✕ rechts, Entwurfskarte am Ende */
 .infolist .info{display:flex;align-items:center;gap:10px}
 .infolist .info .lbl{flex:1;cursor:text}
-.infolist .info .lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
+.infolist .info .lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
 .info.irowdraft{display:flex;align-items:center;gap:10px;padding-top:9px;padding-bottom:9px}
 .warn{color:#9a6b00}
 /* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
@@ -122,7 +123,7 @@ body:not(.show-past) .day.past{display:none}
 .lbtn:hover{opacity:1}
 .lbtn.on{opacity:1;color:var(--accent)}
 .lbl{border-radius:3px;padding:1px 3px;cursor:text}
-.lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
+.lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
 li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .linkbtn{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:0;text-decoration:underline;margin-right:10px}
 /* Tageskopf: Datum links, Icon rechts (immer sichtbar) */
@@ -163,20 +164,22 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .swatches{position:absolute;top:8px;right:8px;z-index:40;display:flex;gap:7px;align-items:center;
 background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 /* Popup-Kreise im gleichen Look wie das Kachel-Icon: weisser Rand um die Farbe, 1px feine Aussenlinie */
-.sw{width:18px;height:18px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.24);cursor:pointer;padding:0}
+.sw{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.24);cursor:pointer;padding:0}
 .sw:hover{transform:scale(1.12)}
 .sw.sel{outline:2px solid var(--ink);outline-offset:1px}
 .sw-rose{background:var(--srose)}.sw-amber{background:var(--samber)}.sw-lime{background:var(--slime)}
 .sw-mint{background:var(--smint)}.sw-sky{background:var(--ssky)}.sw-violet{background:var(--sviolet)}
-.sw-white{background:#fff}
+.sw-white{background:var(--card)}
 /* Farb-Icon (Runde 21): kein Halbmond-Zeichen mehr, sondern ein durchgaengig gefuellter Kreis in der Tonfarbe;
    ohne Ton = weisser Kreis mit grauem Rand */
 .lbtn.cbtn{width:15px;height:15px;min-width:15px;border-radius:50%;border:1.5px solid #8d8478;
   background:var(--card);opacity:1}
 .lbtn.cbtn:hover{border-color:var(--ink)}
+/* Kreis-Mittellinie = Mitte der ✕-Spalte der Tasks darunter (Runde 33): 2,5px nach links */
+.dayhead .cbtn{margin-right:2.5px}
 /* Mit Ton: weisser Ring um die Farbflaeche + 1px feine dunkle Aussenlinie (wie in den Popup-Kreisen) */
-.lbtn.cbtn[data-tone]{border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.lbtn.cbtn[data-tone]:hover{border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.38)}
+.lbtn.cbtn[data-tone]{border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.lbtn.cbtn[data-tone]:hover{border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.38)}
 .lbtn.cbtn[data-tone="rose"]{background:var(--srose)}
 .lbtn.cbtn[data-tone="amber"]{background:var(--samber)}
 .lbtn.cbtn[data-tone="lime"]{background:var(--slime)}
@@ -192,7 +195,7 @@ li.done .ctrls,li.done .ctrls *{text-decoration:none}
 li.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Tages-Infozeile ist editierbar */
 .day .sub{cursor:text}
-.day .sub[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
+.day .sub[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
 /* Standige Entwurfszeile am Ende der offenen Liste (statt Plus-Button):
    Reinklicken, tippen, Enter oder Rausklicken = anlegen; naechste leere Zeile erscheint automatisch.
    Keep-Stil: kein Griff/Kaestchen, stattdessen nacktes Plus in der Kaestchen-Spalte */
@@ -205,7 +208,7 @@ li.draft input.draftinput,.irowdraft input.draftinput{flex:1;font:inherit;color:
 li.draft input.draftinput::placeholder,.irowdraft input.draftinput::placeholder{color:#b6ada2}
 /* Placeholder/Text der Entwurfszeile startet exakt in der Label-Spalte (3,5px nach rechts) */
 li.draft input.draftinput{padding-left:10px} /* Placeholder startet auf der Task-Textkante: Zeile bei 42 + 10 = 52 (Runde 30) */
-li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:#fffdf5}
+li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
 /* Icon ohne erledigte Eintraege: ausgegraut, Klick ohne Wirkung */
 .lbtn.off,.lbtn.off:hover{opacity:.22;cursor:default}
 /* Controls rechts (Chip, Papierkorb, Erledigt-Icon): gemeinsam vertikal zentriert; Chip->Korb groesserer Abstand;
@@ -238,7 +241,7 @@ li.dragging{opacity:.35}
 .listdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
 .listdraft input.draftinput::placeholder{color:#b6ada2}
-.listdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:#fffdf5}
+.listdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
 .packhead .handle{cursor:grab}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
 /* Personen-Menue (Runde 24): Popover unter der Wer-Bubble bzw. unter dem Leisten-Icon */
@@ -248,15 +251,15 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 .prow{display:flex;align-items:center;gap:8px;padding:4px;border-radius:8px}
 .prow:hover{background:var(--bg)}
 .prow .nm{flex:1;cursor:pointer;border-radius:3px;padding:1px 3px}
-.prow .nm[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
+.prow .nm[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
 .prow .pcol{width:14px;height:14px;min-width:14px;border-radius:50%;border:1.5px solid #8d8478;background:var(--card);
   padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.prow .pcol[data-tone="rose"]{background:var(--srose);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.prow .pcol[data-tone="amber"]{background:var(--samber);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.prow .pcol[data-tone="lime"]{background:var(--slime);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.prow .pcol[data-tone="mint"]{background:var(--smint);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.prow .pcol[data-tone="sky"]{background:var(--ssky);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.prow .pcol[data-tone="violet"]{background:var(--sviolet);border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prow .pcol[data-tone="rose"]{background:var(--srose);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prow .pcol[data-tone="amber"]{background:var(--samber);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prow .pcol[data-tone="lime"]{background:var(--slime);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prow .pcol[data-tone="mint"]{background:var(--smint);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prow .pcol[data-tone="sky"]{background:var(--ssky);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.prow .pcol[data-tone="violet"]{background:var(--sviolet);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
 .pdots{display:flex;gap:6px;align-items:center;padding:0 4px 4px 30px}
 .pdots .sw{width:16px;height:16px}
 .padd{display:flex;align-items:center;gap:8px;padding:7px 4px 2px;border-top:1px dashed #eee7dd;margin-top:5px}
@@ -265,7 +268,7 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 .padd input{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;background:transparent;border-radius:3px;
   padding:1px 5px;min-width:0;cursor:text}
 .padd input::placeholder{color:#b6ada2}
-.padd input:focus{outline:none;border-color:var(--accent);background:#fffdf5}
+.padd input:focus{outline:none;border-color:var(--accent);background:var(--card)}
 </style>
 </head>
 <body>
