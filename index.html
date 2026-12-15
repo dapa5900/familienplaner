@@ -76,8 +76,8 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Packkarte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
 .info[data-list].collapsed ul{display:none}
 .info[data-list].collapsed{padding-bottom:8px}
-/* Kopf-Icons (✓ und dahinter ✕) bleiben rechtsbuendig, freie Flaeche dazwischen ist Klickflaeche */
-.packhead .doneeye{margin-left:auto}
+/* Fusszeile der Packkarte: ✓ und ✕ unten rechts, buendig zur ✕-Spalte der Zeilen */
+.cardfoot{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:2px}
 /* Check-Icon im Kasten wie das Abhak-Kaestchen */
 button.doneeye{width:17px;height:17px;min-width:17px;font-size:.7rem;color:#8a8177;
   border:1.5px solid #d6d3d1;border-radius:4px;background:none}
@@ -772,7 +772,7 @@ function applyListDrop(card,target){
 }
 function packCard(l){
   const card=document.createElement('div');card.className='info';card.dataset.list=l.id;
-  // Kopf: Griff + Caret + Titel + Check-Icon + X; Klick auf den Kopf klappt ein/aus, Klick auf den Titel benennt um
+  // Kopf: nur Griff + Caret + Titel (Klick klappt ein/aus, Titelklick benennt um); ✓/X sitzen unten in der Fusszeile
   const head=document.createElement('div');head.className='packhead';
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: Reihenfolge der Listen ändern';
   const caret=document.createElement('span');caret.className='caret';caret.textContent='▾';
@@ -791,7 +791,7 @@ function packCard(l){
   };
   attachListTitle(h4,l);
   initListDrag(card,hnd);
-  head.append(hnd,caret,h4,eye,del);card.appendChild(head);
+  head.append(hnd,caret,h4);card.appendChild(head);
   const ul=document.createElement('ul');
   const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&!i.done;});
   its.forEach(function(it){ul.appendChild(itemRow(it,false));});
@@ -824,6 +824,9 @@ function packCard(l){
       erledigte.forEach(function(it){ul.appendChild(itemRow(it,true));});
     }
   }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine erledigten Punkte';SHOWDONEL[l.id]=false;}
+  // Fusszeile: ✓ und ✕ unten rechts, buendig zur ✕-Spalte der Punkte; bleibt auch eingeklappt sichtbar
+  const foot=document.createElement('div');foot.className='cardfoot';
+  foot.append(eye,del);card.appendChild(foot);
   return card;
 }
 function itemDelButton(it){
