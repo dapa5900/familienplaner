@@ -75,13 +75,15 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
    damit Umbrueche mit den Task-Texten fluchten */
 .day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:52px;margin-right:71px}
 /* Heute-Karte (Runde 20): kein Badge mehr, nur ein etwas dunklerer Rand */
-.day.today{border-color:#a29889}
+/* Heute-Markierung (Runde 41): nur wenn vergangene Tage eingeblendet sind — sonst ist die
+   oberste Karte ohnehin die heutige, und ohne Sonder-Rand springt nichts beim Tab-Wechsel */
+body.show-past .day.today{border-color:#a29889}
 ul{list-style:none;margin:6px 0 0;padding:0}
 li{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px dashed #eee7dd;font-size:.93rem}
 li:last-child{border-bottom:none}
 li input[type=checkbox]{margin-top:4px;accent-color:var(--green);width:15px;height:15px;flex:none;cursor:pointer}
 li.done span:not(.handle):not(.cb):not(.ctrls){text-decoration:line-through;color:var(--muted)}
-.who{display:inline-flex;align-items:center;justify-content:center;font-size:.66rem;width:20px;height:18px;border-radius:99px;white-space:nowrap;flex:none;background:var(--card);color:var(--ink)}
+.who{display:inline-flex;align-items:center;justify-content:center;font-size:.66rem;width:20px;height:18px;border-radius:99px;white-space:nowrap;flex:none;background:var(--card);color:var(--ink);font-style:normal}
 li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus){flex:1}
 li .ctrls{flex:none}
 li a{color:var(--accent)}
@@ -115,16 +117,17 @@ i.who{cursor:pointer}
 .note{font-size:.85rem;color:var(--muted);margin-top:8px}
 .info{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:10px;font-size:.9rem;position:relative}
 .info b{color:var(--ink)}
-/* Info-Kacheln (Runde 40, Supabase: cards + carditems): Aufbau wie die Packkarten —
-   Kopf (⠿ ▾ Titel Farb-Kreis ✕), Punkte als Zeilen mit Griff, Entwurfszeile „Neuer Punkt";
+/* Info-Kacheln (Runde 41, Supabase: cards): Kopf (⠿ ▾ Titel Farb-Kreis ✕) + ein editierbarer
+   Textblock (cards.info, Zeilenumbrüche = Stichpunkte); keine Punkte/Entwurfszeile mehr;
    alle Kacheln in einer Liste untereinander, ohne Zwischenüberschriften */
-.infolist li.ci{gap:6px}
-/* Leer-Spalte unter dem Caret des Kopfes — gleiche Einrückung wie die Punkte in den Packkarten */
-.infolist li.ci>span.spacer{width:16px;height:16px;flex:none;margin:3px 7px 0 0}
-.infolist li.ci .lbl{flex:1;cursor:text}
-.infolist li.ci .lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
 .infolist .info h4{font-size:.92rem;color:var(--accent)}
 .infolist .info h4 a{color:inherit}
+/* Textblock unter dem Kopf — Glyphkante buendig zum Titel (45px Kopf-Spalten + 3px Titel-Padding + 4px) */
+.infotext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 52px;font-size:.88rem;cursor:text}
+.infotext[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap}
+.infotext.empty{color:#b6ada2}
+.infotext a{color:var(--accent)}
+.infotext b{color:var(--ink)}
 .info.irowdraft{display:flex;align-items:center;gap:10px;padding-top:9px;padding-bottom:9px}
 .warn{color:#9a6b00}
 /* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
@@ -152,7 +155,7 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .day.collapsed ul.tasks,.day.collapsed .sub{display:none}
 .day.collapsed{margin-bottom:8px}
 /* Pack- und Info-Karte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
-.info[data-list].collapsed ul,.info[data-card].collapsed ul{display:none}
+.info[data-list].collapsed ul,.info[data-card].collapsed .infotext{display:none}
 .info[data-list].collapsed,.info[data-card].collapsed{padding-bottom:8px}
 /* Fusszeile (Pack- und Tageskarten): ✓ zum Ein-/Ausblenden der Erledigten, unten rechts,
    buendig zur ✕-Spalte der Zeilen; eingeklappt ausgeblendet.
@@ -273,23 +276,21 @@ li.dragging{opacity:.35}
 .listdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
 .packhead .handle{cursor:grab}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
-/* Personen-Menue (Runde 24): Popover unter der Wer-Bubble bzw. unter dem Leisten-Icon */
+/* Nutzer-Menue (Runde 24, umbenannt Runde 41): Popover unter der Wer-Bubble bzw. unter dem Leisten-Icon */
 .pmenu{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
-  padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.16);min-width:230px;font-size:.86rem}
+  padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.16);font-size:.86rem}
+/* Zuweisungs-Popup (Runde 41): nur die Bubbles nebeneinander, so schmal wie nötig */
+.pmenu.pick{display:flex;align-items:center;gap:10px;padding:10px;min-width:0}
+.pmenu.manage{min-width:150px}
 .pmenu .phint{display:block;color:var(--muted);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 4px 6px}
 .prow{display:flex;align-items:center;gap:8px;padding:4px;border-radius:8px}
 .prow:hover{background:var(--bg)}
+.pmenu.pick .prow{padding:0;border-radius:0}
+.pmenu.pick .prow:hover{background:none}
 .prow .nm{flex:1;cursor:pointer;border-radius:3px;padding:1px 3px}
 .prow .nm[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
-.prow .pcol{width:14px;height:14px;min-width:14px;border-radius:50%;border:1.5px solid #8d8478;background:var(--card);
-  padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.prow .pcol[data-tone="rose"]{background:var(--srose);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.prow .pcol[data-tone="amber"]{background:var(--samber);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.prow .pcol[data-tone="lime"]{background:var(--slime);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.prow .pcol[data-tone="mint"]{background:var(--smint);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.prow .pcol[data-tone="sky"]{background:var(--ssky);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.prow .pcol[data-tone="violet"]{background:var(--sviolet);border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.pdots{display:flex;gap:6px;align-items:center;padding:0 4px 4px 30px}
+/* Farbton popup unter der Nutzerzeile (Runde 41: Farb-Wähler hinten entfällt — die Bubble selbst öffnet es) */
+.pdots{display:flex;gap:6px;align-items:center;padding:0 4px 4px 12px}
 .pdots .sw{width:16px;height:16px}
 .padd{display:flex;align-items:center;gap:8px;padding:7px 4px 2px;border-top:1px dashed #eee7dd;margin-top:5px}
 .padd .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
@@ -535,39 +536,29 @@ function applyStep(u,dir){
     if(redo){
       const dels=[sbDelete(u.table,u.row.id)];
       if(u.table==='lists')dels.push(sbDeleteWhere('items','list_id',u.row.id));
-      if(u.table==='cards')dels.push(sbDeleteWhere('carditems','card_id',u.row.id));
       return Promise.all(dels).then(function(){
         if(u.table==='lists')PL_ITEMS=PL_ITEMS.filter(function(x){return x.list_id!==u.row.id;});
-        if(u.table==='cards')CARDITEMS=CARDITEMS.filter(function(x){return x.card_id!==u.row.id;});
         dropRow(u.table,u.row.id);
       });
     }
-    if(u.table==='lists'||u.table==='cards'){
-      // Liste/Kachel plus ihre Punkte zurueckholen
-      const itemTable=u.table==='lists'?'items':'carditems';
-      const saves=[sbUpsert(u.table,u.row)].concat((u.items||[]).map(function(it){return sbUpsert(itemTable,it);}));
+    if(u.table==='lists'){
+      // Liste plus ihre Punkte zurueckholen
+      const saves=[sbUpsert(u.table,u.row)].concat((u.items||[]).map(function(it){return sbUpsert('items',it);}));
       return Promise.all(saves).then(function(){
-        if(u.table==='lists'){
-          PL_LISTS.push(Object.assign({},u.row));
-          (u.items||[]).forEach(function(it){PL_ITEMS.push(Object.assign({},it));});
-          renderPack();
-        }else{
-          CARDS.push(Object.assign({},u.row));
-          (u.items||[]).forEach(function(it){CARDITEMS.push(Object.assign({},it));});
-          renderInfos();
-        }
+        PL_LISTS.push(Object.assign({},u.row));
+        (u.items||[]).forEach(function(it){PL_ITEMS.push(Object.assign({},it));});
+        renderPack();
       });
     }
     return sbUpsert(u.table,u.row).then(function(){
       if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
-      else if(u.table==='carditems')CARDITEMS.push(Object.assign({},u.row));
+      else if(u.table==='cards')CARDS.push(Object.assign({},u.row));
       else PL_ITEMS.push(Object.assign({},u.row));
       renderFor(u.table);
     });
   }else if(u.kind==='create'){
     if(redo)return sbUpsert(u.table,u.row).then(function(){
       if(u.table==='cards')CARDS.push(Object.assign({},u.row));
-      else if(u.table==='carditems')CARDITEMS.push(Object.assign({},u.row));
       else if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
       else if(u.table==='lists')PL_LISTS.push(Object.assign({},u.row));
       else PL_ITEMS.push(Object.assign({},u.row));
@@ -620,13 +611,12 @@ function dropRow(table,id){
   if(table==='tasks'){TASKS=TASKS.filter(function(x){return x.id!==id;});}
   else if(table==='lists'){PL_LISTS=PL_LISTS.filter(function(x){return x.id!==id;});}
   else if(table==='cards'){CARDS=CARDS.filter(function(x){return x.id!==id;});}
-  else if(table==='carditems'){CARDITEMS=CARDITEMS.filter(function(x){return x.id!==id;});}
   else{PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==id;});}
   renderFor(table);
 }
 function renderFor(table){
   if(table==='tasks')renderTasks();
-  else if(table==='cards'||table==='carditems')renderInfos();
+  else if(table==='cards')renderInfos();
   else renderPack();
 }
 function doStep(redo){
@@ -736,14 +726,15 @@ function placeMenu(menu,anchor){
 function personMenu(anchor,onPick){
   closePop();closePMenu();
   const menu=document.createElement('div');menu.className='pmenu';
+  if(onPick)menu.classList.add('pick');else menu.classList.add('manage');
   if(!onPick){
     const hint=document.createElement('span');hint.className='phint';
-    hint.textContent='Personenpflege · ✎ Name · ◯ Farbton · ✕ löschen';
+    hint.textContent='Nutzer';
     menu.appendChild(hint);
   }
   PEOPLE.forEach(function(p){menu.appendChild(personRow(p,onPick));});
-  // Runde 40: das Menü an einer Zuweisung ist ausschliesslich die Namensliste —
-  // Pflege (anlegen, umbenennen, Farbton, löschen) läuft über den Personen-Button in der Leiste
+  // Runde 41: das Menü an einer Zuweisung zeigt nur die Bubbles — Pflege (anlegen, umbenennen,
+  // Farbton, löschen) läuft über den Personen-Button in der Leiste
   if(onPick){placeMenu(menu,anchor);PMENU=menu;return;}
   const add=document.createElement('div');add.className='padd';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
@@ -773,18 +764,20 @@ function refreshMenu(anchor,onPick){closePMenu();personMenu(anchor,onPick);}
 function personRow(p,onPick){
   const row=document.createElement('div');row.className='prow';
   const chip=document.createElement('i');chip.style.cursor='pointer';paintChip(chip,p);
+  row.appendChild(chip);
+  if(onPick){  // Zuweisungs-Popup: nur die Bubble — Klick weist zu
+    chip.title=(p.name||'?')+' — Klick: zuweisen';
+    chip.onclick=function(e){e.stopPropagation();onPick(p.id);closePMenu();};
+    return row;
+  }
+  // Nutzer-Pflege (Runde 41): Bubble = Farbton, Name antippen = umbenennen, ✕ = löschen
   const nm=document.createElement('span');nm.className='nm';nm.textContent=p.name;
-  nm.title=onPick?'Klicken zum Zuweisen':'Klicken zum Umbenennen';
-  row.append(chip,nm);
-  chip.onclick=function(e){e.stopPropagation();if(onPick){onPick(p.id);closePMenu();}else openColors();};
-  nm.onclick=function(e){e.stopPropagation();if(onPick){onPick(p.id);closePMenu();}else editName();};
-  if(onPick)return row;  // nur Namensliste — Farb-, Umbenennen- und Loesch-Knurps nur in der Personenpflege
-  const col=document.createElement('button');col.className='pcol';if(p.color)col.dataset.tone=p.color;col.title='Farbton der Person';
-  const pen=document.createElement('button');pen.className='lbtn';pen.textContent='✎';pen.title='Namen ändern';
+  nm.title='Klicken zum Umbenennen';
   const del=document.createElement('button');del.className='lbtn del';del.title='Person löschen';
-  row.append(col,pen,del);
-  col.onclick=function(e){e.stopPropagation();openColors();};
-  pen.onclick=function(e){e.stopPropagation();editName();};
+  row.append(nm,del);
+  chip.title=(p.name||'?')+' — Klick: Farbton';
+  chip.onclick=function(e){e.stopPropagation();openColors();};
+  nm.onclick=function(e){e.stopPropagation();editName();};
   del.onclick=function(e){
     e.stopPropagation();
     const n=usedCount(p.id);
@@ -818,16 +811,16 @@ function personRow(p,onPick){
   }
   function openColors(){
     if(row._dots){row._dots.remove();row._dots=null;return;}
-    function paintCol(){if(p.color)col.dataset.tone=p.color;else col.removeAttribute('data-tone');}
+    function paintTone(){if(p.color)chip.dataset.tone=p.color;else chip.removeAttribute('data-tone');}
     const dots=document.createElement('div');dots.className='pdots';
     function setColor(c){
       const before={id:p.id,name:p.name,initial:p.initial,color:p.color,ord:p.ord||0,hidden:false};
-      p.color=c;paintCol();
+      p.color=c;paintTone();
       setUndo({kind:'person-mod',row:before,
         rowAfter:{id:p.id,name:p.name,initial:p.initial,color:c,ord:p.ord||0,hidden:false},label:'Farbton der Person '+(c?c:'weiss')});
       sbUpsert('people',{id:p.id,name:p.name,initial:p.initial,color:c,ord:p.ord||0,hidden:false})
         .then(function(){paintChip(chip,p);renderTasks();})
-        .catch(function(){p.color=before.color;paintCol();paintChip(chip,p);});
+        .catch(function(){p.color=before.color;paintTone();paintChip(chip,p);});
       dots.remove();row._dots=null;
     }
     const w=document.createElement('button');w.className='sw sw-white';w.title='Weiss';
@@ -928,11 +921,11 @@ function initDrag(li,handle,kind){
   });
 }
 function pickTarget(x,y,kind){
-  const sel=kind==='task'?'.day[data-date]':(kind==='ci'?'#infolist .info[data-card]':'#packlist .info[data-list]');
+  const sel=kind==='task'?'.day[data-date]':'#packlist .info[data-list]';
   for(const c of document.querySelectorAll(sel)){
     const r=c.getBoundingClientRect();
     if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
-      const rowSel=kind==='task'?'ul.tasks > li.task:not(.dragging)':(kind==='ci'?'ul > li.ci:not(.dragging)':'ul > li.it:not(.dragging)');
+      const rowSel=kind==='task'?'ul.tasks > li.task:not(.dragging)':'ul > li.it:not(.dragging)';
       const rows=[...c.querySelectorAll(rowSel)];
       let before=null;
       for(const row of rows){const rr=row.getBoundingClientRect();if(y<rr.top+rr.height/2){before=row;break;}}
@@ -943,7 +936,7 @@ function pickTarget(x,y,kind){
 }
 function applyDrop(li,kind,target){
   const id=li.dataset.id;
-  const rowSel=kind==='task'?'ul.tasks > li.task':(kind==='ci'?'ul > li.ci':'ul > li.it');
+  const rowSel=kind==='task'?'ul.tasks > li.task':'ul > li.it';
   const rows=[...target.container.querySelectorAll(rowSel)].filter(function(l){return l.dataset.id!==id;});
   const order=rows.slice();
   if(target.before)order.splice(order.indexOf(target.before),0,li);
@@ -960,20 +953,6 @@ function applyDrop(li,kind,target){
     });
     if(tk)sbUpsert('tasks',{id:id,day_key:key,ord:newIndex}).catch(function(){});
     renderTasks();
-  } else if(kind==='ci'){
-    // Punkt in einer Info-Kachel: innerhalb der Kachel sortieren oder in eine andere Kachel ziehen
-    const cardId=target.container.dataset.card;
-    const it=CARDITEMS.find(function(i){return i.id===id;});
-    if(!it||!cardId)return;
-    it.card_id=cardId;
-    const saves=[];
-    order.forEach(function(row,i){
-      const x=CARDITEMS.find(function(p){return p.id===row.dataset.id;});
-      if(!x)return;
-      if(x.ord!==i+1){x.ord=i+1;saves.push(sbUpsert('carditems',{id:x.id,card_id:x.card_id,label:x.label,ord:i+1}));}
-    });
-    saves.push(sbUpsert('carditems',{id:id,card_id:cardId,ord:newIndex,label:it.label}));
-    Promise.all(saves).catch(function(){}).then(loadInfos);
   } else {
     const listId=target.container.dataset.list;
     const it=PL_ITEMS.find(function(i){return i.id===id;});
@@ -1533,76 +1512,47 @@ sbGet('daynotes?select=day_key,info,color,hidden')
     if(r.hidden)DAYHIDDEN[r.day_key]=true;});renderDayNotes();})
   .catch(function(){});
 
-// ===== Infos (Supabase: cards + carditems) — Kacheln mit Titel + Punkten, gleiches Keep-Muster wie die Packlisten =====
-// Runde 40: keine Zwischenüberschriften „Unterkünfte"/„Informationen" mehr — alle Kacheln stehen in einer
-// Liste untereinander. Jede Kachel hat einen Kopf (⠿ ▾ Titel Farb-Kreis ✕) und Punkte; Ziehen ordnet
-// Kacheln untereinander und Punkte zwischen Kacheln, der Kopf klappt die Punkte zu (globaler Button wirkt mit).
-let CARDS=[],CARDITEMS=[];
+// ===== Infos (Supabase: cards) — Kacheln mit Titel + Textblock, keine Punkte mehr (Runde 41) =====
+// Keine Zwischenüberschriften — alle Kacheln stehen in einer Liste untereinander. Kopf (⠿ ▾ Titel
+// Farb-Kreis ✕), darunter ein editierbarer Textblock (cards.info; Zeilenumbruch = Stichpunkt).
+// Ziehen ordnet die Kacheln, der Kopf klappt den Text zu (globaler Button wirkt mit).
+let CARDS=[];
 let INFOFOCUS=null;
 // Titel ohne Markup — nur für Tooltips
 function plainTitle(c){const m=/^\[\[([^\]|]+)\|/.exec(c.title||'');return m?m[1]:(c.title||'');}
-function cardItemRow(it){
-  const li=document.createElement('li');li.className='ci';li.dataset.id=it.id;
-  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in andere Kachel verschieben';
-  const sp=document.createElement('span');sp.className='spacer';
-  const lbl=document.createElement('span');lbl.className='lbl';fillLabel(lbl,it.label);lbl.title='Klicken zum Umbenennen';
-  li.append(hnd,sp,lbl);
-  const ctrls=document.createElement('span');ctrls.className='ctrls';
-  ctrls.appendChild(cardItemDelButton(it));
-  li.appendChild(ctrls);
-  initDrag(li,hnd,'ci');
-  attachCardItemLabel(lbl,it);
-  return li;
-}
-function cardItemDelButton(it){
-  const del=document.createElement('button');del.className='lbtn del';del.title='Punkt endgültig löschen';
-  del.onclick=function(){
-    const copy=Object.assign({},it);
-    sbDelete('carditems',it.id).then(function(){
-      CARDITEMS=CARDITEMS.filter(function(x){return x.id!==it.id;});
-      setUndo({kind:'delete',table:'carditems',row:copy,label:'Punkt „'+copy.label.slice(0,40)+'" löschen'});
-      renderInfos();
-    }).catch(function(){});
-  };
-  return del;
-}
-function attachCardItemLabel(lbl,it){
+// Textblock: Klick = Editor; Enter = neue Zeile; Rausklicken speichert; Esc bricht ab
+function attachCardInfo(el,c){
   let cancelled=false;
-  lbl.onclick=function(){
-    if(lbl.contentEditable==='true')return;
+  el.onclick=function(e){
+    if(e.target.closest('a'))return;
+    if(el.contentEditable==='true')return;
     cancelled=false;
-    lbl.contentEditable='true';lbl.textContent=it.label;lbl.focus();
-    const range=document.createRange();range.selectNodeContents(lbl);
+    el.contentEditable='true';el.textContent=c.info||'';el.classList.remove('empty');el.focus();
+    const range=document.createRange();range.selectNodeContents(el);
     const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
   };
-  lbl.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();lbl.blur();}
-    if(e.key==='Escape'){cancelled=true;lbl.blur();}
+  el.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();document.execCommand('insertText',false,'\n');}
+    if(e.key==='Escape'){cancelled=true;el.blur();}
   });
-  lbl.addEventListener('blur',function(){
-    lbl.contentEditable='false';
-    const v=lbl.textContent.trim();
-    if(!cancelled&&v&&v!==it.label){
-      it.label=v;
-      sbUpsert('carditems',{id:it.id,label:v}).then(renderInfos).catch(renderInfos);
+  el.addEventListener('blur',function(){
+    el.contentEditable='false';
+    const v=el.innerText.replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/^\n+/,'').replace(/\n+$/,'').trimEnd();
+    if(!cancelled&&v!==(c.info||'')){
+      c.info=v;
+      sbUpsert('cards',{id:c.id,title:c.title,info:v}).then(renderInfos).catch(renderInfos);
     }else renderInfos();
   });
 }
 function cardDelButton(c){
   const del=document.createElement('button');del.className='lbtn del';
-  const its=CARDITEMS.filter(function(i){return i.card_id===c.id;});
-  const n=its.length;
-  del.title='Kachel „'+plainTitle(c)+'" endgültig löschen'+(n?' inkl. '+n+' Punkte'+(n>1?'n':''):'');
+  del.title='Kachel „'+plainTitle(c)+'" endgültig löschen';
   del.onclick=function(e){
     e.stopPropagation();
     const ccopy=Object.assign({},c);
-    const items=its.map(function(i){return Object.assign({},i);});
-    const loeschPunkte=items.length?sbDeleteWhere('carditems','card_id',c.id):Promise.resolve();
-    loeschPunkte.then(function(){return sbDelete('cards',c.id);}).then(function(){
+    sbDelete('cards',c.id).then(function(){
       CARDS=CARDS.filter(function(x){return x.id!==c.id;});
-      CARDITEMS=CARDITEMS.filter(function(x){return x.card_id!==c.id;});
-      setUndo({kind:'delete',table:'cards',row:ccopy,items:items,
-        label:'Kachel „'+plainTitle(ccopy)+'" löschen'+(n?' inkl. '+n+' Punkte'+(n>1?'n':''):'')});
+      setUndo({kind:'delete',table:'cards',row:ccopy,label:'Kachel „'+plainTitle(ccopy)+'" löschen'});
       renderInfos();
     }).catch(function(){});
   };
@@ -1650,24 +1600,12 @@ function infoCard(c){
   attachCardTitle(h4,c);
   initCardDrag(card,hnd);
   head.append(hnd,caret,h4,cbtn,del);card.appendChild(head);
-  const ul=document.createElement('ul');
-  CARDITEMS.filter(function(i){return i.card_id===c.id&&!i.hidden;})
-    .sort(function(a,b){return (a.ord||0)-(b.ord||0);})
-    .forEach(function(i){ul.appendChild(cardItemRow(i));});
-  // ständige Entwurfszeile am Ende der offenen Punkte
-  const dft=buildDraftRow(ul,'ci','Neuer Punkt',function(label){
-    let maxord=0;CARDITEMS.forEach(function(i){if(i.card_id===c.id&&i.ord>maxord)maxord=i.ord;});
-    const id=newId('ci');
-    const row={id:id,card_id:c.id,label:label,ord:maxord+1,hidden:false};
-    // optimistisch: Zeile sofort da, nächste leere Zeile fokussiert; DB-Schreibvorgang läuft im Hintergrund
-    CARDITEMS.push(row);
-    setUndo({kind:'create',table:'carditems',id:id,row:row,label:'Punkt „'+label.slice(0,40)+'" anlegen'});
-    INFOFOCUS=c.id;renderInfos();
-    sbUpsert('carditems',row).catch(function(){
-      CARDITEMS=CARDITEMS.filter(function(x){return x.id!==id;});renderInfos();});
-  });
-  if(INFOFOCUS===c.id){dft.querySelector('input').focus();INFOFOCUS=null;}
-  card.appendChild(ul);
+  // Textblock (cards.info) — Zeilenumbrüche als Stichpunkte, Markup wie überall
+  const txt=document.createElement('div');txt.className='infotext';
+  if(c.info){fillLabel(txt,c.info);txt.title='Klicken zum Bearbeiten';}
+  else{txt.textContent='＋ Text';txt.classList.add('empty');txt.title='Klicken zum Hinzufügen';}
+  attachCardInfo(txt,c);
+  card.appendChild(txt);
   return card;
 }
 // Entwurfskarte für eine neue Kachel (Titel) am Ende der Liste
@@ -1682,7 +1620,7 @@ function infoDraftCard(){
     if(!v)return;
     inp.value='';
     let maxord=0;CARDS.forEach(function(c){if(c.ord>maxord)maxord=c.ord;});
-    const row={id:newId('c'),title:v,color:null,ord:maxord+1,hidden:false};
+    const row={id:newId('c'),title:v,info:null,color:null,ord:maxord+1,hidden:false};
     CARDS.push(row);
     setUndo({kind:'create',table:'cards',id:row.id,row:row,label:'Kachel „'+v.slice(0,40)+'" anlegen'});
     INFOFOCUS='new';renderInfos();
@@ -1770,8 +1708,8 @@ function applyCardDrop(card,target){
   renderInfos();
 }
 function loadInfos(){
-  Promise.all([sbGet('cards?select=*&order=ord.asc'),sbGet('carditems?select=*&order=ord.asc')])
-    .then(function(rows){CARDS=rows[0]||[];CARDITEMS=rows[1]||[];renderInfos();})
+  sbGet('cards?select=*&order=ord.asc')
+    .then(function(rows){CARDS=rows||[];renderInfos();})
     .catch(function(){});
 }
 loadInfos();
