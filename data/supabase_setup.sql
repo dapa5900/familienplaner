@@ -121,6 +121,32 @@ insert into public.items (id, list_id, label, qty, ord) values
  ('i73','pk_common','Mitgebsel/Torte Kindergeburtstag',1,18)
 on conflict (id) do nothing;
 
+-- Tages-Infozeilen (Timing-Text pro Tag; von der Seite direkt editierbar)
+create table if not exists public.daynotes (
+  day_key text primary key,
+  info text
+);
+grant select, insert, update on public.daynotes to anon;
+insert into public.daynotes (day_key, info) values
+ ('2026-12-13','Zuhause'),
+ ('2026-12-14','nachmittags Tina nicht da → Daniel + Freddie'),
+ ('2026-12-15','vormittags Arbeit · nachmittags Impfen mit Alfie'),
+ ('2026-12-16','nachmittags frei = größtes Zeitfenster der Woche'),
+ ('2026-12-17','nachmittags Kinderschwimmen (Freddie) · abends Rotkraut'),
+ ('2026-12-18','Kita-Weihnachtsfeier (wahrscheinlich alle) · Alfie muss um 14:15 zum Kindergeburtstag · Großeltern kommen — Schlafplatz zu Hause nicht nötig, sie sind im Hotel untergebracht'),
+ ('2026-12-19','Großeltern-Tag'),
+ ('2026-12-20','ausklingen lassen'),
+ ('2026-12-21','letzter voller Tag zu Hause'),
+ ('2026-12-22','nach der Schule → Braunschweig (~3,5 h)'),
+ ('2026-12-23','Check-out bis 12:00 → Jülich (~2 h) → Ankunft beim Bruder'),
+ ('2026-12-24','Jülich · Weihnachten beim Bruder'),
+ ('2026-12-27','Jülich — Wäsche-Tag beim Bruder'),
+ ('2026-12-29','Jülich → Eisenach (~300 km, ~3–3,5 h) — zeitig los!'),
+ ('2026-12-30','Check-out bis 12:00 → Dresden (~2,5 h) → bei den Freunden'),
+ ('2026-12-31','Silvester + Neujahr in Dresden'),
+ ('2027-01-02','Dresden → Berlin (~2 h) · sonntags ist Schule wieder')
+on conflict (day_key) do nothing;
+
 -- Tages-Tasks (migrationserhaltend: tN-IDs wie bisher, done/who stehen separat in todos)
 insert into public.tasks (id, day_key, label, who, done, ord, hidden) values
  ('t1','2026-12-13','Planung gesammelt: Reise, Hotels, Wochenende, To-dos','D',false,1,false),

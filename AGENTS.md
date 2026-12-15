@@ -29,6 +29,7 @@ Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900
 - LIVE: `items(id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool)` und `lists(id text pk, title text, kind text, ord int, hidden bool)` — die Packliste auf der Seite ist dynamisch (Punkte anlegen/umbenennen/abhaken/löschen direkt auf der Seite; Standard-Schnitt: Alfie/Freddie/Daniel/Tina/Rest; ganze Listen ausblenden gibt es nicht mehr in der UI — nur per API).
 - LIVE: `tasks(id text pk, day_key text, label text, who text, done bool, ord int, hidden bool)` — Tagesplan ist dynamisch (Tasks anlegen/umbenennen/abhaken/löschen direkt auf der Seite; ↦ verschiebt offene Tasks aus vergangenen Tagen). Migrierte Tasks behalten ihre tN-IDs.
 - **Löschen ist hart:** 🗑 führt `DELETE` aus (anonym DELETE-Grant auf `items`/`tasks`); erledigte Einträge (`done=true`) verschwinden aus der Ansicht und erscheinen erst wieder über das ✓ am Kartenkopf. `hidden` ist nur noch API-Reserve, kein UI-Weg. Rückgängig (`↶`) gilt nur bis zur nächsten Aktion und nur, solange die Seite nicht neu geladen wurde — Sicherung: `backup_*_20261215`-Tabellen in der DB.
+- LIVE: `daynotes(day_key text pk, info text)` — Info-/Timing-Zeile pro Tageskarte; seit 15.12. auch direkt auf der Seite editierbar (Klick auf die Zeile). Hermes pflegt sie per REST, nicht mehr im HTML.
 - Label-Konventionen: Mengen im Text (`8x T-Shirts`, `qty` ungenutzt); Maps-Links im Task-Label als `[[Text|URL]]`-Markup.
 - Hermes fuellt Listen/Items direkt per REST (kein SQL noetig) — Konventionen und Beispiele in `docs/hermes-api.md`.
 - Seiten-JS nutzt den Publishable-Key (`sb_publishable_...`) aus `index.html` (REST-Upserts via `on_conflict=id`, `Prefer: resolution=merge-duplicates,return=minimal`). GET immer mit `cache:'no-store'`.
@@ -41,7 +42,8 @@ Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900
 
 - Sprache: Deutsch. Einzelne statische HTML-Datei, System-Fonts, Tageskarten (ein Tag = eine Karte).
 - **Wer-Chips: genau einer pro Task, nur D oder T.** Klick aufs Icon wechselt D<->T und speichert in `todos.who`. Kein Dropdown neben dem Task.
-- **Keine Zeit-Chips im Task** — Timing steht in der `.sub`-Zeile der Tageskarte.
+- **Keine Zeit-Chips im Task** — Timing steht in der `.sub`-Zeile der Tageskarte (seit 15.12. in der Tabelle `daynotes`, nicht mehr im HTML).
+- **Tageskarten einklappbar:** Klick auf den Kartenkopf (Datum) klappt die Karte, der schwebende `▾`/`▴`-Button klappt alle ein/aus; Zustand liegt im localStorage des Geräts.
 - **Maps-Links inline im Tasktext**, Linktext = der Familienname des Ortes (z. B. "Kino Toni", "Familienpraxis Weißensee"), Strasse nur in der Maps-URL. Kein Maps-Link fuer Zuhause/Garten.
 - Keine Status-/Meta-Boxen oben (kein Sammelphasen-Banner, keine Orte-Uebersicht).
 - **Abhaken ist Supabase-gesteuert** (alle Geräte sehen dasselbe). Task-Inhalte/IDs pflegt weiterhin der Assistent per Chat; IDs sind der Schluessel zur Datenbank, nie umnummerieren.

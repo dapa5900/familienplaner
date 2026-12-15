@@ -61,8 +61,22 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 li.empty{color:var(--muted);font-style:italic}
 .linkbtn{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:0;text-decoration:underline;margin-right:10px}
 /* Tageskopf: Datum links, Icon rechts (immer sichtbar) */
-.dayhead{display:flex;align-items:center;gap:6px}
+.dayhead{display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
 .dayhead h3{flex:1}
+.dayhead .caret{flex:none;width:10px;color:var(--muted);font-size:.75rem}
+/* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
+.day.collapsed ul.tasks,.day.collapsed .sub,.day.collapsed button.addtask{display:none}
+.day.collapsed{margin-bottom:8px}
+/* Check-Icon im Kasten wie das Abhak-Kaestchen */
+button.doneeye{width:17px;height:17px;min-width:17px;font-size:.7rem;color:#8a8177;
+  border:1.5px solid #d6d3d1;border-radius:4px;background:none}
+button.doneeye.on{border-color:var(--accent);color:var(--accent)}
+/* erledigte Zeile: nur das Label durchgestrichen, Controls bleiben normal */
+li.done .ctrls,li.done .ctrls *{text-decoration:none}
+li.done .lbl{text-decoration:line-through;color:#a8a29e}
+/* Tages-Infozeile ist editierbar */
+.day .sub{cursor:text}
+.day .sub[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
 /* Plus unterhalb der Liste, linksbuendig (Tageskarten + Packlisten) */
 button.addtask{display:block;border:none;background:none;color:var(--accent);cursor:pointer;
   font-size:.85rem;padding:7px 0 0;text-align:left;text-decoration:underline}
@@ -152,6 +166,7 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 <footer>Familienplaner · gepflegt von Hermes · Stand: 15.12.2026</footer>
 </div>
 
+<button id="collapse-all" style="position:fixed;bottom:96px;right:20px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;padding:8px 11px;border-radius:8px;font-size:17px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)" title="Alle Tage einklappen">▾</button>
 <button id="toggle-past" style="position:fixed;bottom:58px;right:20px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;padding:8px 11px;border-radius:8px;font-size:17px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)" title="Vergangene Tage ein-/ausblenden">📅</button>
 <button id="undo" style="display:none;position:fixed;bottom:20px;right:20px;background:#fff;color:#b3382c;border:1px solid #cbd5e1;padding:8px 12px;border-radius:8px;font-size:17px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)" title="Letzten Schritt rückgängig machen">↶</button>
 
@@ -169,6 +184,36 @@ pastBtn.onclick = () => {
   applyPast();
 };
 applyPast();
+
+// ===== Tageskarten ein-/ausklappen (pro Geraet gemerkt) =====
+let COLLAPSED=[];
+try{COLLAPSED=JSON.parse(localStorage.getItem('familienplaner-collapsed')||'[]');}catch(e){COLLAPSED=[];}
+function applyCollapsed(){
+  document.querySelectorAll('.day[data-date]').forEach(function(div){
+    const on=COLLAPSED.indexOf(div.dataset.date)>=0;
+    div.classList.toggle('collapsed',on);
+    const c=div.querySelector('.dayhead .caret');
+    if(c)c.textContent=on?'▸':'▾';
+  });
+  const b=document.getElementById('collapse-all');
+  if(b){
+    const offen=document.querySelectorAll('.day[data-date]:not(.collapsed)').length;
+    b.textContent=offen?'▾':'▴';
+    b.title=offen?'Alle Tage einklappen':'Alle Tage ausklappen';
+  }
+}
+function saveCollapsed(){localStorage.setItem('familienplaner-collapsed',JSON.stringify(COLLAPSED));applyCollapsed();}
+function toggleCollapsed(key){
+  const i=COLLAPSED.indexOf(key);
+  if(i>=0)COLLAPSED.splice(i,1);else COLLAPSED.push(key);
+  saveCollapsed();
+}
+document.getElementById('collapse-all').onclick=function(){
+  const alle=[...document.querySelectorAll('.day[data-date]')].map(function(d){return d.dataset.date;});
+  const offen=alle.filter(function(k){return COLLAPSED.indexOf(k)<0;});
+  COLLAPSED=offen.length?alle:[];
+  saveCollapsed();
+};
 
 const d0=new Date(),pad=function(n){return String(n).padStart(2,'0');};
 const TODAY=d0.getFullYear()+'-'+pad(d0.getMonth()+1)+'-'+pad(d0.getDate());
@@ -342,31 +387,17 @@ function taskDelButton(tk){
 }
 function taskRow(tk,doneBlock){
   const li=document.createElement('li');li.className='task';li.dataset.id=tk.id;
+  if(doneBlock)li.classList.add('done');
+  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in anderen Tag verschieben';
+  const cb=document.createElement('span');cb.className='cb';cb.title=doneBlock?'Wieder offen machen':'Abhaken';
   const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Bearbeiten';
   fillLabel(lbl,tk.label);
-  const ctrls=document.createElement('span');ctrls.className='ctrls';
-  li.dataset.who=(tk.who==='T')?'T':'D';
-  // Erledigte: am Ende der Liste, ohne Griff, mit Check-Symbol zum Zurueckholen
-  if(doneBlock){
-    li.classList.add('done');
-    const re=document.createElement('button');re.className='lbtn doneeye';re.textContent='✓';re.title='Task wieder offen machen';
-    re.onclick=function(e){
-      e.stopPropagation();
-      setUndo({kind:'done',table:'tasks',id:tk.id,was:true,label:'Task „'+tk.label.slice(0,40)+'" abhaken'});
-      tk.done=false;
-      sbUpsert('tasks',{id:tk.id,done:false}).then(renderTasks).catch(function(){tk.done=true;renderTasks();});
-    };
-    ctrls.append(re,taskDelButton(tk));
-    li.append(lbl,ctrls);
-    openTaskEditor(lbl,tk);
-    return li;
-  }
-  const cb=document.createElement('span');cb.className='cb';cb.title='Abhaken';
-  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in anderen Tag verschieben';
   li.append(hnd,cb,lbl);
   initDrag(li,hnd,'task');
+  const ctrls=document.createElement('span');ctrls.className='ctrls';
+  li.dataset.who=(tk.who==='T')?'T':'D';
   // verschieben: nur bei vergangenen, offenen Tasks
-  if(tk.past&&!tk.done){
+  if(!doneBlock&&tk.past){
     const mv=document.createElement('button');mv.className='lbtn';mv.textContent='↦';mv.title='Nach hinten verschieben';
     mv.onclick=function(e){
       e.stopPropagation();
@@ -397,12 +428,13 @@ function taskRow(tk,doneBlock){
   };
   ctrls.append(who,taskDelButton(tk));
   li.appendChild(ctrls);
-  // Klick aufs Kaestchen = abhaken (Task wandert damit aus der Ansicht nach unten)
+  // Klick aufs Kaestchen = Abhaken bzw. (bei erledigten) wieder offen
   cb.addEventListener('click',function(e){
     e.stopPropagation();
-    setUndo({kind:'done',table:'tasks',id:tk.id,was:false,label:'Task „'+tk.label.slice(0,40)+'" abhaken'});
-    tk.done=true;
-    sbUpsert('tasks',{id:tk.id,done:true}).then(renderTasks).catch(function(){tk.done=false;renderTasks();});
+    const ziel=!tk.done;
+    setUndo({kind:'done',table:'tasks',id:tk.id,was:tk.done,label:'Task „'+tk.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
+    tk.done=ziel;
+    sbUpsert('tasks',{id:tk.id,done:ziel}).then(renderTasks).catch(function(){tk.done=!ziel;renderTasks();});
   });
   // Klick auf den Text = Editor (Rohformat inkl. [[..|..]]-Markup); Enter speichert, Esc bricht ab
   openTaskEditor(lbl,tk);
@@ -439,12 +471,19 @@ function renderTasks(){
     if(!head){
       head=document.createElement('div');head.className='dayhead';
       const h3=div.querySelector('h3');
-      div.insertBefore(head,h3);head.appendChild(h3);
+      const caret=document.createElement('span');caret.className='caret';caret.textContent='▾';
+      div.insertBefore(head,h3);head.append(caret,h3);
       const eye=document.createElement('button');eye.className='lbtn doneeye off';eye.textContent='✓';eye.title='Keine erledigten Tasks';
       head.appendChild(eye);
-      eye.onclick=function(){
+      eye.onclick=function(e){
+        e.stopPropagation();
         if(!erledigtAnzahl[key])return;
         SHOWDONE[key]=!SHOWDONE[key];renderTasks();
+      };
+      // Klick auf den Kopf (ausser auf Buttons) klappt die ganze Karte ein/aus
+      head.onclick=function(e){
+        if(e.target.closest('button'))return;
+        toggleCollapsed(key);
       };
     }
     let ul=div.querySelector('ul.tasks');
@@ -480,6 +519,7 @@ function renderTasks(){
         .catch(function(){});
     };
   });
+  applyCollapsed();
 }
 sbGet('tasks?select=id,day_key,label,done,who,ord,hidden&order=ord.asc')
   .then(function(rows){TASKS=rows;renderTasks();})
@@ -551,33 +591,22 @@ function itemDelButton(it){
 }
 function itemRow(it,doneBlock){
   const li=document.createElement('li');li.className='it';li.dataset.id=it.id;
+  if(doneBlock)li.classList.add('done');
   const lbl=document.createElement('span');lbl.className='lbl';lbl.textContent=it.label;lbl.title='Klicken zum Umbenennen';
-  const ctrls=document.createElement('span');ctrls.className='ctrls';
-  // erledigte Punkte: am Ende der Liste, ohne Griff, mit Check-Symbol zum Zurueckholen
-  if(doneBlock){
-    li.classList.add('done');
-    const re=document.createElement('button');re.className='lbtn doneeye';re.textContent='✓';re.title='Punkt wieder offen machen';
-    re.onclick=function(){
-      setUndo({kind:'done',table:'items',id:it.id,was:true,label:'Punkt „'+it.label.slice(0,40)+'" abhaken'});
-      it.done=false;
-      sbUpsert('items',{id:it.id,done:false}).then(renderPack).catch(function(){it.done=true;renderPack();});
-    };
-    ctrls.append(re,itemDelButton(it));
-    li.append(lbl,ctrls);
-    attachItemLabel(lbl,it);
-    return li;
-  }
-  const cb=document.createElement('span');cb.className='cb';cb.title='Abhaken';
-  cb.onclick=function(){
-    setUndo({kind:'done',table:'items',id:it.id,was:false,label:'Punkt „'+it.label.slice(0,40)+'" abhaken'});
-    it.done=true;
-    sbUpsert('items',{id:it.id,done:true}).then(renderPack).catch(function(){it.done=false;renderPack();});
-  };
+  const cb=document.createElement('span');cb.className='cb';cb.title=doneBlock?'Wieder offen machen':'Abhaken';
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in andere Liste verschieben';
   li.append(hnd,cb,lbl);
+  const ctrls=document.createElement('span');ctrls.className='ctrls';
   ctrls.appendChild(itemDelButton(it));
   li.appendChild(ctrls);
   initDrag(li,hnd,'item');
+  // Klick aufs Kaestchen = Abhaken bzw. (bei erledigten) wieder offen
+  cb.onclick=function(){
+    const ziel=!it.done;
+    setUndo({kind:'done',table:'items',id:it.id,was:it.done,label:'Punkt „'+it.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
+    it.done=ziel;
+    sbUpsert('items',{id:it.id,done:ziel}).then(renderPack).catch(function(){it.done=!ziel;renderPack();});
+  };
   attachItemLabel(lbl,it);
   return li;
 }
@@ -601,6 +630,47 @@ function attachItemLabel(lbl,it){
     else lbl.textContent=it.label;
   });
 }
+// ===== Tages-Infozeile (Supabase: daynotes) — Klick editiert, Enter speichert, Esc bricht ab =====
+let DAYNOTES={};
+function rawSub(key,sub){
+  return (key in DAYNOTES) ? DAYNOTES[key] : (sub.dataset.raw||sub.textContent);
+}
+function attachSubEditor(sub,key){
+  let cancelled=false;
+  sub.addEventListener('click',function(e){
+    if(e.target.closest('a'))return;
+    if(sub.contentEditable==='true')return;
+    cancelled=false;
+    sub.contentEditable='true';sub.textContent=rawSub(key,sub);sub.focus();
+    const range=document.createRange();range.selectNodeContents(sub);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+  });
+  sub.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();sub.blur();}
+    if(e.key==='Escape'){cancelled=true;sub.blur();}
+  });
+  sub.addEventListener('blur',function(){
+    sub.contentEditable='false';
+    if(cancelled){renderDayNotes();return;}
+    const v=sub.textContent.trim();
+    if(v===rawSub(key,sub)){renderDayNotes();return;}
+    DAYNOTES[key]=v;
+    sbUpsert('daynotes',{day_key:key,info:v}).then(renderDayNotes).catch(function(){renderDayNotes();});
+  });
+}
+function renderDayNotes(){
+  document.querySelectorAll('.day[data-date]').forEach(function(div){
+    const key=div.dataset.date;
+    const sub=div.querySelector('.sub');
+    if(!sub)return;
+    if(key in DAYNOTES){sub.dataset.raw=DAYNOTES[key];fillLabel(sub,DAYNOTES[key]);}
+    if(!sub.dataset.init){sub.dataset.init='1';attachSubEditor(sub,key);}
+  });
+}
+sbGet('daynotes?select=day_key,info')
+  .then(function(rows){rows.forEach(function(r){DAYNOTES[r.day_key]=r.info||'';});renderDayNotes();})
+  .catch(function(){});
+
 document.getElementById('undo').onclick=doUndo;
 loadPack();
 </script>

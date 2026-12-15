@@ -27,6 +27,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 | `items` | `id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool` | Punkte in (Pack-)Listen; `qty` ungenutzt — Mengen stehen im Text |
 | `lists` | `id text pk, title text, kind text, ord int, hidden bool` | Listen selbst: Titel, Reihenfolge, sichtbar/versteckt |
 | `tasks` | `id text pk, day_key text, label text, who text, done bool, ord int, hidden bool` | Tages-Tasks (LIVE seit 14.12., migriert von den tN) |
+| `daynotes` | `day_key text pk, info text` | Info-/Timing-Zeile pro Tageskarte (seit 15.12. auch auf der Seite editierbar); `day_key` = `data-date` der Karte (bei Mehrtageskarten der erste Tag) |
 
 ## Label-Konventionen
 
@@ -85,4 +86,11 @@ curl -X POST ".../rest/v1/items?on_conflict=id" -H ... \
 #Task für einen Tag anlegen (dynamische Tages-Tasks)
 curl -X POST ".../rest/v1/tasks?on_conflict=id" -H ... \
   -d '{"id":"tk1765700100","day_key":"2026-12-18","label":"Torte für den Kindergeburtstag backen","who":"T"}'
+
+#Info-/Timing-Zeile einer Tageskarte setzen (erscheint unter dem Datum, auf der Seite editierbar)
+curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/daynotes?on_conflict=day_key" \
+  -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Prefer: resolution=merge-duplicates,return=minimal" \
+  -d '{"day_key":"2026-12-18","info":"Kita-Weihnachtsfeier · Alfie 14:15 zum Kindergeburtstag"}'
 ```
