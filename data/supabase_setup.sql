@@ -191,6 +191,7 @@ insert into public.tasks (id, day_key, label, who, done, ord, hidden) values
 on conflict (id) do nothing;
 
 -- Unterkunfte + Informationen (seit Runde 17: auf der Seite editierbar; Label-Markup [[Text|URL]] und **fett**)
+-- RUNDE 40: accom/infonotes sind nur noch Backup — die Seite liest seit Runde 40 cards/carditems (unten).
 create table if not exists public.accom (
   id text primary key,
   label text not null,
@@ -227,6 +228,9 @@ insert into public.people (id, name, initial, color, ord) values
   ('D','Daniel','D',null,1),
   ('T','Tina','T',null,2)
 on conflict (id) do nothing;
+-- Runde 40: Personen zeigen ihren Ton in voller Staerke auf der Wer-Bubble — D/T bekommen Grundtoene
+update public.people set color = case when id='D' then 'sky' when id='T' then 'rose' else color end
+  where id in ('D','T');
 insert into public.accom (id, label, ord, hidden) values
  ('ac1','[[B&B Braunschweig-Nord|https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig]] · 22.–23.12. · Vierbettzimmer **mit Frühstück** · 98,81 € bereits bezahlt',1,false),
  ('ac2','[[B&B Eisenach|https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach]] · 29.–30.12. · Familienzimmer · **ohne Verpflegung** · 76,50 € Zahlung vor Ort (Karte mitnehmen)',2,false)
@@ -236,4 +240,58 @@ insert into public.infonotes (id, label, ord, hidden) values
  ('inf2','**Ferien:** Berlin 23.12.–02.01. · letzter Schultag Di 22.12. · Schule wieder Mo 4.1.',2,false),
  ('inf3','**Mengen und Wäsche:** Wir reisen 22.12.–2.1. (12 Tage). Gewaschen wird einmal am **So, 27.12. in Jülich** (bei Daniels Bruder, muss bis zur Abreise 29.12. trocken sein) → frische Wäsche für **22.–28.12. (7 Tage + Puffer = 8)** und für **29.12.–2.1. (5 Tage)**. Unterhosen/Socken/T-Shirts täglich gewechselt, Hosen nur ca. alle 3–4 Tage.',3,false),
  ('inf4','**Bettwäsche:** Hotels und Gastgeber haben welche — nicht einpacken. Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten ✓) ist verplant.',4,false)
+on conflict (id) do nothing;
+
+-- RUNDE 40: Infos-Tab als Kacheln mit Titel + Punkten (wie die Packlisten) — ersetzt accom/infonotes.
+-- Eine Kachel = cards-Zeile (Titel, Farbton, ord), Punkte = carditems-Zeilen (card_id, label, ord).
+-- Umzug: ac1/ac2/inf1..inf4 behalten ihre IDs als Kacheln; Punkte bekamen ci_<Kachel>_<n>.
+create table if not exists public.cards (
+  id text primary key,
+  title text not null,
+  color text,
+  ord int,
+  hidden boolean not null default false
+);
+create table if not exists public.carditems (
+  id text primary key,
+  card_id text,
+  label text not null,
+  ord int,
+  hidden boolean not null default false
+);
+grant select, insert, update, delete on public.cards to anon;
+grant select, insert, update, delete on public.carditems to anon;
+
+insert into public.cards (id, title, color, ord, hidden) values
+  ('ac1','[[B&B Braunschweig-Nord|https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig]]',null,1,false),
+  ('ac2','[[B&B Eisenach|https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach]]',null,2,false),
+  ('inf1','Diese Woche',null,3,false),
+  ('inf2','Ferien',null,4,false),
+  ('inf3','Mengen und Wäsche',null,5,false),
+  ('inf4','Bettwäsche',null,6,false)
+on conflict (id) do nothing;
+
+insert into public.carditems (id, card_id, label, ord, hidden) values
+  ('ci_ac1_1','ac1','22.–23.12.',1,false),
+  ('ci_ac1_2','ac1','Vierbettzimmer **mit Frühstück**',2,false),
+  ('ci_ac1_3','ac1','98,81 € bereits bezahlt',3,false),
+  ('ci_ac2_1','ac2','29.–30.12.',1,false),
+  ('ci_ac2_2','ac2','Familienzimmer',2,false),
+  ('ci_ac2_3','ac2','**ohne Verpflegung**',3,false),
+  ('ci_ac2_4','ac2','76,50 € Zahlung vor Ort (Karte mitnehmen)',4,false),
+  ('ci_inf1_1','inf1','**Mo** nachm. Tina nicht da',1,false),
+  ('ci_inf1_2','inf1','**Di** nachm. Impfen Alfie',2,false),
+  ('ci_inf1_3','inf1','**Mi** nachm. frei',3,false),
+  ('ci_inf1_4','inf1','**Do** nachm. Kinderschwimmen Freddie',4,false),
+  ('ci_inf1_5','inf1','**Fr** Kita-Weihnachtsfeier',5,false),
+  ('ci_inf1_6','inf1','**Fr–So** Großeltern (Tinas Eltern) zu Besuch',6,false),
+  ('ci_inf2_1','inf2','Berlin 23.12.–02.01.',1,false),
+  ('ci_inf2_2','inf2','letzter Schultag Di 22.12.',2,false),
+  ('ci_inf2_3','inf2','Schule wieder Mo 4.1.',3,false),
+  ('ci_inf3_1','inf3','Wir reisen 22.12.–2.1. (12 Tage).',1,false),
+  ('ci_inf3_2','inf3','Gewaschen wird einmal am **So, 27.12. in Jülich** (bei Daniels Bruder, muss bis zur Abreise 29.12. trocken sein)',2,false),
+  ('ci_inf3_3','inf3','→ frische Wäsche für **22.–28.12. (7 Tage + Puffer = 8)** und für **29.12.–2.1. (5 Tage)**.',3,false),
+  ('ci_inf3_4','inf3','Unterhosen/Socken/T-Shirts täglich gewechselt, Hosen nur ca. alle 3–4 Tage.',4,false),
+  ('ci_inf4_1','inf4','Hotels und Gastgeber haben welche — nicht einpacken.',1,false),
+  ('ci_inf4_2','inf4','Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten ✓) ist verplant.',2,false)
 on conflict (id) do nothing;

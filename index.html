@@ -8,7 +8,7 @@
 :root{--radius:10px;--band:#6e6c69;--bandline:#3f3e3c;--bg:#f2f0ea;--card:#fbf7f0;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
 /* Papierkorn (Runde 28): feines Inline-SVG-Rauschen, feste 3% — keine externe Datei */
 --paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23p)' opacity='.55'/%3E%3C/svg%3E");
---accent:#4a443c;--green:#2e7d4f;--chipD:#cfe6d6;--chipT:#ffdcc2;--chipK:#f4e3c8;--chipG:#eadcf0;
+--accent:#4a443c;--green:#2e7d4f;
 /* je Ton zwei Stufen: --c.. heller Kachelton, --s.. kraeftigere Variante fuer Picker-Kreise und ◐ */
 --crose:#f9f0ec;--camber:#faf3e1;--clime:#f3f7e8;--cmint:#edf4ef;--csky:#edf2f9;--cviolet:#f5f1fa;
 --srose:#d6a392;--samber:#cfae63;--slime:#a9bd7d;--smint:#87bda1;--ssky:#8cb0d4;--sviolet:#ab93c8;}
@@ -59,17 +59,14 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .bbtn:hover{color:var(--ink);box-shadow:0 0 0 1px rgba(43,40,35,.8)}
 .bbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Rueckgaengig/Wiederholen (Runde 28): zwei Knöpfe nebeneinander, unnutzbare Richtung ausgegraut */
-/* Ausgraute Richtung (Runde 37, Runde 39 staerker): die 1px-Aussenlinie bleibt unveraendert — nur Flaeche,
-   Ring und Pfeil gehen auf 50 % des Normalzustands (70 % wirkte noch wie ein aktiver Knopf) */
-.bbtn.dis{cursor:not-allowed;background:rgba(251,247,240,.5);border-color:rgba(251,247,240,.5);color:rgba(124,117,108,.5)}
-.bbtn.dis:hover{background:rgba(251,247,240,.5);border-color:rgba(251,247,240,.5);color:rgba(124,117,108,.5);
-box-shadow:0 0 0 1px rgba(43,40,35,.45)}
+/* Ausgraute Richtung (Runde 40): Flaeche, Ring und 1px-Aussenlinie bleiben exakt wie im aktiven Zustand —
+   nur der Pfeil selbst steht auf 50 % (vorige Stufen: ganzer Button 32 %, dann Flaeche+Pfeil 70 %/50 %) */
+.bbtn.dis{cursor:not-allowed;color:rgba(124,117,108,.5)}
+.bbtn.dis:hover{color:rgba(124,117,108,.5);box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .bbtn.gone{visibility:hidden}          /* Platz bleibt reserviert, die Nachbarn wandern nicht */
 .tabpanel{display:none;padding-top:12px}
 .tabpanel.on{display:block}
-/* Unterabschnitte (in Extras) als Outline-Pills (Papeterie-Stil) */
-h2{display:inline-block;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
-border:1px solid #8d8478;border-radius:999px;padding:5px 14px;margin:18px 0 12px;background:transparent}
+/* Abschnitts-Pillen (h2) im Infos-Tab sind seit Runde 40 entfallen — dort stehen nur noch die Kacheln */
 .day{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;position:relative}
 .day h3{margin:0 0 2px;font-size:1rem}
 /* Infozeile in exakt der Textspalte der Tasks: links Einzug wie Kopf (Spacer+Caret+Abstand)
@@ -84,22 +81,23 @@ li{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px d
 li:last-child{border-bottom:none}
 li input[type=checkbox]{margin-top:4px;accent-color:var(--green);width:15px;height:15px;flex:none;cursor:pointer}
 li.done span:not(.handle):not(.cb):not(.ctrls){text-decoration:line-through;color:var(--muted)}
-.who{display:inline-flex;align-items:center;justify-content:center;font-size:.66rem;width:20px;height:18px;border-radius:99px;white-space:nowrap;flex:none}
+.who{display:inline-flex;align-items:center;justify-content:center;font-size:.66rem;width:20px;height:18px;border-radius:99px;white-space:nowrap;flex:none;background:var(--card);color:var(--ink)}
 li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus){flex:1}
 li .ctrls{flex:none}
 li a{color:var(--accent)}
-.wD{background:var(--chipD);color:#276b4a}.wT{background:var(--chipT);color:#a4541c}.wK{background:var(--chipK)}.wG{background:var(--chipG)}
+/* Wer-Bubble (Runde 40): ohne gewaehlten Ton neutral in Kachelfarbe — die fest verdrahteten
+   Pastellklassen fuer D/T sind entfallen, Ton kommt allein aus people.color */
 /* Wer-Bubble (Runde 24): weisser Ring + feine dunkle Aussenlinie wie die Farb-Kreise — per box-shadow,
    damit sich die Geometrie (20x18px, 71px-Flucht) nicht veraendert */
 .who{box-shadow:0 0 0 1.5px var(--card),0 0 0 2.5px rgba(0,0,0,.20)}
 .who.two{font-size:.55rem}
-/* Eigenfarbe einer Person = heller Kachelton, Initial dunkelgrau */
-.who[data-tone="rose"]{background:var(--crose);color:var(--ink)}
-.who[data-tone="amber"]{background:var(--camber);color:var(--ink)}
-.who[data-tone="lime"]{background:var(--clime);color:var(--ink)}
-.who[data-tone="mint"]{background:var(--cmint);color:var(--ink)}
-.who[data-tone="sky"]{background:var(--csky);color:var(--ink)}
-.who[data-tone="violet"]{background:var(--cviolet);color:var(--ink)}
+/* Eigenfarbe einer Person = der gewaehlte Ton in voller Staerke (derselbe Wert wie im Farb-Popup), Initial dunkelgrau */
+.who[data-tone="rose"]{background:var(--srose);color:var(--ink)}
+.who[data-tone="amber"]{background:var(--samber);color:var(--ink)}
+.who[data-tone="lime"]{background:var(--slime);color:var(--ink)}
+.who[data-tone="mint"]{background:var(--smint);color:var(--ink)}
+.who[data-tone="sky"]{background:var(--ssky);color:var(--ink)}
+.who[data-tone="violet"]{background:var(--sviolet);color:var(--ink)}
 .cb{display:inline-block;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;vertical-align:-3px;margin-right:7px;flex:none;margin-top:3px}
 /* erledigter Haken dezent grau (wie das Kopf-Check), nicht gruen */
 li.done .cb{border-color:#c9c2b9;position:relative}
@@ -117,10 +115,16 @@ i.who{cursor:pointer}
 .note{font-size:.85rem;color:var(--muted);margin-top:8px}
 .info{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:10px;font-size:.9rem;position:relative}
 .info b{color:var(--ink)}
-/* Unterkunfts-/Info-Zeilen (Supabase: accom/infonotes): pro Eintrag eine Karte, Klick editiert, ✕ rechts, Entwurfskarte am Ende */
-.infolist .info{display:flex;align-items:center;gap:10px}
-.infolist .info .lbl{flex:1;cursor:text}
-.infolist .info .lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
+/* Info-Kacheln (Runde 40, Supabase: cards + carditems): Aufbau wie die Packkarten —
+   Kopf (⠿ ▾ Titel Farb-Kreis ✕), Punkte als Zeilen mit Griff, Entwurfszeile „Neuer Punkt";
+   alle Kacheln in einer Liste untereinander, ohne Zwischenüberschriften */
+.infolist li.ci{gap:6px}
+/* Leer-Spalte unter dem Caret des Kopfes — gleiche Einrückung wie die Punkte in den Packkarten */
+.infolist li.ci>span.spacer{width:16px;height:16px;flex:none;margin:3px 7px 0 0}
+.infolist li.ci .lbl{flex:1;cursor:text}
+.infolist li.ci .lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
+.infolist .info h4{font-size:.92rem;color:var(--accent)}
+.infolist .info h4 a{color:inherit}
 .info.irowdraft{display:flex;align-items:center;gap:10px;padding-top:9px;padding-bottom:9px}
 .warn{color:#9a6b00}
 /* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
@@ -147,9 +151,9 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks,.day.collapsed .sub{display:none}
 .day.collapsed{margin-bottom:8px}
-/* Packkarte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
-.info[data-list].collapsed ul{display:none}
-.info[data-list].collapsed{padding-bottom:8px}
+/* Pack- und Info-Karte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
+.info[data-list].collapsed ul,.info[data-card].collapsed ul{display:none}
+.info[data-list].collapsed,.info[data-card].collapsed{padding-bottom:8px}
 /* Fusszeile (Pack- und Tageskarten): ✓ zum Ein-/Ausblenden der Erledigten, unten rechts,
    buendig zur ✕-Spalte der Zeilen; eingeklappt ausgeblendet.
    Runde 39: das Feld steht immer — ohne Erledigte ist es unsichtbar, mit Erledigten eindeutig
@@ -364,11 +368,7 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 </div>
 
 <div class="tabpanel" id="tab-extras">
-
-<h2>Unterkünfte (alles gebucht ✓)</h2>
-<div class="infolist" id="accomlist"></div>
-
-<h2>Informationen</h2>
+<!-- Runde 40: keine Zwischenüberschriften mehr — alle Kacheln (Unterkünfte wie Informationen) in einer Liste -->
 <div class="infolist" id="infolist"></div>
 </div>
 
@@ -429,7 +429,8 @@ function allCardKeys(){
   // nur die sichtbar en Karten (aktiver Tab) zaehlen — eingeklappte/ausgeblendete Bereiche bleiben unberuehrt
   const vis=function(el){return el.offsetParent!==null;};
   return [...document.querySelectorAll('.day[data-date]')].filter(vis).map(function(d){return d.dataset.date;})
-    .concat([...document.querySelectorAll('.packlist .info[data-list]')].filter(vis).map(function(c){return c.dataset.list;}));
+    .concat([...document.querySelectorAll('.packlist .info[data-list]')].filter(vis).map(function(c){return c.dataset.list;}))
+    .concat([...document.querySelectorAll('#infolist .info[data-card]')].filter(vis).map(function(c){return c.dataset.card;}));
 }
 // Klapp-Pfeile als Linien-Chevrons in Icon-Groesse (Runde 34, 16px, 1,5px wie alle Leisten-Icons)
 function caretSvg(closed){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(closed?'<path d="M9 5.5 15.5 12 9 18.5"/>':'<path d="M5.5 9 12 15.5 18.5 9"/>')+'</svg>';}
@@ -442,6 +443,13 @@ function applyCollapsed(){
   });
   document.querySelectorAll('.packlist .info[data-list]').forEach(function(div){
     const on=COLLAPSED.indexOf(div.dataset.list)>=0;
+    div.classList.toggle('collapsed',on);
+    const c=div.querySelector('.packhead .caret');
+    if(c)c.innerHTML=caretSvg(on);
+  });
+  // Info-Kacheln (Runde 40): gleicher Klapp-Mechanismus wie die Packkarten
+  document.querySelectorAll('#infolist .info[data-card]').forEach(function(div){
+    const on=COLLAPSED.indexOf(div.dataset.card)>=0;
     div.classList.toggle('collapsed',on);
     const c=div.querySelector('.packhead .caret');
     if(c)c.innerHTML=caretSvg(on);
@@ -527,31 +535,39 @@ function applyStep(u,dir){
     if(redo){
       const dels=[sbDelete(u.table,u.row.id)];
       if(u.table==='lists')dels.push(sbDeleteWhere('items','list_id',u.row.id));
+      if(u.table==='cards')dels.push(sbDeleteWhere('carditems','card_id',u.row.id));
       return Promise.all(dels).then(function(){
         if(u.table==='lists')PL_ITEMS=PL_ITEMS.filter(function(x){return x.list_id!==u.row.id;});
+        if(u.table==='cards')CARDITEMS=CARDITEMS.filter(function(x){return x.card_id!==u.row.id;});
         dropRow(u.table,u.row.id);
       });
     }
-    if(u.table==='lists'){
-      // Liste plus ihre Punkte zurueckholen
-      const saves=[sbUpsert('lists',u.row)].concat((u.items||[]).map(function(it){return sbUpsert('items',it);}));
+    if(u.table==='lists'||u.table==='cards'){
+      // Liste/Kachel plus ihre Punkte zurueckholen
+      const itemTable=u.table==='lists'?'items':'carditems';
+      const saves=[sbUpsert(u.table,u.row)].concat((u.items||[]).map(function(it){return sbUpsert(itemTable,it);}));
       return Promise.all(saves).then(function(){
-        PL_LISTS.push(Object.assign({},u.row));
-        (u.items||[]).forEach(function(it){PL_ITEMS.push(Object.assign({},it));});
-        renderPack();
+        if(u.table==='lists'){
+          PL_LISTS.push(Object.assign({},u.row));
+          (u.items||[]).forEach(function(it){PL_ITEMS.push(Object.assign({},it));});
+          renderPack();
+        }else{
+          CARDS.push(Object.assign({},u.row));
+          (u.items||[]).forEach(function(it){CARDITEMS.push(Object.assign({},it));});
+          renderInfos();
+        }
       });
     }
     return sbUpsert(u.table,u.row).then(function(){
-      if(u.table==='accom')ACCOM.push(Object.assign({},u.row));
-      else if(u.table==='infonotes')INFONOTES.push(Object.assign({},u.row));
-      else if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
+      if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
+      else if(u.table==='carditems')CARDITEMS.push(Object.assign({},u.row));
       else PL_ITEMS.push(Object.assign({},u.row));
       renderFor(u.table);
     });
   }else if(u.kind==='create'){
     if(redo)return sbUpsert(u.table,u.row).then(function(){
-      if(u.table==='accom')ACCOM.push(Object.assign({},u.row));
-      else if(u.table==='infonotes')INFONOTES.push(Object.assign({},u.row));
+      if(u.table==='cards')CARDS.push(Object.assign({},u.row));
+      else if(u.table==='carditems')CARDITEMS.push(Object.assign({},u.row));
       else if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
       else if(u.table==='lists')PL_LISTS.push(Object.assign({},u.row));
       else PL_ITEMS.push(Object.assign({},u.row));
@@ -571,8 +587,7 @@ function applyStep(u,dir){
     if(u.table==='daynotes')body.day_key=u.id;else body.id=u.id;
     return sbUpsert(u.table,body,u.table==='daynotes'?'day_key':'id').then(function(){
       if(u.table==='lists'){const l=PL_LISTS.find(function(x){return x.id===u.id;});if(l)l.color=val;applyColorAttr(document.querySelector('.info[data-list="'+u.id+'"]'),val);}
-      else if(u.table==='accom'){const r=ACCOM.find(function(x){return x.id===u.id;});if(r)r.color=val;applyColorAttr(document.querySelector('#accomlist .info[data-id="'+u.id+'"]'),val);}
-      else if(u.table==='infonotes'){const r=INFONOTES.find(function(x){return x.id===u.id;});if(r)r.color=val;applyColorAttr(document.querySelector('#infolist .info[data-id="'+u.id+'"]'),val);}
+      else if(u.table==='cards'){const r=CARDS.find(function(x){return x.id===u.id;});if(r)r.color=val;applyColorAttr(document.querySelector('#infolist .info[data-card="'+u.id+'"]'),val);}
       else if(u.table==='daynotes'){if(val)DAYCOLORS[u.id]=val;else delete DAYCOLORS[u.id];applyColorAttr(document.querySelector('.day[data-date="'+u.id+'"]'),val);}
     });
   }else if(u.kind==='who'){
@@ -604,14 +619,14 @@ function applyStep(u,dir){
 function dropRow(table,id){
   if(table==='tasks'){TASKS=TASKS.filter(function(x){return x.id!==id;});}
   else if(table==='lists'){PL_LISTS=PL_LISTS.filter(function(x){return x.id!==id;});}
-  else if(table==='accom'){ACCOM=ACCOM.filter(function(x){return x.id!==id;});}
-  else if(table==='infonotes'){INFONOTES=INFONOTES.filter(function(x){return x.id!==id;});}
+  else if(table==='cards'){CARDS=CARDS.filter(function(x){return x.id!==id;});}
+  else if(table==='carditems'){CARDITEMS=CARDITEMS.filter(function(x){return x.id!==id;});}
   else{PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==id;});}
   renderFor(table);
 }
 function renderFor(table){
   if(table==='tasks')renderTasks();
-  else if(table==='accom'||table==='infonotes')renderInfoSections();
+  else if(table==='cards'||table==='carditems')renderInfos();
   else renderPack();
 }
 function doStep(redo){
@@ -697,12 +712,11 @@ function autoInitial(name,exceptId){
 function usedCount(id){return TASKS.filter(function(t){return t.who===id;}).length;}
 function paintChip(chip,p){
   let cls='who';
-  if(!p.color)cls+=(p.id==='T'?' wT':(p.id==='D'?' wD':' wK'));
   if(initialOf(p).length>1)cls+=' two';
   chip.className=cls;
   if(p.color)chip.dataset.tone=p.color;else chip.removeAttribute('data-tone');
   chip.textContent=initialOf(p);
-  chip.title=(p.name||'?')+' — Klick: Personen-Menü · Umschalt+Klick: weiter schalten';
+  chip.title=(p.name||'?')+' — Klick: zuweisen · Umschalt+Klick: weiter schalten';
 }
 function nextPerson(cur){
   if(!PEOPLE.length)return cur;
@@ -722,10 +736,15 @@ function placeMenu(menu,anchor){
 function personMenu(anchor,onPick){
   closePop();closePMenu();
   const menu=document.createElement('div');menu.className='pmenu';
-  const hint=document.createElement('span');hint.className='phint';
-  hint.textContent=onPick?'Task zuweisen · ✎ Name · ◯ Farbton · ✕ löschen':'Personenpflege · ✎ Name · ◯ Farbton · ✕ löschen';
-  menu.appendChild(hint);
+  if(!onPick){
+    const hint=document.createElement('span');hint.className='phint';
+    hint.textContent='Personenpflege · ✎ Name · ◯ Farbton · ✕ löschen';
+    menu.appendChild(hint);
+  }
   PEOPLE.forEach(function(p){menu.appendChild(personRow(p,onPick));});
+  // Runde 40: das Menü an einer Zuweisung ist ausschliesslich die Namensliste —
+  // Pflege (anlegen, umbenennen, Farbton, löschen) läuft über den Personen-Button in der Leiste
+  if(onPick){placeMenu(menu,anchor);PMENU=menu;return;}
   const add=document.createElement('div');add.className='padd';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const inp=document.createElement('input');inp.placeholder='neuer Name';inp.title='Enter = Person anlegen';
@@ -754,13 +773,16 @@ function refreshMenu(anchor,onPick){closePMenu();personMenu(anchor,onPick);}
 function personRow(p,onPick){
   const row=document.createElement('div');row.className='prow';
   const chip=document.createElement('i');chip.style.cursor='pointer';paintChip(chip,p);
-  const nm=document.createElement('span');nm.className='nm';nm.textContent=p.name;nm.title='Klicken zum Zuweisen · ✎ zum Umbenennen';
+  const nm=document.createElement('span');nm.className='nm';nm.textContent=p.name;
+  nm.title=onPick?'Klicken zum Zuweisen':'Klicken zum Umbenennen';
+  row.append(chip,nm);
+  chip.onclick=function(e){e.stopPropagation();if(onPick){onPick(p.id);closePMenu();}else openColors();};
+  nm.onclick=function(e){e.stopPropagation();if(onPick){onPick(p.id);closePMenu();}else editName();};
+  if(onPick)return row;  // nur Namensliste — Farb-, Umbenennen- und Loesch-Knurps nur in der Personenpflege
   const col=document.createElement('button');col.className='pcol';if(p.color)col.dataset.tone=p.color;col.title='Farbton der Person';
   const pen=document.createElement('button');pen.className='lbtn';pen.textContent='✎';pen.title='Namen ändern';
   const del=document.createElement('button');del.className='lbtn del';del.title='Person löschen';
-  row.append(chip,nm,col,pen,del);
-  chip.onclick=function(e){e.stopPropagation();if(onPick){onPick(p.id);closePMenu();}else openColors();};
-  nm.onclick=function(e){e.stopPropagation();if(onPick){onPick(p.id);closePMenu();}else editName();};
+  row.append(col,pen,del);
   col.onclick=function(e){e.stopPropagation();openColors();};
   pen.onclick=function(e){e.stopPropagation();editName();};
   del.onclick=function(e){
@@ -906,11 +928,12 @@ function initDrag(li,handle,kind){
   });
 }
 function pickTarget(x,y,kind){
-  const sel=kind==='task'?'.day[data-date]':'#packlist .info[data-list]';
+  const sel=kind==='task'?'.day[data-date]':(kind==='ci'?'#infolist .info[data-card]':'#packlist .info[data-list]');
   for(const c of document.querySelectorAll(sel)){
     const r=c.getBoundingClientRect();
     if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
-      const rows=[...c.querySelectorAll(kind==='task'?'ul.tasks > li.task:not(.dragging)':'ul > li.it:not(.dragging)')];
+      const rowSel=kind==='task'?'ul.tasks > li.task:not(.dragging)':(kind==='ci'?'ul > li.ci:not(.dragging)':'ul > li.it:not(.dragging)');
+      const rows=[...c.querySelectorAll(rowSel)];
       let before=null;
       for(const row of rows){const rr=row.getBoundingClientRect();if(y<rr.top+rr.height/2){before=row;break;}}
       return {container:c,before};
@@ -920,7 +943,8 @@ function pickTarget(x,y,kind){
 }
 function applyDrop(li,kind,target){
   const id=li.dataset.id;
-  const rows=[...target.container.querySelectorAll(kind==='task'?'ul.tasks > li.task':'ul > li.it')].filter(function(l){return l.dataset.id!==id;});
+  const rowSel=kind==='task'?'ul.tasks > li.task':(kind==='ci'?'ul > li.ci':'ul > li.it');
+  const rows=[...target.container.querySelectorAll(rowSel)].filter(function(l){return l.dataset.id!==id;});
   const order=rows.slice();
   if(target.before)order.splice(order.indexOf(target.before),0,li);
   else order.push(li);
@@ -936,6 +960,20 @@ function applyDrop(li,kind,target){
     });
     if(tk)sbUpsert('tasks',{id:id,day_key:key,ord:newIndex}).catch(function(){});
     renderTasks();
+  } else if(kind==='ci'){
+    // Punkt in einer Info-Kachel: innerhalb der Kachel sortieren oder in eine andere Kachel ziehen
+    const cardId=target.container.dataset.card;
+    const it=CARDITEMS.find(function(i){return i.id===id;});
+    if(!it||!cardId)return;
+    it.card_id=cardId;
+    const saves=[];
+    order.forEach(function(row,i){
+      const x=CARDITEMS.find(function(p){return p.id===row.dataset.id;});
+      if(!x)return;
+      if(x.ord!==i+1){x.ord=i+1;saves.push(sbUpsert('carditems',{id:x.id,card_id:x.card_id,label:x.label,ord:i+1}));}
+    });
+    saves.push(sbUpsert('carditems',{id:id,card_id:cardId,ord:newIndex,label:it.label}));
+    Promise.all(saves).catch(function(){}).then(loadInfos);
   } else {
     const listId=target.container.dataset.list;
     const it=PL_ITEMS.find(function(i){return i.id===id;});
@@ -959,7 +997,7 @@ function setWho(li,w){
   if(!chip)return;
   const p=personById(w);
   if(p)paintChip(chip,p);
-  else{chip.className='who wK';chip.textContent='?';chip.title='Keine Person — Klick öffnet die Personenpflege';}
+  else{chip.className='who';chip.textContent='?';chip.title='Keine Person — Klick öffnet die Personenpflege';}
   li.dataset.who=w;
 }
 function taskDelButton(tk){
@@ -1495,72 +1533,161 @@ sbGet('daynotes?select=day_key,info,color,hidden')
     if(r.hidden)DAYHIDDEN[r.day_key]=true;});renderDayNotes();})
   .catch(function(){});
 
-// ===== Unterkunfte + Informationen (Supabase: accom / infonotes) — gleiches Keep-Muster wie Tasks/Punkte =====
-let ACCOM=[],INFONOTES=[];
+// ===== Infos (Supabase: cards + carditems) — Kacheln mit Titel + Punkten, gleiches Keep-Muster wie die Packlisten =====
+// Runde 40: keine Zwischenüberschriften „Unterkünfte"/„Informationen" mehr — alle Kacheln stehen in einer
+// Liste untereinander. Jede Kachel hat einen Kopf (⠿ ▾ Titel Farb-Kreis ✕) und Punkte; Ziehen ordnet
+// Kacheln untereinander und Punkte zwischen Kacheln, der Kopf klappt die Punkte zu (globaler Button wirkt mit).
+let CARDS=[],CARDITEMS=[];
 let INFOFOCUS=null;
-function infoRowCard(r,table){
-  const card=document.createElement('div');card.className='info';card.dataset.id=r.id;
-  if(r.color)card.dataset.color=r.color;
-  const lbl=document.createElement('span');lbl.className='lbl';fillLabel(lbl,r.label);lbl.title='Klicken zum Bearbeiten';
-  const del=document.createElement('button');del.className='lbtn del';
-  del.title='Endgültig löschen';
+// Titel ohne Markup — nur für Tooltips
+function plainTitle(c){const m=/^\[\[([^\]|]+)\|/.exec(c.title||'');return m?m[1]:(c.title||'');}
+function cardItemRow(it){
+  const li=document.createElement('li');li.className='ci';li.dataset.id=it.id;
+  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in andere Kachel verschieben';
+  const sp=document.createElement('span');sp.className='spacer';
+  const lbl=document.createElement('span');lbl.className='lbl';fillLabel(lbl,it.label);lbl.title='Klicken zum Umbenennen';
+  li.append(hnd,sp,lbl);
+  const ctrls=document.createElement('span');ctrls.className='ctrls';
+  ctrls.appendChild(cardItemDelButton(it));
+  li.appendChild(ctrls);
+  initDrag(li,hnd,'ci');
+  attachCardItemLabel(lbl,it);
+  return li;
+}
+function cardItemDelButton(it){
+  const del=document.createElement('button');del.className='lbtn del';del.title='Punkt endgültig löschen';
   del.onclick=function(){
-    const copy=Object.assign({},r);
-    sbDelete(table,r.id).then(function(){
-      if(table==='accom')ACCOM=ACCOM.filter(function(x){return x.id!==r.id;});
-      else INFONOTES=INFONOTES.filter(function(x){return x.id!==r.id;});
-      setUndo({kind:'delete',table:table,row:copy,label:'Eintrag „'+copy.label.slice(0,40)+'" löschen'});
-      renderInfoSections();
+    const copy=Object.assign({},it);
+    sbDelete('carditems',it.id).then(function(){
+      CARDITEMS=CARDITEMS.filter(function(x){return x.id!==it.id;});
+      setUndo({kind:'delete',table:'carditems',row:copy,label:'Punkt „'+copy.label.slice(0,40)+'" löschen'});
+      renderInfos();
     }).catch(function(){});
   };
-  // Klick auf den Text = Editor (Rohformat inkl. ** und [[..|..]]-Markup); Enter speichert, Esc bricht ab
+  return del;
+}
+function attachCardItemLabel(lbl,it){
   let cancelled=false;
-  lbl.addEventListener('click',function(e){
-    if(e.target.closest('a'))return;
+  lbl.onclick=function(){
     if(lbl.contentEditable==='true')return;
     cancelled=false;
-    lbl.contentEditable='true';lbl.textContent=r.label;lbl.focus();
+    lbl.contentEditable='true';lbl.textContent=it.label;lbl.focus();
     const range=document.createRange();range.selectNodeContents(lbl);
     const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
-  });
+  };
   lbl.addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();lbl.blur();}
     if(e.key==='Escape'){cancelled=true;lbl.blur();}
   });
   lbl.addEventListener('blur',function(){
     lbl.contentEditable='false';
-    if(cancelled){renderInfoSections();return;}
     const v=lbl.textContent.trim();
-    if(v&&v!==r.label){
-      r.label=v;
-      sbUpsert(table,{id:r.id,label:v,ord:r.ord,hidden:r.hidden||false}).then(renderInfoSections).catch(renderInfoSections);
-    }else renderInfoSections();
+    if(!cancelled&&v&&v!==it.label){
+      it.label=v;
+      sbUpsert('carditems',{id:it.id,label:v}).then(renderInfos).catch(renderInfos);
+    }else renderInfos();
   });
-  card.append(lbl,colorButton(card,table,function(){return r.id;},function(){return r.color||null;},function(c){r.color=c;},
-    function(){return {label:r.label,ord:r.ord,hidden:!!r.hidden};}),del);
+}
+function cardDelButton(c){
+  const del=document.createElement('button');del.className='lbtn del';
+  const its=CARDITEMS.filter(function(i){return i.card_id===c.id;});
+  const n=its.length;
+  del.title='Kachel „'+plainTitle(c)+'" endgültig löschen'+(n?' inkl. '+n+' Punkte'+(n>1?'n':''):'');
+  del.onclick=function(e){
+    e.stopPropagation();
+    const ccopy=Object.assign({},c);
+    const items=its.map(function(i){return Object.assign({},i);});
+    const loeschPunkte=items.length?sbDeleteWhere('carditems','card_id',c.id):Promise.resolve();
+    loeschPunkte.then(function(){return sbDelete('cards',c.id);}).then(function(){
+      CARDS=CARDS.filter(function(x){return x.id!==c.id;});
+      CARDITEMS=CARDITEMS.filter(function(x){return x.card_id!==c.id;});
+      setUndo({kind:'delete',table:'cards',row:ccopy,items:items,
+        label:'Kachel „'+plainTitle(ccopy)+'" löschen'+(n?' inkl. '+n+' Punkte'+(n>1?'n':''):'')});
+      renderInfos();
+    }).catch(function(){});
+  };
+  return del;
+}
+// Titel einer Kachel: Klick = Umbenennen (Enter speichert, Esc bricht ab); Rohformat inkl. [[..|..]]-Markup
+function attachCardTitle(h4,c){
+  let cancelled=false;
+  h4.onclick=function(e){
+    if(e.target.closest('a'))return;
+    e.stopPropagation();
+    if(h4.contentEditable==='true')return;
+    cancelled=false;
+    h4.contentEditable='true';h4.textContent=c.title;h4.focus();
+    const range=document.createRange();range.selectNodeContents(h4);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+  };
+  h4.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();h4.blur();}
+    if(e.key==='Escape'){cancelled=true;h4.blur();}
+  });
+  h4.addEventListener('blur',function(){
+    h4.contentEditable='false';
+    const v=h4.textContent.trim();
+    if(!cancelled&&v&&v!==c.title){
+      c.title=v;
+      sbUpsert('cards',{id:c.id,title:v}).then(renderInfos).catch(renderInfos);
+    }else renderInfos();
+  });
+}
+function infoCard(c){
+  const card=document.createElement('div');card.className='info';card.dataset.card=c.id;
+  if(c.color)card.dataset.color=c.color;
+  const head=document.createElement('div');head.className='packhead';
+  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: Reihenfolge der Kacheln ändern';
+  const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Kachel ein-/ausklappen';
+  const h4=document.createElement('h4');fillLabel(h4,c.title);h4.title='Klicken zum Umbenennen';
+  const cbtn=colorButton(card,'cards',function(){return c.id;},function(){return c.color||null;},
+    function(x){c.color=x;},function(){return {title:c.title,ord:c.ord||0,hidden:!!c.hidden};});
+  const del=cardDelButton(c);
+  head.onclick=function(e){
+    if(e.target.closest('button')||e.target.closest('.handle')||e.target.closest('h4'))return;
+    toggleCollapsed(c.id);
+  };
+  attachCardTitle(h4,c);
+  initCardDrag(card,hnd);
+  head.append(hnd,caret,h4,cbtn,del);card.appendChild(head);
+  const ul=document.createElement('ul');
+  CARDITEMS.filter(function(i){return i.card_id===c.id&&!i.hidden;})
+    .sort(function(a,b){return (a.ord||0)-(b.ord||0);})
+    .forEach(function(i){ul.appendChild(cardItemRow(i));});
+  // ständige Entwurfszeile am Ende der offenen Punkte
+  const dft=buildDraftRow(ul,'ci','Neuer Punkt',function(label){
+    let maxord=0;CARDITEMS.forEach(function(i){if(i.card_id===c.id&&i.ord>maxord)maxord=i.ord;});
+    const id=newId('ci');
+    const row={id:id,card_id:c.id,label:label,ord:maxord+1,hidden:false};
+    // optimistisch: Zeile sofort da, nächste leere Zeile fokussiert; DB-Schreibvorgang läuft im Hintergrund
+    CARDITEMS.push(row);
+    setUndo({kind:'create',table:'carditems',id:id,row:row,label:'Punkt „'+label.slice(0,40)+'" anlegen'});
+    INFOFOCUS=c.id;renderInfos();
+    sbUpsert('carditems',row).catch(function(){
+      CARDITEMS=CARDITEMS.filter(function(x){return x.id!==id;});renderInfos();});
+  });
+  if(INFOFOCUS===c.id){dft.querySelector('input').focus();INFOFOCUS=null;}
+  card.appendChild(ul);
   return card;
 }
-function infoDraftCard(table,rows,placeholder,prefix){
+// Entwurfskarte für eine neue Kachel (Titel) am Ende der Liste
+function infoDraftCard(){
   const card=document.createElement('div');card.className='info irowdraft';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
-  const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder=placeholder;
+  const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neue Kachel';
   card.append(pl,inp);
   card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
   function commit(){
     const v=inp.value.trim();
     if(!v)return;
     inp.value='';
-    let maxord=0;rows.forEach(function(r){if(r.ord>maxord)maxord=r.ord;});
-    const row={id:newId(prefix),label:v,ord:maxord+1,hidden:false};
-    // optimistisch: Karte sofort da, naechste leere Entwurfskarte fokussiert; DB im Hintergrund
-    rows.push(row);
-    setUndo({kind:'create',table:table,id:row.id,row:row,label:'Eintrag „'+v.slice(0,40)+'" anlegen'});
-    INFOFOCUS=table;renderInfoSections();
-    sbUpsert(table,row).catch(function(){
-      if(table==='accom')ACCOM=ACCOM.filter(function(x){return x.id!==row.id;});
-      else INFONOTES=INFONOTES.filter(function(x){return x.id!==row.id;});
-      renderInfoSections();
-    });
+    let maxord=0;CARDS.forEach(function(c){if(c.ord>maxord)maxord=c.ord;});
+    const row={id:newId('c'),title:v,color:null,ord:maxord+1,hidden:false};
+    CARDS.push(row);
+    setUndo({kind:'create',table:'cards',id:row.id,row:row,label:'Kachel „'+v.slice(0,40)+'" anlegen'});
+    INFOFOCUS='new';renderInfos();
+    sbUpsert('cards',row).catch(function(){
+      CARDS=CARDS.filter(function(x){return x.id!==row.id;});renderInfos();});
   }
   inp.addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();commit();}
@@ -1569,20 +1696,85 @@ function infoDraftCard(table,rows,placeholder,prefix){
   inp.addEventListener('blur',commit);
   return card;
 }
-function renderInfoSections(){
-  const a=document.getElementById('accomlist');a.innerHTML='';
-  ACCOM.filter(function(r){return !r.hidden;}).sort(function(x,y){return x.ord-y.ord;})
-    .forEach(function(r){a.appendChild(infoRowCard(r,'accom'));});
-  const da=infoDraftCard('accom',ACCOM,'Neue Unterkunft','ac');a.appendChild(da);
-  const n=document.getElementById('infolist');n.innerHTML='';
-  INFONOTES.filter(function(r){return !r.hidden;}).sort(function(x,y){return x.ord-y.ord;})
-    .forEach(function(r){n.appendChild(infoRowCard(r,'infonotes'));});
-  const dn=infoDraftCard('infonotes',INFONOTES,'Neue Info','inf');n.appendChild(dn);
-  if(INFOFOCUS==='accom'){da.querySelector('input').focus();INFOFOCUS=null;}
-  if(INFOFOCUS==='infonotes'){dn.querySelector('input').focus();INFOFOCUS=null;}
+function renderInfos(){
+  const wrap=document.getElementById('infolist');
+  if(!wrap)return;
+  wrap.innerHTML='';
+  CARDS.filter(function(c){return !c.hidden;}).sort(function(a,b){return (a.ord||0)-(b.ord||0);})
+    .forEach(function(c){wrap.appendChild(infoCard(c));});
+  const dft=infoDraftCard();
+  wrap.appendChild(dft);
+  if(INFOFOCUS==='new'){dft.querySelector('input').focus();INFOFOCUS=null;}
+  applyCollapsed();
 }
-sbGet('accom?select=*&order=ord.asc').then(function(rows){ACCOM=rows;renderInfoSections();}).catch(function(){});
-sbGet('infonotes?select=*&order=ord.asc').then(function(rows){INFONOTES=rows;renderInfoSections();}).catch(function(){});
+// Kacheln am Griff ziehen: Reihenfolge der Kacheln, Persistenz über cards.ord
+function initCardDrag(card,handle){
+  handle.addEventListener('pointerdown',function(e){
+    if(e.button!==undefined&&e.button!==0)return;
+    const id=e.pointerId,sx=e.clientX,sy=e.clientY;
+    let active=false,target=null,marker=null;
+    const wrap=document.getElementById('infolist');
+    function move(ev){
+      if(ev.pointerId!==id)return;
+      if(!active){
+        if(Math.abs(ev.clientX-sx)<8&&Math.abs(ev.clientY-sy)<8)return;
+        active=true;card.classList.add('dragging');
+        marker=document.createElement('div');marker.className='dropline-v';
+      }
+      const hit=pickCardTarget(ev.clientX,ev.clientY);
+      if(hit){
+        target=hit;
+        if(hit.before)wrap.insertBefore(marker,hit.card);
+        else wrap.insertBefore(marker,hit.card.nextSibling);
+      }else if(marker)marker.remove();
+      if(ev.clientY<70)window.scrollBy(0,-14);
+      else if(ev.clientY>window.innerHeight-70)window.scrollBy(0,14);
+    }
+    function up(ev){
+      if(ev.pointerId!==id)return;
+      window.removeEventListener('pointermove',move);
+      window.removeEventListener('pointerup',up);
+      window.removeEventListener('pointercancel',up);
+      card.classList.remove('dragging');
+      if(marker){marker.remove();marker=null;}
+      if(active&&target)applyCardDrop(card,target);
+    }
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',up);
+    window.addEventListener('pointercancel',up);
+  });
+}
+function pickCardTarget(x,y){
+  const cards=[...document.querySelectorAll('#infolist .info[data-card]:not(.dragging)')];
+  for(const c of cards){
+    const r=c.getBoundingClientRect();
+    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)
+      return {card:c,before:y<r.top+r.height/2};
+  }
+  return null;
+}
+function applyCardDrop(card,target){
+  const wrap=document.getElementById('infolist');
+  const others=[...wrap.querySelectorAll('.info[data-card]')].filter(function(c){return c!==card;});
+  const order=others.slice();
+  const at=order.indexOf(target.card);
+  if(at>=0)order.splice(target.before?at:at+1,0,card);
+  else order.push(card);
+  const ids=order.map(function(c){return c.dataset.card;});
+  const reordered=ids.map(function(i){return CARDS.find(function(c){return c.id===i;});}).filter(Boolean);
+  CARDS=reordered.concat(CARDS.filter(function(c){return reordered.indexOf(c)<0;}));
+  CARDS.forEach(function(c,i){
+    // title mitgeben: label/titel sind NOT NULL, PostgREST lehnt ein reines ord-Update sonst ab (23502)
+    if(c.ord!==i+1){c.ord=i+1;sbUpsert('cards',{id:c.id,title:c.title,ord:i+1}).catch(function(){});}
+  });
+  renderInfos();
+}
+function loadInfos(){
+  Promise.all([sbGet('cards?select=*&order=ord.asc'),sbGet('carditems?select=*&order=ord.asc')])
+    .then(function(rows){CARDS=rows[0]||[];CARDITEMS=rows[1]||[];renderInfos();})
+    .catch(function(){});
+}
+loadInfos();
 
 document.getElementById('undo').onclick=function(){doStep(false);};
 document.getElementById('redo').onclick=function(){doStep(true);};
