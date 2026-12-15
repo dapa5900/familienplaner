@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Familienplaner — Weihnachten/Silvester 2026/27: Berlin → Jülich → Dresden</title>
 <style>
-:root{--bg:#f2f0ea;--card:#fffefb;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
+:root{--bg:#f2f0ea;--card:#fbf7f0;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
+/* Papierkorn (Runde 28): feines Inline-SVG-Rauschen, feste 3% — keine externe Datei */
+--paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23p)' opacity='.55'/%3E%3C/svg%3E");
 --accent:#4a443c;--green:#2e7d4f;--chipD:#cfe6d6;--chipT:#ffdcc2;--chipK:#f4e3c8;--chipG:#eadcf0;
 /* je Ton zwei Stufen: --c.. heller Kachelton, --s.. kraeftigere Variante fuer Picker-Kreise und ◐ */
 --crose:#f9f0ec;--camber:#faf3e1;--clime:#f3f7e8;--cmint:#edf4ef;--csky:#edf2f9;--cviolet:#f5f1fa;
@@ -13,7 +15,7 @@
 *{box-sizing:border-box}
 /* Runde 21: Scrollbahn immer reserviert -> Tabwechsel verschiebt die Seite nicht seitlich */
 html{scrollbar-gutter:stable}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
 /* Kopf (Runde 20): gleich breite Kachele wie die Karten darunter, moderne Systemsans, nur Titel + Subline */
 header{padding:0;margin:0 0 4px}
 header .band{border:1px solid #9a9287;border-radius:14px;background:#efece4;padding:16px 20px}
@@ -21,12 +23,13 @@ header h1{margin:0;font-weight:650;font-size:1.5rem;letter-spacing:.12em;text-tr
 header p{margin:5px 0 0;opacity:.7;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
 .wrap{max-width:860px;margin:0 auto;padding:16px}
 .banner{background:#f7f5f0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:.88rem;margin:14px 0}
-/* Leiste (Runde 25): Tabs links, Aktionen rechtsbuendig, klebt beim Scrollen oben —
-   Karten laufen durch den weichen Verlauf darunter durch */
-.tabs{position:sticky;top:0;z-index:30;background:var(--bg);padding-top:8px;margin:22px 0 10px;
+/* Leiste (Runde 25/28): Tabs links, Aktionen rechtsbuendig, klebt beim Scrollen oben —
+   darunter erst 20px opake Papierzone, dann 36px weicher Fade (Karten verschwinden darin) */
+.tabs{position:sticky;top:0;z-index:30;background-color:var(--bg);background-image:var(--paper);
+background-attachment:fixed;background-size:160px;padding-top:8px;margin:22px 0 20px;
 display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.tabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:18px;
-background:linear-gradient(var(--bg),rgba(242,240,234,0));pointer-events:none}
+.tabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:56px;
+background:linear-gradient(var(--bg) 0,var(--bg) 20px,rgba(242,240,234,0) 100%);pointer-events:none}
 .tabpills{display:flex;gap:8px;flex-wrap:wrap}
 .tabpills button{font:inherit;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
 border:1px solid #8d8478;border-radius:999px;padding:6px 18px;background:transparent;cursor:pointer}
@@ -39,12 +42,11 @@ border:1px solid #8d8478;border-radius:9px;cursor:pointer;display:inline-flex;al
 .bbtn:hover{color:var(--ink);border-color:var(--ink)}
 .bbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .bbtn .car{font-size:1.2rem;line-height:1;font-weight:600}
-/* Rueckgaengig-Knopf (Runde 26/27): Kreisbogen-Pfeile als SVG, der Knopf springt zwischen ↶ und ↷ */
-#undo svg.und-r{display:none}
-#undo.redo svg.und-u{display:none}
-#undo.redo svg.und-r{display:block}
+/* Rueckgaengig/Wiederholen (Runde 28): zwei Knöpfe nebeneinander, unnutzbare Richtung leicht ausgegraut */
+.bbtn.dis{opacity:.32;cursor:not-allowed}
+.bbtn.dis:hover{color:var(--muted);border-color:#8d8478}
 .bbtn.gone{visibility:hidden}          /* Platz bleibt reserviert, die Nachbarn wandern nicht */
-.tabpanel{display:none;padding-top:6px}
+.tabpanel{display:none;padding-top:12px}
 .tabpanel.on{display:block}
 /* Unterabschnitte (in Extras) als Outline-Pills (Papeterie-Stil) */
 h2{display:inline-block;font-size:.76rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
@@ -118,8 +120,10 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Spacer in der Griff-Spalte, damit das Datum wie die Task-Labels einrueckt */
 .dayhead::before{content:'';flex:none;width:14px;height:16px}
 .dayhead h3{flex:1}
-/* Caret in der Box-Spalte: Mittellinie = Mittellinie von Griff/Kaestchen; 7px Abstand huellt die fruehere Spaltenbreite ein */
-.caret{flex:none;width:16px;margin-right:7px;text-align:center;color:var(--muted);font-size:.95rem;font-weight:600}
+/* Caret (Runde 28) ganz rechts im Kopf; die fruehere Caret-Spalte links bleibt als leerer Spacer,
+   damit Datum/Titel weiter exakt mit den Labels der Zeilen fluchten (Diff 0px) */
+.caret{flex:none;width:16px;margin-left:4px;text-align:center;color:var(--muted);font-size:.95rem;font-weight:600;cursor:pointer}
+.carespacer{flex:none;width:16px;margin-right:7px}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks,.day.collapsed .sub{display:none}
 .day.collapsed{margin-bottom:8px}
@@ -271,7 +275,8 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 <button data-tab="extras">Infos</button>
 </div>
 <div class="baricons">
-<button id="undo" class="bbtn gone" title="Letzten Schritt rückgängig machen"><svg class="und-u" viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><svg class="und-r" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+<button id="undo" class="bbtn dis" title="Nichts rückgängig zu machen"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
+<button id="redo" class="bbtn dis" title="Nichts wiederherzustellen"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
 <button id="collapse-all" class="bbtn" title="Alle Karten einklappen"><span class="car">▾</span></button>
 <button id="toggle-past" class="bbtn" title="Vergangene Tage ein-/ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg></button>
 <button id="people" class="bbtn" title="Personen der Zuweisung"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M5 20.5a7 7 0 0 1 14 0"/></svg></button>
@@ -448,28 +453,22 @@ function sbDeleteWhere(table,col,id){
 // Leiste springt zwischen ↶ und ↷. Jeder Schritt merkt beide Richtungen (was/now bzw. row/rowAfter).
 // Eine neue Aktion verwirft den Wiederhol-Stapel; ein Reload leert beide Stapel.
 const UNDO_MAX=10;
-let UNDO_STACK=[],REDO_STACK=[],APPLYING=false,DIRECTION='undo';
+let UNDO_STACK=[],REDO_STACK=[],APPLYING=false;
 function setUndo(entry){
   UNDO_STACK.push(entry);
   if(UNDO_STACK.length>UNDO_MAX)UNDO_STACK.shift();
-  REDO_STACK.length=0;DIRECTION='undo';
+  REDO_STACK.length=0;
   renderUndo();
 }
-// Der Knopf merkt sich die Richtung: wer einmal ↷ klickt, laeuft vorwaerts bis ans Ende und erst dann zurueck
-function nextIsRedo(){
-  if(DIRECTION==='redo'&&REDO_STACK.length)return true;
-  if(UNDO_STACK.length)return false;
-  return REDO_STACK.length>0;
-}
+// Runde 28: zwei Knöpfe nebeneinander — jeder Klick = ein Schritt in die Richtung des Knopfs,
+// die jeweils leere Richtung ist leicht ausgegraut (Slot steht immer, nichts wandert)
 function renderUndo(){
-  const b=document.getElementById('undo');
-  const redo=nextIsRedo();
-  if(redo){
-    if(!REDO_STACK.length){b.classList.add('gone');return;}
-    b.classList.remove('gone');b.classList.add('redo');b.title='Wiederholen: '+REDO_STACK[REDO_STACK.length-1].label;
-  }else if(UNDO_STACK.length){
-    b.classList.remove('gone');b.classList.remove('redo');b.title='Rückgängig: '+UNDO_STACK[UNDO_STACK.length-1].label;
-  }else b.classList.add('gone');
+  const bu=document.getElementById('undo'),br=document.getElementById('redo');
+  const nu=UNDO_STACK.length,nr=REDO_STACK.length;
+  bu.classList.toggle('dis',!nu);
+  bu.title=nu?'Rückgängig ('+nu+' verfügbar): '+UNDO_STACK[nu-1].label:'Nichts rückgängig zu machen';
+  br.classList.toggle('dis',!nr);
+  br.title=nr?'Wiederholen ('+nr+' verfügbar): '+REDO_STACK[nr-1].label:'Nichts wiederherzustellen';
 }
 // ein Schritt, beide Richtungen: dir='undo' stellt den Vorher-Zustand her, dir='redo' den Nachher-Zustand
 function applyStep(u,dir){
@@ -560,16 +559,14 @@ function renderFor(table){
   else if(table==='accom'||table==='infonotes')renderInfoSections();
   else renderPack();
 }
-function doUndoRedo(){
+function doStep(redo){
   if(APPLYING)return;
-  const redo=nextIsRedo();
   const stack=redo?REDO_STACK:UNDO_STACK;
   if(!stack.length)return;
   const u=stack[stack.length-1];
   APPLYING=true;
   applyStep(u,redo?'redo':'undo').then(function(){
     stack.pop();(redo?UNDO_STACK:REDO_STACK).push(u);
-    DIRECTION=redo?'redo':'undo';
     APPLYING=false;renderUndo();
   }).catch(function(err){
     APPLYING=false;
@@ -1019,10 +1016,11 @@ function renderTasks(){
     if(!head){
       head=document.createElement('div');head.className='dayhead';
       const h3=div.querySelector('h3');
-      const caret=document.createElement('span');caret.className='caret';caret.textContent='▾';
-      div.insertBefore(head,h3);head.append(caret,h3);
-      head.appendChild(colorButton(div,'daynotes',function(){return key;},function(){return DAYCOLORS[key]||null;},
-        function(c){if(c)DAYCOLORS[key]=c;else delete DAYCOLORS[key];},function(){return {};}));
+      const caret=document.createElement('span');caret.className='caret';caret.textContent='▾';caret.title='Karte ein-/ausklappen';
+      const spacer=document.createElement('span');spacer.className='carespacer';
+      const cbtn=colorButton(div,'daynotes',function(){return key;},function(){return DAYCOLORS[key]||null;},
+        function(c){if(c)DAYCOLORS[key]=c;else delete DAYCOLORS[key];},function(){return {};});
+      div.insertBefore(head,h3);head.append(spacer,h3,cbtn,caret);
       // Klick auf den Kopf (ausser auf Buttons) klappt die ganze Karte ein/aus
       head.onclick=function(e){
         if(e.target.closest('button'))return;
@@ -1237,7 +1235,8 @@ function packCard(l){
   // Kopf: Griff + Caret + Titel + rotes X (Klick klappt ein/aus, Titelklick benennt um); ✓ sitzt unten in der Fusszeile
   const head=document.createElement('div');head.className='packhead';
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: Reihenfolge der Listen ändern';
-  const caret=document.createElement('span');caret.className='caret';caret.textContent='▾';
+  const caret=document.createElement('span');caret.className='caret';caret.textContent='▾';caret.title='Karte ein-/ausklappen';
+  const spacer=document.createElement('span');spacer.className='carespacer';
   const h4=document.createElement('h4');h4.textContent=l.title;h4.title='Klicken zum Umbenennen';
   const eye=document.createElement('button');eye.className='lbtn doneeye off';eye.textContent='✓';eye.title='Keine erledigten Punkte';
   const del=listDelButton(l);
@@ -1255,7 +1254,7 @@ function packCard(l){
   };
   attachListTitle(h4,l);
   initListDrag(card,hnd);
-  head.append(hnd,caret,h4,cbtn,del);card.appendChild(head);
+  head.append(hnd,spacer,h4,cbtn,del,caret);card.appendChild(head);
   const ul=document.createElement('ul');
   const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&!i.done;});
   its.forEach(function(it){ul.appendChild(itemRow(it,false));});
@@ -1480,7 +1479,8 @@ function renderInfoSections(){
 sbGet('accom?select=*&order=ord.asc').then(function(rows){ACCOM=rows;renderInfoSections();}).catch(function(){});
 sbGet('infonotes?select=*&order=ord.asc').then(function(rows){INFONOTES=rows;renderInfoSections();}).catch(function(){});
 
-document.getElementById('undo').onclick=doUndoRedo;
+document.getElementById('undo').onclick=function(){doStep(false);};
+document.getElementById('redo').onclick=function(){doStep(true);};
 loadPack();
 </script>
 
