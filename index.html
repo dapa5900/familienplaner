@@ -118,12 +118,9 @@ li.done .cb{border-color:#c9c2b9;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--faint);border-width:0 2px 2px 0;transform:rotate(45deg)}
 li.done span.tx{text-decoration:line-through;color:var(--faint)}
 i.who{cursor:pointer}
-/* Keep-Prinzip: feste 3 Spalten (Runde 21) — die Spaltenbreite darf sich beim Tabwechsel nicht veraendern;
-   erst auf schmalen Bildschirmen weniger Spalten */
-.packlist{column-count:3;column-gap:10px}
-@media (max-width:640px){.packlist{column-count:2}}
-@media (max-width:430px){.packlist{column-count:1}}
-.packlist .info{margin-bottom:10px;break-inside:avoid;-webkit-column-break-inside:avoid}
+/* Runde 53: LISTEN in voller Kachelbreite wie TAGE/INFOS — das feste 3-Spalten-Raster
+   (Runde 21) ist entfallen; Packkarten stapeln untereinander, Kanten kantengleich über Tabs */
+.packlist .info{margin-bottom:10px}
 .packlist h4{margin:0 0 6px;font-size:1rem;color:var(--accent)} /* Runde 48: Kopf-Größe wie .day h3 (Tage = Vorbild) */
 /* Runde 52: kein Padding-/Rand-Override mehr — Punktzeilen erben die Basis-li-Regel
    (padding 4px 0 + dezente Linientrennung) und haben damit exakt denselben
@@ -338,8 +335,8 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 <button data-tab="extras">Infos</button>
 </div>
 <div class="baricons">
-<button id="toggle-past" class="bbtn" title="Vergangene Tage ein-/ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg></button>
 <button id="people" class="bbtn" title="Personen der Zuweisung"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M5 20.5a7 7 0 0 1 14 0"/></svg></button>
+<button id="toggle-past" class="bbtn" title="Vergangene Tage ein-/ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg></button>
 <button id="undo" class="bbtn dis" title="Nichts rückgängig zu machen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5 4 9 8.5 13.5"/><path d="M4 9h10.5a4.5 4.5 0 0 1 4.5 4.5v6"/></svg></button>
 <button id="redo" class="bbtn dis" title="Nichts wiederherzustellen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 20 9 15.5 13.5"/><path d="M20 9H9.5A4.5 4.5 0 0 0 5 13.5v6"/></svg></button>
 <button id="collapse-all" class="bbtn" title="Alle Karten einklappen"><svg class="car" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg></button>
