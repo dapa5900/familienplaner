@@ -28,7 +28,7 @@ li:last-child{border-bottom:none}
 li input[type=checkbox]{margin-top:4px;accent-color:var(--green);width:15px;height:15px;flex:none;cursor:pointer}
 li.done span:not(.handle):not(.cb):not(.ctrls){text-decoration:line-through;color:var(--muted)}
 .who{display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;width:22px;height:20px;border-radius:99px;white-space:nowrap;flex:none}
-li>span:not(.cb):not(.handle):not(.ctrls){flex:1}
+li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus){flex:1}
 li .ctrls{flex:none}
 li a{color:var(--accent)}
 .wD{background:var(--chipD);color:#276b4a}.wT{background:var(--chipT);color:#a4541c}.wK{background:var(--chipK)}.wG{background:var(--chipG)}
@@ -81,8 +81,11 @@ li.done .lbl{text-decoration:line-through;color:#a8a29e}
 .day .sub{cursor:text}
 .day .sub[contenteditable="true"]{outline:1.5px solid var(--accent);background:#fffdf5}
 /* Standige Entwurfszeile am Ende der offenen Liste (statt Plus-Button):
-   Reinklicken, tippen, Enter oder Rausklicken = anlegen; naechste leere Zeile erscheint automatisch */
-li.draft .handle,li.draft .cb{opacity:.25;cursor:default}
+   Reinklicken, tippen, Enter oder Rausklicken = anlegen; naechste leere Zeile erscheint automatisch.
+   Keep-Stil: kein Griff/Kaestchen, stattdessen nacktes Plus in der Kaestchen-Spalte */
+li.draft>span.spacer{width:16px;height:16px;flex:none;margin:3px 0 0 -2px}
+li.draft>span.draftplus{width:16px;height:16px;flex:none;margin-top:3px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:.95rem;font-weight:600;line-height:1;color:#b6ada2}
 li.draft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
 li.draft input.draftinput::placeholder{color:#b6ada2}
@@ -93,7 +96,7 @@ li.draft input.draftinput:focus{outline:none;border-color:var(--accent);backgrou
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;padding-top:2px}
 .ctrls .del{margin-left:5px}
 .block-label{font-size:.78rem;color:var(--muted);padding:8px 0 2px}
-li.task .del{font-size:1.05rem}
+li.task .del,li.it .del{font-size:.95rem}
 select.mvsel{font-size:.8rem;max-width:180px}
 /* Klick-Logik Tasks: nur das Kaestchen hackt ab, Text oeffnet Editor */
 li.task .cb{position:relative;cursor:pointer}
@@ -105,6 +108,13 @@ li.task,li.it{gap:6px}
 .handle:hover{color:var(--ink)}
 li.dragging{opacity:.35}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
+/* Schwebende Buttons (alle ein-/ausklappen, vergangene Tage, rueckgaengig): einheitliche Groesse */
+button.fab{position:fixed;right:20px;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  background:#fff;color:#1e293b;border:1px solid #cbd5e1;border-radius:8px;font-size:16px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)}
+button.fab.undo{color:#b3382c}
+#collapse-all{bottom:104px}
+#toggle-past{bottom:62px}
+#undo{bottom:20px}
 </style>
 </head>
 <body>
@@ -172,9 +182,9 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 <footer>Familienplaner · Stand: 15.12.2026</footer>
 </div>
 
-<button id="collapse-all" style="position:fixed;bottom:96px;right:20px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;padding:8px 11px;border-radius:8px;font-size:17px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)" title="Alle Tage einklappen">▾</button>
-<button id="toggle-past" style="position:fixed;bottom:58px;right:20px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;padding:8px 11px;border-radius:8px;font-size:17px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)" title="Vergangene Tage ein-/ausblenden">📅</button>
-<button id="undo" style="display:none;position:fixed;bottom:20px;right:20px;background:#fff;color:#b3382c;border:1px solid #cbd5e1;padding:8px 12px;border-radius:8px;font-size:17px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)" title="Letzten Schritt rückgängig machen">↶</button>
+<button id="collapse-all" class="fab" title="Alle Karten einklappen">▸</button>
+<button id="toggle-past" class="fab" title="Vergangene Tage ein-/ausblenden">📅</button>
+<button id="undo" class="fab undo" style="display:none" title="Letzten Schritt rückgängig machen">↶</button>
 
 <script>
 // ===== Grundlagen =====
@@ -215,7 +225,7 @@ function applyCollapsed(){
   if(b){
     const alle=allCardKeys(),zu=alle.filter(function(k){return COLLAPSED.indexOf(k)>=0;}).length;
     // Sobald irgendeine Karte eingeklappt ist: Button bietet "alle ausklappen"; nur wenn alles offen ist: "alle einklappen"
-    b.textContent=zu?'▴':'▾';
+    b.textContent=zu?'▾':'▸';
     b.title=zu?'Alle Karten ausklappen':'Alle Karten einklappen';
   }
 }
@@ -291,10 +301,10 @@ function newId(prefix){return prefix+Date.now();}
 let PENDINGFOCUS=null;
 function buildDraftRow(ul,rowClass,placeholder,onCommit){
   const li=document.createElement('li');li.className=rowClass+' draft';
-  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';
-  const cb=document.createElement('span');cb.className='cb';
+  const sp=document.createElement('span');sp.className='spacer';
+  const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder=placeholder;
-  li.append(hnd,cb,inp);
+  li.append(sp,pl,inp);
   // Reinklicken irgendwo in die Zeile = Fokus ins Feld (Placeholder verschwindet beim ersten Tippzeichen)
   li.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
   function commit(){
@@ -420,7 +430,7 @@ function setWho(li,w){
   li.dataset.who=w;
 }
 function taskDelButton(tk){
-  const del=document.createElement('button');del.className='lbtn del';del.textContent='🗑';del.title='Task endgültig löschen';
+  const del=document.createElement('button');del.className='lbtn del';del.textContent='✕';del.title='Task endgültig löschen';
   del.onclick=function(e){
     e.stopPropagation();
     const copy={id:tk.id,day_key:tk.day_key,label:tk.label,who:tk.who,done:tk.done,ord:tk.ord,hidden:false};
@@ -639,7 +649,7 @@ function packCard(l){
   return card;
 }
 function itemDelButton(it){
-  const del=document.createElement('button');del.className='lbtn del';del.textContent='🗑';del.title='Punkt endgültig löschen';
+  const del=document.createElement('button');del.className='lbtn del';del.textContent='✕';del.title='Punkt endgültig löschen';
   del.onclick=function(){
     const copy={id:it.id,list_id:it.list_id,label:it.label,qty:it.qty||1,ord:it.ord,done:it.done,hidden:false};
     sbDelete('items',it.id).then(function(){
