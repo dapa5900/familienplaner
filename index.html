@@ -75,7 +75,7 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .tabpanel.on{display:block}
 /* Abschnitts-Pillen (h2) im Infos-Tab sind seit Runde 40 entfallen — dort stehen nur noch die Kacheln */
 /* Runde 44: unten 30px Grundzone — der Farb-Kreis (unten rechts) steht frei unter den Zeilen */
-.day{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 30px;margin-bottom:12px;position:relative}
+.day{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;position:relative}
 .day h3{margin:0 0 2px;font-size:1rem}
 /* Infozeile in exakt der Textspalte der Tasks: links Einzug wie Kopf (Spacer+Caret+Abstand)
    plus 3px Label-Innenabstand (Runde 30: Glyphenflucht, nicht Boxflucht),
@@ -125,7 +125,7 @@ i.who{cursor:pointer}
 .packlist h4{margin:0 0 6px;font-size:.92rem;color:var(--accent)}
 .packlist li{border-bottom:none;padding:2px 0;font-size:.88rem}
 .note{font-size:.85rem;color:var(--muted);margin-top:8px}
-.info{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px 30px;margin-bottom:10px;font-size:.9rem;position:relative}
+.info{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:10px;font-size:.9rem;position:relative}
 .info b{color:var(--ink)}
 /* Info-Kacheln (Runde 41, Supabase: cards): Kopf (⠿ ▾ Titel Farb-Kreis ✕) + ein editierbarer
    Textblock (cards.info, Zeilenumbrüche = Stichpunkte); keine Punkte/Entwurfszeile mehr;
@@ -155,23 +155,22 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .linkbtn{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:0;text-decoration:underline;margin-right:10px}
 /* Tageskopf: Datum links, Icon rechts (immer sichtbar) */
 .dayhead{display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
-/* Spacer in der Griff-Spalte, damit das Datum wie die Task-Labels einrueckt */
-.dayhead::before{content:'';flex:none;width:14px;height:16px}
+/* Tageskopf (Runde 46): Kreis + Caret + Datum + ✕ — der Kreis besetzt die frühere Spacer-/Griff-Spalte */
 .dayhead h3{flex:1;padding-left:3px} /* 3px wie das Label-Innenpadding — Datum beginnt auf der Task-Textkante (Runde 30) */
 /* Caret in der Box-Spalte (seit Runde 11; Runde 34: Linien-Chevron als 16px-SVG, gleiche 1,5px-Starke wie die Leisten-Icons) */
 .caret{flex:none;width:16px;margin-right:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer}
 .caret svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks,.day.collapsed .sub{display:none}
-.day.collapsed{margin-bottom:8px;padding-bottom:14px}
+.day.collapsed{margin-bottom:8px}
 /* Pack- und Info-Karte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
 .info[data-list].collapsed ul,.info[data-card].collapsed .infotext{display:none}
 .info[data-list].collapsed,.info[data-card].collapsed{padding-bottom:8px}
 /* Erledigt-Umschaltzeile (Runde 43): sitzt am Ende der offenen Liste unter der Entwurfszeile —
    Kästchen exakt in der Kästchen-Spalte der Zeilen (gleiche Größe), die Anzahl bündig zur Textkante;
    Klick auf Zeile (Kästchen oder Zahl) klappt die erledigten Punkte darunter auf/zu */
-/* Runde 45: Abstände getauscht — über der Umschaltzeile 6 px (wie vorher darunter), darunter 0 px (wie vorher darüber) */
-li.donetog{cursor:pointer;margin-top:6px}
+/* Runde 46: Abstand nach oben auf 10 px vergrößert, darunter bleibt 0 px */
+li.donetog{cursor:pointer;margin-top:10px}
 ul.donelist{margin-top:0}
 li.donetog .hsp{width:16px;height:16px;flex:none;margin:3px 0 0 -2px}
 /* Runde 45: Ruhzustand (zugeklappt) = nur Kontur, aufgeklappt (.on) = gefüllt — Zustände getauscht */
@@ -195,10 +194,10 @@ li.donetog .num{border-radius:3px;padding:1px 3px;cursor:pointer;color:var(--fai
 .day[data-color="mint"]{background:var(--cmint)}
 .day[data-color="sky"]{background:var(--csky)}
 .day[data-color="violet"]{background:var(--cviolet)}
-/* Picker-Popup (Runde 44): öffnet sich über dem Farb-Kreis unten rechts (Klapplage: unter dem Kopf) */
-.swatches{position:absolute;bottom:34px;right:6px;z-index:40;display:flex;gap:7px;align-items:center;
+/* Picker-Popup (Runde 46): öffnet sich unter dem Farb-Kreis oben links im Kopf */
+.swatches{position:absolute;top:36px;left:6px;z-index:40;display:flex;gap:7px;align-items:center;
 background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
-.info[data-list].collapsed .swatches,.info[data-card].collapsed .swatches,.day.collapsed .swatches{bottom:auto;top:40px}
+/* Picker-Popup (Runde 46): öffnet sich unter dem Farb-Kreis oben links — eingeklappt genauso (Kopf bleibt stehen) */
 /* Popup-Kreise im gleichen Look wie das Kachel-Icon: weisser Rand um die Farbe, 1px feine Aussenlinie */
 .sw{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.24);cursor:pointer;padding:0}
 .sw:hover{transform:scale(1.12)}
@@ -211,11 +210,10 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 .lbtn.cbtn{width:15px;height:15px;min-width:15px;border-radius:50%;border:1.5px solid #8d8478;
   background:var(--card);opacity:1}
 .lbtn.cbtn:hover{border-color:var(--ink)}
-/* Farb-Kreis (Runde 44): nicht mehr im Kopf, sondern unten rechts in jeder Kachel —
-   x-Mittellinie = ✕-Spalte (16px Karteninnenrand + halbe 20px-✕-Breite = 26; Kreisaußenmaß 18 → right 17).
-   Eingeklappte Kacheln: der Kreis wandert zurück in Kopfhohe links neben das ✕ */
-.cbtn.corner{position:absolute;bottom:9px;right:18.5px}
-.info[data-list].collapsed .cbtn.corner,.info[data-card].collapsed .cbtn.corner,.day.collapsed .cbtn.corner{bottom:auto;top:14px;right:42px}
+/* Farb-Kreis (Runde 46): im Kopf ganz links, direkt neben dem Caret — flex-zentriert auf der Kopfzeile
+   (Mittellinie = Caret/Titel/✕). Der Kopf beginnt mit dem Kreis; -1px holt das Caret auf die
+   Kästchen-Spalte der Zeilen zurück (vorher 14px-Griff/-Spacer, jetzt 15px-Kreis). */
+.dayhead .cbtn,.packhead .cbtn{margin-left:-1px}
 /* Kopf-Aufbau einheitlich über alle Tabs (Runde 38): wie bei den Packkarten —
    ✕ ganz rechts, mittig über der ✕-Spalte der Tasks; Farb-Kreis eine Stelle links daneben */
 /* Kopf (Runde 44): nur noch Caret/Titel/✕ — der Farb-Kreis sitzt unten rechts in der Karte */
@@ -281,6 +279,8 @@ li.task,li.it,li.donetog{gap:6px}
 .handle:hover{color:var(--ink)}
 li.dragging{opacity:.35}
 .info.dragging{opacity:.35}
+/* Runde 46: während des Langdrucks keine Textauswahl (Kacheln ziehen wie bei Google Keep) */
+.info.lpdrag{user-select:none;-webkit-user-select:none}
 .dropline-v{height:2px;min-width:40px;background:var(--accent);border-radius:2px;align-self:center}
 /* Entwurfskarte für neue Listen (am Ende des Rasters) */
 .info.listdraft{display:flex;align-items:center;gap:6px;padding:10px 16px;cursor:text}
@@ -290,7 +290,6 @@ li.dragging{opacity:.35}
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
 .listdraft input.draftinput::placeholder{color:var(--faint)}
 .listdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
-.packhead .handle{cursor:grab}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
 /* Nutzer-Menue (Runde 24, umbenannt Runde 41): Popover unter der Wer-Bubble bzw. unter dem Leisten-Icon */
 .pmenu{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
@@ -1151,7 +1150,7 @@ function doneToggleRow(n,open,onToggle,what){
 function renderTasks(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
     const key=div.dataset.date,end=div.dataset.end||key,past=end<TODAY;
-    // Kopf: Caret + Datum + ✕ (Runde 44: der Farb-Kreis sitzt jetzt unten rechts in der Karte,
+    // Kopf: Kreis + Caret + Datum + ✕ (Runde 46: der Farb-Kreis sitzt links im Kopf,
     // die Umschaltung für Erledigte ist die donetog-Zeile am Ende der Liste)
     let head=div.querySelector('.dayhead');
     if(!head){
@@ -1160,10 +1159,8 @@ function renderTasks(){
       const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
       const cbtn=colorButton(div,'daynotes',function(){return key;},function(){return DAYCOLORS[key]||null;},
         function(c){if(c)DAYCOLORS[key]=c;else delete DAYCOLORS[key];},function(){return {};});
-      cbtn.classList.add('corner');
       const del=dayDelButton(div,key);
-      div.insertBefore(head,h3);head.append(caret,h3,del);
-      div.appendChild(cbtn);
+      div.insertBefore(head,h3);head.append(cbtn,caret,h3,del);
       // Klick auf den Kopf (ausser auf Buttons) klappt die ganze Karte ein/aus
       head.onclick=function(e){
         if(e.target.closest('button'))return;
@@ -1303,40 +1300,71 @@ function attachListTitle(h4,l){
   });
 }
 // Listen-Karten am Griff ziehen: Reihenfolge der Karten, Persistenz ueber lists.ord
-function initListDrag(card,handle){
-  handle.addEventListener('pointerdown',function(e){
+// Runde 46: Kacheln ziehen wie bei Google Keep — irgendwo auf der Kachel gedrückt halten
+// (Desktop wie Mobile), dann ziehen. LP_MS = Langdruck-Schwelle in ms, LP_SLOP = px Bewegung,
+// die vor der Schwelle erfolgen darf (dann bleibt es ein normaler Klick/Scroll ohne Drag).
+const LP_MS=400,LP_SLOP=8;
+function longPressCardDrag(card,pick,apply){
+  card.addEventListener('pointerdown',function(e){
     if(e.button!==undefined&&e.button!==0)return;
+    if(e.target.closest('[contenteditable="true"]'))return; // offener Editor: tippen, nicht ziehen
     const id=e.pointerId,sx=e.clientX,sy=e.clientY;
-    let active=false,target=null,marker=null;
+    let active=false,target=null,marker=null,timer=null,cancelled=false;
+    card.classList.add('lpdrag');
+    timer=setTimeout(function(){
+      if(cancelled)return;
+      active=true;card.classList.add('dragging');
+      marker=document.createElement('div');marker.className='dropline-v';
+    },LP_MS);
+    function cm(ev){if(active)ev.preventDefault();}
+    card.addEventListener('contextmenu',cm);
+    function blockTouchScroll(ev){if(active)ev.preventDefault();}
+    card.addEventListener('touchmove',blockTouchScroll,{passive:false});
     function move(ev){
       if(ev.pointerId!==id)return;
       if(!active){
-        if(Math.abs(ev.clientX-sx)<8&&Math.abs(ev.clientY-sy)<8)return;
-        active=true;card.classList.add('dragging');
-        marker=document.createElement('div');marker.className='dropline-v';
+        if(Math.abs(ev.clientX-sx)<LP_SLOP&&Math.abs(ev.clientY-sy)<LP_SLOP)return;
+        cancelled=true;clearTimeout(timer);return; // früher bewegt = normaler Klick/Scroll
       }
-      const hit=pickListTarget(ev.clientX,ev.clientY);
+      const hit=pick(ev.clientX,ev.clientY);
       if(hit){
         target=hit;
-        if(hit.before)plWrap.insertBefore(marker,hit.card);
-        else plWrap.insertBefore(marker,hit.card.nextSibling);
+        if(hit.before)hit.wrap.insertBefore(marker,hit.card);
+        else hit.wrap.insertBefore(marker,hit.card.nextSibling);
       }else if(marker)marker.remove();
       if(ev.clientY<70)window.scrollBy(0,-14);
       else if(ev.clientY>window.innerHeight-70)window.scrollBy(0,14);
     }
-    function up(ev){
-      if(ev.pointerId!==id)return;
+    function cleanup(){
+      clearTimeout(timer);
       window.removeEventListener('pointermove',move);
       window.removeEventListener('pointerup',up);
       window.removeEventListener('pointercancel',up);
-      card.classList.remove('dragging');
+      card.removeEventListener('contextmenu',cm);
+      card.removeEventListener('touchmove',blockTouchScroll);
+      card.classList.remove('lpdrag','dragging');
       if(marker){marker.remove();marker=null;}
-      if(active&&target)applyListDrop(card,target);
+    }
+    function up(ev){
+      if(ev.pointerId!==id)return;
+      const wasActive=active;
+      cleanup();
+      if(wasActive&&target)apply(card,target);
+      if(wasActive){ // Klick nach dem Drop unterdrücken (sonst klappt die Karte zu / Editor geht auf)
+        const blk=function(b){b.stopPropagation();b.preventDefault();card.removeEventListener('click',blk,true);};
+        card.addEventListener('click',blk,true);
+        setTimeout(function(){card.removeEventListener('click',blk,true);},400);
+      }
     }
     window.addEventListener('pointermove',move);
     window.addEventListener('pointerup',up);
     window.addEventListener('pointercancel',up);
   });
+}
+function initListLongPress(card){
+  longPressCardDrag(card,
+    function(x,y){const h=pickListTarget(x,y);return h&&(h.wrap=plWrap,h)||null;},
+    function(c,t){applyListDrop(c,t);});
 }
 function pickListTarget(x,y){
   const cards=[...document.querySelectorAll('#packlist .info[data-list]:not(.dragging)')];
@@ -1362,25 +1390,22 @@ function applyListDrop(card,target){
 }
 function packCard(l){
   const card=document.createElement('div');card.className='info';card.dataset.list=l.id;
-  // Kopf: Griff + Caret + Titel + ✕ (Runde 44: Farb-Kreis unten rechts in der Karte);
-  // Klick klappt ein/aus, Titelklick benennt um
+  // Kopf: Kreis + Caret + Titel + ✕ (Runde 46: Farb-Kreis links im Kopf, kein ⠿-Griff mehr —
+  // die Karte wird per Langdruck gezogen); Klick klappt ein/aus, Titelklick benennt um
   const head=document.createElement('div');head.className='packhead';
-  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: Reihenfolge der Listen ändern';
   const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
   const h4=document.createElement('h4');h4.textContent=l.title;h4.title='Klicken zum Umbenennen';
   const del=listDelButton(l);
   const cbtn=colorButton(card,'lists',function(){return l.id;},function(){return l.color||null;},function(c){l.color=c;});
-  cbtn.classList.add('corner');
   if(l.color)card.dataset.color=l.color;
   let erledigte=[];
   head.onclick=function(e){
-    if(e.target.closest('button')||e.target.closest('.handle')||e.target.closest('h4'))return;
+    if(e.target.closest('button')||e.target.closest('h4'))return;
     toggleCollapsed(l.id);
   };
   attachListTitle(h4,l);
-  initListDrag(card,hnd);
-  head.append(hnd,caret,h4,del);card.appendChild(head);
-  card.appendChild(cbtn);
+  initListLongPress(card);
+  head.append(cbtn,caret,h4,del);card.appendChild(head);
   const ul=document.createElement('ul');
   const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&!i.done;});
   its.forEach(function(it){ul.appendChild(itemRow(it,false));});
@@ -1624,22 +1649,20 @@ function attachCardTitle(h4,c){
 function infoCard(c){
   const card=document.createElement('div');card.className='info';card.dataset.card=c.id;
   if(c.color)card.dataset.color=c.color;
+  // Kopf (Runde 46): Kreis + Caret + Titel + ✕ — kein ⠿-Griff, Kachel wird per Langdruck gezogen
   const head=document.createElement('div');head.className='packhead';
-  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: Reihenfolge der Kacheln ändern';
   const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Kachel ein-/ausklappen';
   const h4=document.createElement('h4');fillLabel(h4,c.title);h4.title='Klicken zum Umbenennen';
   const cbtn=colorButton(card,'cards',function(){return c.id;},function(){return c.color||null;},
     function(x){c.color=x;},function(){return {title:c.title,ord:c.ord||0,hidden:!!c.hidden};});
   const del=cardDelButton(c);
-  cbtn.classList.add('corner');
   head.onclick=function(e){
-    if(e.target.closest('button')||e.target.closest('.handle')||e.target.closest('h4'))return;
+    if(e.target.closest('button')||e.target.closest('h4'))return;
     toggleCollapsed(c.id);
   };
   attachCardTitle(h4,c);
-  initCardDrag(card,hnd);
-  head.append(hnd,caret,h4,del);card.appendChild(head);
-  card.appendChild(cbtn);
+  initCardLongPress(card);
+  head.append(cbtn,caret,h4,del);card.appendChild(head);
   // Textblock (cards.info) — Zeilenumbrüche als Stichpunkte, Markup wie überall
   const txt=document.createElement('div');txt.className='infotext';
   if(c.info){fillLabel(txt,c.info);txt.title='Klicken zum Bearbeiten';}
@@ -1686,41 +1709,11 @@ function renderInfos(){
   applyCollapsed();
 }
 // Kacheln am Griff ziehen: Reihenfolge der Kacheln, Persistenz über cards.ord
-function initCardDrag(card,handle){
-  handle.addEventListener('pointerdown',function(e){
-    if(e.button!==undefined&&e.button!==0)return;
-    const id=e.pointerId,sx=e.clientX,sy=e.clientY;
-    let active=false,target=null,marker=null;
-    const wrap=document.getElementById('infolist');
-    function move(ev){
-      if(ev.pointerId!==id)return;
-      if(!active){
-        if(Math.abs(ev.clientX-sx)<8&&Math.abs(ev.clientY-sy)<8)return;
-        active=true;card.classList.add('dragging');
-        marker=document.createElement('div');marker.className='dropline-v';
-      }
-      const hit=pickCardTarget(ev.clientX,ev.clientY);
-      if(hit){
-        target=hit;
-        if(hit.before)wrap.insertBefore(marker,hit.card);
-        else wrap.insertBefore(marker,hit.card.nextSibling);
-      }else if(marker)marker.remove();
-      if(ev.clientY<70)window.scrollBy(0,-14);
-      else if(ev.clientY>window.innerHeight-70)window.scrollBy(0,14);
-    }
-    function up(ev){
-      if(ev.pointerId!==id)return;
-      window.removeEventListener('pointermove',move);
-      window.removeEventListener('pointerup',up);
-      window.removeEventListener('pointercancel',up);
-      card.classList.remove('dragging');
-      if(marker){marker.remove();marker=null;}
-      if(active&&target)applyCardDrop(card,target);
-    }
-    window.addEventListener('pointermove',move);
-    window.addEventListener('pointerup',up);
-    window.addEventListener('pointercancel',up);
-  });
+function initCardLongPress(card){
+  const wrap=document.getElementById('infolist');
+  longPressCardDrag(card,
+    function(x,y){const h=pickCardTarget(x,y);return h&&(h.wrap=wrap,h)||null;},
+    function(c,t){applyCardDrop(c,t);});
 }
 function pickCardTarget(x,y){
   const cards=[...document.querySelectorAll('#infolist .info[data-card]:not(.dragging)')];
