@@ -77,13 +77,13 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .tabpanel.on{display:block}
 /* Abschnitts-Pillen (h2) im Infos-Tab sind seit Runde 40 entfallen — dort stehen nur noch die Kacheln */
 /* Runde 44: unten 30px Grundzone — der Farb-Kreis (unten rechts) steht frei unter den Zeilen */
-.day{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px;position:relative}
+.day{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 13px;margin-bottom:10px;position:relative} /* Runde 50: Polster + Abstand wie .info (kein vertikaler Sprung zwischen Tabs) */
 .day h3{margin:0 0 2px;font-size:1rem}
 /* Infozeile in exakt der Textspalte der Tasks: links Einzug wie Kopf (Spacer+Caret+Abstand)
    plus 3px Label-Innenabstand (Runde 30: Glyphenflucht, nicht Boxflucht),
    rechts 71px Abstand = Wer-Chip + ✕ + 14px Chip-Abstand (Runde 39: Chip 20px, ✕-Abstand 7px),
    damit Umbrueche mit den Task-Texten fluchten */
-.day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:52px;margin-right:71px}
+.day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:55px;margin-right:67px} /* Runde 50: neue Textkante 69px / rechte Flucht an ctrls */
 /* Heute-Karte (Runde 20): kein Badge mehr, nur ein etwas dunklerer Rand */
 /* Heute-Markierung (Runde 41, dickerer Rand Runde 42): nur wenn vergangene Tage eingeblendet sind — sonst ist die
    oberste Karte ohnehin die heutige, und ohne Sonder-Rand springt nichts beim Tab-Wechsel.
@@ -112,7 +112,7 @@ li a{color:var(--accent)}
 .who[data-tone="mint"]{background:var(--smint);color:var(--ink)}
 .who[data-tone="sky"]{background:var(--ssky);color:var(--ink)}
 .who[data-tone="violet"]{background:var(--sviolet);color:var(--ink)}
-.cb{display:inline-block;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;vertical-align:-3px;margin-right:7px;flex:none;margin-top:3px}
+.cb{display:inline-block;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;vertical-align:-3px;margin-right:0;flex:none;margin-top:3px} /* Runde 50: Spaltenabstand kommt jetzt uniform aus dem li-gap (10px) */
 /* erledigter Haken dezent grau (wie das Kopf-Check), nicht gruen */
 li.done .cb{border-color:#c9c2b9;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--faint);border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -127,7 +127,7 @@ i.who{cursor:pointer}
 .packlist h4{margin:0 0 6px;font-size:1rem;color:var(--accent)} /* Runde 48: Kopf-Größe wie .day h3 (Tage = Vorbild) */
 .packlist li{border-bottom:none;padding:2px 0;font-size:.93rem} /* Runde 48: Eintrag-Größe wie die Task-Zeilen */
 .note{font-size:.85rem;color:var(--muted);margin-top:8px}
-.info{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;margin-bottom:10px;font-size:.9rem;position:relative}
+.info{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 13px;margin-bottom:10px;font-size:.9rem;position:relative} /* Runde 50: 13px links = neues Spaltenraster */
 .info b{color:var(--ink)}
 /* Info-Kacheln (Runde 41, Supabase: cards): Kopf (⠿ ▾ Titel Farb-Kreis ✕) + ein editierbarer
    Textblock (cards.info, Zeilenumbrüche = Stichpunkte); keine Punkte/Entwurfszeile mehr;
@@ -135,7 +135,7 @@ i.who{cursor:pointer}
 .infolist .info h4{font-size:1rem;color:var(--accent)} /* Runde 48: wie .day h3 */
 .infolist .info h4 a{color:inherit}
 /* Textblock unter dem Kopf — Glyphkante buendig zum Titel (45px Kopf-Spalten + 3px Titel-Padding + 4px) */
-.infotext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 52px;font-size:.93rem;cursor:text} /* Runde 48: wie die Task-Zeilen */
+.infotext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 55px;font-size:.93rem;cursor:text} /* Runde 48: wie die Task-Zeilen; Runde 50: Glyphkante = Titelkante (neues Raster) */
 .infotext[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap}
 .infotext.empty{color:var(--faint)}
 .infotext a{color:var(--accent)}
@@ -145,8 +145,8 @@ i.who{cursor:pointer}
 /* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
 body:not(.show-past) .day.past{display:none}
 /* Dynamische Packlisten und Tasks */
-.packhead{display:flex;align-items:center;gap:6px;margin-bottom:6px;cursor:pointer;touch-action:manipulation}
-.packhead h4{flex:0 1 auto;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:3px} /* Listenname auf Punkt-Textkante (Runde 30) */
+.packhead{display:flex;align-items:center;gap:10px;margin-bottom:6px;cursor:pointer;touch-action:manipulation} /* Runde 50: Kopf-Gap = Zeilen-Gap */
+.packhead h4{flex:0 1 auto;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:3.5px} /* Listenname auf Punkt-Textkante (Runde 50: neues Raster) */
 .lbtn{border:none;background:none;cursor:pointer;font-size:.9rem;padding:0;opacity:.5;
   display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;line-height:1}
 .lbtn:hover{opacity:1}
@@ -156,11 +156,11 @@ body:not(.show-past) .day.past{display:none}
 li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .linkbtn{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:0;text-decoration:underline;margin-right:10px}
 /* Tageskopf: Datum links, Icon rechts (immer sichtbar) */
-.dayhead{display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
+.dayhead{display:flex;align-items:center;gap:10px;cursor:pointer;touch-action:manipulation} /* Runde 50: Kopf-Gap = Zeilen-Gap */
 /* Tageskopf (Runde 47): Caret + Kreis + Datum + ✕ — Caret in der ⠿-Spalte, Kreis in der Kästchen-Spalte */
-.dayhead h3{flex:1;padding-left:3px} /* 3px wie das Label-Innenpadding — Datum beginnt auf der Task-Textkante (Runde 30) */
+.dayhead h3{flex:1;padding-left:3.5px} /* Runde 50: Datum auf neuer Task-Textkante (69px ab Kartenaußenkante) */
 /* Caret in der Box-Spalte (seit Runde 11; Runde 34: Linien-Chevron als 16px-SVG, gleiche 1,5px-Starke wie die Leisten-Icons) */
-.caret{flex:none;width:16px;margin-right:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer}
+.caret{flex:none;width:16px;margin-right:0;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer} /* Runde 50: Abstand kommt uniform aus dem Kopf-gap (10px) */
 .caret svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks,.day.collapsed .sub{display:none}
@@ -174,7 +174,7 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Runde 46: Abstand nach oben auf 10 px vergrößert, darunter bleibt 0 px */
 li.donetog{cursor:pointer;margin-top:10px}
 ul.donelist{margin-top:0}
-li.donetog .hsp{width:16px;height:16px;flex:none;margin:3px 0 0 -2px}
+li.donetog .hsp{width:16px;height:16px;flex:none;margin:3px 0 0 0} /* Runde 50: neue Griffe-Spalte */
 /* Runde 45: Ruhzustand (zugeklappt) = nur Kontur, aufgeklappt (.on) = gefüllt — Zustände getauscht */
 li.donetog .cb{position:relative;cursor:pointer;background:none;border-color:var(--faint)}
 li.donetog .cb::before{content:'';position:absolute;inset:-7px}
@@ -185,7 +185,7 @@ li.donetog .cb.on::after{border-color:var(--card)}
 li.donetog .num{border-radius:3px;padding:1px 3px;cursor:pointer;color:var(--faint);font-weight:600}
 /* Runde 48: zweites ✕ rechts in der Umschaltzeile — löscht alle erledigten Einträge auf einmal (↶ stellt sie her);
    sitzt exakt in der ✕-Spalte der Zeilen darunter (Kante Diff 0 gemessen) */
-li.donetog button.del{margin-left:auto;margin-top:2px}
+li.donetog button.del{margin-left:auto;margin-top:2px;margin-right:7px} /* Runde 50: Flucht zu den ✕ der Zeilen */
 /* Farbtoene der Kacheln (Supabase-Spalte color, Picker Runde 19) */
 .info[data-color="rose"]{background:var(--crose)}
 .info[data-color="amber"]{background:var(--camber)}
@@ -200,7 +200,7 @@ li.donetog button.del{margin-left:auto;margin-top:2px}
 .day[data-color="sky"]{background:var(--csky)}
 .day[data-color="violet"]{background:var(--cviolet)}
 /* Picker-Popup (Runde 47): öffnet sich unter dem Farb-Kreis (zweite Kopfposition, links) */
-.swatches{position:absolute;top:36px;left:25px;z-index:40;display:flex;gap:7px;align-items:center;
+.swatches{position:absolute;top:36px;left:26.5px;z-index:40;display:flex;gap:7px;align-items:center; /* Runde 50: Weisser Kreis mittig unter dem Kreis (neues Raster) */
 background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 /* Picker-Popup (Runde 46): öffnet sich unter dem Farb-Kreis oben links — eingeklappt genauso (Kopf bleibt stehen) */
 /* Popup-Kreise im gleichen Look wie das Kachel-Icon: weisser Rand um die Farbe, 1px feine Aussenlinie */
@@ -218,8 +218,8 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 /* Kopf (Runde 47): in allen drei Kachelarten einheitlich `Caret Kreis Titel ✕` — das Caret sitzt
    ganz links (-2px-Feinjustierung wie die Zeilen-Griffe, Mittellinie = ⠿-Spalte), der Farb-Kreis
    direkt dahinter (Mittellinie = Kästchen-Spalte); beide höhenzentriert auf der Kopfzeile */
-.dayhead .caret,.packhead .caret{margin-left:-2px}
-.dayhead .cbtn,.packhead .cbtn{margin-left:-6.5px;margin-right:12.5px}
+.dayhead .caret,.packhead .caret{margin-left:0} /* Runde 50: Caret-Mittellinie = Griffe-Spalte im neuen Raster */
+.dayhead .cbtn,.packhead .cbtn{margin-left:.5px;margin-right:0} /* Runde 50: Kreis-Mittellinie = Kaestchen-Spalte (Diff 0) */
 /* Kopf-Aufbau einheitlich über alle Tabs (Runde 38): wie bei den Packkarten —
    ✕ ganz rechts, mittig über der ✕-Spalte der Tasks; Farb-Kreis eine Stelle links daneben */
 /* Kopf (Runde 44): nur noch Caret/Titel/✕ — der Farb-Kreis sitzt unten rechts in der Karte */
@@ -252,25 +252,24 @@ li.done .lbl{text-decoration:line-through;color:var(--faint)}
 /* Standige Entwurfszeile am Ende der offenen Liste (statt Plus-Button):
    Reinklicken, tippen, Enter oder Rausklicken = anlegen; naechste leere Zeile erscheint automatisch.
    Keep-Stil: kein Griff/Kaestchen, stattdessen nacktes Plus in der Kaestchen-Spalte */
-li.draft>span.spacer{width:16px;height:16px;flex:none;margin:3px 0 0 -2px}
+li.draft>span.spacer{width:16px;height:16px;flex:none;margin:3px 0 0 0} /* Runde 50: neue Griffe-Spalte */
 li.draft>span.draftplus,.irowdraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
   font-size:.95rem;font-weight:600;line-height:1;color:var(--faint)}
 li.draft>span.draftplus{margin-top:3px} /* + in Zeilenhoehe (entfiel versehentlich in Runde 17) */
 li.draft input.draftinput,.irowdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
 li.draft input.draftinput::placeholder,.irowdraft input.draftinput::placeholder{color:var(--faint)}
-/* Placeholder/Text der Entwurfszeile startet exakt in der Label-Spalte (3,5px nach rechts) */
-li.draft input.draftinput{padding-left:10px} /* Placeholder startet auf der Task-Textkante: Zeile bei 42 + 10 = 52 (Runde 30) */
+/* Placeholder/Text der Entwurfszeile startet exakt in der Label-Spalte (Runde 50: neues Raster) */
+li.draft input.draftinput{padding-left:3px} /* Placeholder startet auf der Task-Textkante: Zeile bei 66 + 3 = 69 */
 li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
 /* (Runde 39: der eigene "off"-Zustand des ✓ ist entfallen — ohne erledigte Eintraege ist das Feld unsichtbar) */
-/* Controls rechts (Chip, Papierkorb, Erledigt-Icon): gemeinsam vertikal zentriert; Chip->Korb groesserer Abstand;
-   14px Innenabstand links = Distanz Textende -> Wer-Chip (plus Zeilen-Gap 6px = 20px, Runde 39) */
-.ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;padding-top:2px;padding-left:14px}
-.ctrls .del{margin-left:7px} /* Runde 39: 5 -> 7px, etwas mehr Luft zwischen Wer-Chip und ✕ */
+/* Controls rechts (Runde 50): gleiche Abstaende wie links — 10px Text->Chip (li-gap), 10px Chip->✕, ~10px ✕->Kartenrand */
+.ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;margin-right:7px;padding-top:2px;padding-left:0}
+.ctrls .del{margin-left:6px}
 /* (Runde 43: „Erledigt:"-Pill entfallen — die erledigten Zeilen folgen direkt unter der Umschaltzeile) */
-/* Loesch-Kreuz: zwei CSS-Balken (2px dick, 10px lang) wie das Plus der Entwurfszeile, kein Fontzeichen */
+/* Loesch-Kreuz: zwei CSS-Balken (Runde 50: 1px duenn statt 2px, 10px lang) wie das Plus der Entwurfszeile, kein Fontzeichen */
 button.del{position:relative}
-button.del::before,button.del::after{content:'';position:absolute;inset:0;margin:auto;width:10px;height:2px;
+button.del::before,button.del::after{content:'';position:absolute;inset:0;margin:auto;width:10px;height:1px;
   background:currentColor;border-radius:1px}
 button.del::before{transform:rotate(45deg)}
 button.del::after{transform:rotate(-45deg)}
@@ -279,8 +278,8 @@ select.mvsel{font-size:.8rem;max-width:180px}
 li.task .cb{position:relative;cursor:pointer}
 li.task .cb::before{content:'';position:absolute;inset:-7px}
 /* Drag & Drop */
-li.task,li.it,li.donetog{gap:6px}
-.handle{width:16px;height:16px;flex:none;margin:3px 0 0 -2px;display:inline-flex;align-items:center;justify-content:center;
+li.task,li.it,li.donetog{gap:10px} /* Runde 50: einheitlicher Spaltenabstand (Griff | Kaestchen | Text | Controls) */
+.handle{width:16px;height:16px;flex:none;margin:3px 0 0 0;display:inline-flex;align-items:center;justify-content:center;
   font-size:.8rem;line-height:1;color:var(--faint);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .handle:hover{color:var(--ink)}
 li.dragging{opacity:.35}
@@ -289,7 +288,7 @@ li.dragging{opacity:.35}
 .info.lpdrag{user-select:none;-webkit-user-select:none}
 .dropline-v{height:2px;min-width:40px;background:var(--accent);border-radius:2px;align-self:center}
 /* Entwurfskarte für neue Listen (am Ende des Rasters) */
-.info.listdraft{display:flex;align-items:center;gap:6px;padding:10px 16px;cursor:text}
+.info.listdraft{display:flex;align-items:center;gap:10px;padding:10px 13px;cursor:text} /* Runde 50: Plus in der Griffe-Spalte des neuen Rasters */
 .listdraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
   font-size:.95rem;font-weight:600;line-height:1;color:var(--faint)}
 .listdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
