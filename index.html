@@ -96,7 +96,12 @@ li.draft input.draftinput:focus{outline:none;border-color:var(--accent);backgrou
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;padding-top:2px}
 .ctrls .del{margin-left:5px}
 .block-label{font-size:.78rem;color:var(--muted);padding:8px 0 2px}
-li.task .del,li.it .del{font-size:.95rem}
+/* Loesch-Kreuz: zwei CSS-Balken (2px dick, 10px lang) wie das Plus der Entwurfszeile, kein Fontzeichen */
+button.del{position:relative}
+button.del::before,button.del::after{content:'';position:absolute;inset:0;margin:auto;width:10px;height:2px;
+  background:currentColor;border-radius:1px}
+button.del::before{transform:rotate(45deg)}
+button.del::after{transform:rotate(-45deg)}
 select.mvsel{font-size:.8rem;max-width:180px}
 /* Klick-Logik Tasks: nur das Kaestchen hackt ab, Text oeffnet Editor */
 li.task .cb{position:relative;cursor:pointer}
@@ -430,7 +435,7 @@ function setWho(li,w){
   li.dataset.who=w;
 }
 function taskDelButton(tk){
-  const del=document.createElement('button');del.className='lbtn del';del.textContent='✕';del.title='Task endgültig löschen';
+  const del=document.createElement('button');del.className='lbtn del';del.title='Task endgültig löschen';
   del.onclick=function(e){
     e.stopPropagation();
     const copy={id:tk.id,day_key:tk.day_key,label:tk.label,who:tk.who,done:tk.done,ord:tk.ord,hidden:false};
@@ -649,7 +654,7 @@ function packCard(l){
   return card;
 }
 function itemDelButton(it){
-  const del=document.createElement('button');del.className='lbtn del';del.textContent='✕';del.title='Punkt endgültig löschen';
+  const del=document.createElement('button');del.className='lbtn del';del.title='Punkt endgültig löschen';
   del.onclick=function(){
     const copy={id:it.id,list_id:it.list_id,label:it.label,qty:it.qty||1,ord:it.ord,done:it.done,hidden:false};
     sbDelete('items',it.id).then(function(){
