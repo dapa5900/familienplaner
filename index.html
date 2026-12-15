@@ -78,7 +78,7 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 /* Abschnitts-Pillen (h2) im Infos-Tab sind seit Runde 40 entfallen — dort stehen nur noch die Kacheln */
 /* Runde 44: unten 30px Grundzone — der Farb-Kreis (unten rechts) steht frei unter den Zeilen */
 .day{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 13px;margin-bottom:10px;position:relative} /* Runde 50: Polster + Abstand wie .info (kein vertikaler Sprung zwischen Tabs) */
-.day h3{margin:0;font-size:1rem} /* Runde 51: kein Unterrand — Kopfzeile exakte Höhe wie Pack-/Info-Köpfe */
+.day h3{margin:0;font-size:1.1rem;text-transform:uppercase;letter-spacing:.04em} /* Runde 51: kein Unterrand; Runde 54: größer + Versalien — Kopf hebt sich vom Text ab */
 /* Infozeile in exakt der Textspalte der Tasks: links Einzug wie Kopf (Spacer+Caret+Abstand)
    plus 3px Label-Innenabstand (Runde 30: Glyphenflucht, nicht Boxflucht),
    rechts 71px Abstand = Wer-Chip + ✕ + 14px Chip-Abstand (Runde 39: Chip 20px, ✕-Abstand 7px),
@@ -118,10 +118,13 @@ li.done .cb{border-color:#c9c2b9;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--faint);border-width:0 2px 2px 0;transform:rotate(45deg)}
 li.done span.tx{text-decoration:line-through;color:var(--faint)}
 i.who{cursor:pointer}
-/* Runde 53: LISTEN in voller Kachelbreite wie TAGE/INFOS — das feste 3-Spalten-Raster
-   (Runde 21) ist entfallen; Packkarten stapeln untereinander, Kanten kantengleich über Tabs */
-.packlist .info{margin-bottom:10px}
-.packlist h4{margin:0 0 6px;font-size:1rem;color:var(--accent)} /* Runde 48: Kopf-Größe wie .day h3 (Tage = Vorbild) */
+/* Runde 54: LISTEN zurück auf feste 3 Spalten — Spalte 1 linksbündig, Spalte 3 rechtsbündig
+   zu den Vollbreite-Kacheln der anderen Tabs, Mittelsäule exakt zentriert (Grid füllt die ganze Breite) */
+.packlist{column-count:3;column-gap:10px}
+@media (max-width:640px){.packlist{column-count:2}}
+@media (max-width:430px){.packlist{column-count:1}}
+.packlist .info{margin-bottom:10px;break-inside:avoid;-webkit-column-break-inside:avoid}
+.packlist h4{margin:0 0 6px;font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em} /* Runde 48: Kopf-Größe wie .day h3; Runde 54: 1,1rem + Versalien */
 /* Runde 52: kein Padding-/Rand-Override mehr — Punktzeilen erben die Basis-li-Regel
    (padding 4px 0 + dezente Linientrennung) und haben damit exakt denselben
    Zeilen-Abstand wie die Task-Zeilen in den Tageskarten */
@@ -131,7 +134,7 @@ i.who{cursor:pointer}
 /* Info-Kacheln (Runde 41, Supabase: cards): Kopf (⠿ ▾ Titel Farb-Kreis ✕) + ein editierbarer
    Textblock (cards.info, Zeilenumbrüche = Stichpunkte); keine Punkte/Entwurfszeile mehr;
    alle Kacheln in einer Liste untereinander, ohne Zwischenüberschriften */
-.infolist .info h4{font-size:1rem;color:var(--accent)} /* Runde 48: wie .day h3 */
+.infolist .info h4{font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em} /* Runde 48: wie .day h3; Runde 54: 1,1rem + Versalien */
 .infolist .info h4 a{color:inherit}
 /* Textblock unter dem Kopf — Glyphkante buendig zum Titel (45px Kopf-Spalten + 3px Titel-Padding + 4px) */
 .infotext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 55px;font-size:.93rem;cursor:text} /* Runde 48: wie die Task-Zeilen; Runde 50: Glyphkante = Titelkante (neues Raster) */
@@ -160,7 +163,7 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .dayhead h3{flex:1;padding-left:3.5px} /* Runde 50: Datum auf neuer Task-Textkante (69px ab Kartenaußenkante) */
 /* Caret in der Box-Spalte (seit Runde 11; Runde 34: Linien-Chevron als 16px-SVG, gleiche 1,5px-Starke wie die Leisten-Icons) */
 .caret{flex:none;width:16px;margin-right:0;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer} /* Runde 50: Abstand kommt uniform aus dem Kopf-gap (10px) */
-.caret svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.caret svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round} /* Runde 54: Caret 18 px (Box bleibt 16 px — Mittellinie wandert nicht) */
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks{display:none} /* Runde 51: .sub entfallen */
 .day.collapsed{margin-bottom:8px}
@@ -199,7 +202,7 @@ li.donetog button.del{margin-left:auto;margin-top:2px;margin-right:7px} /* Runde
 .day[data-color="sky"]{background:var(--csky)}
 .day[data-color="violet"]{background:var(--cviolet)}
 /* Picker-Popup (Runde 47): öffnet sich unter dem Farb-Kreis (zweite Kopfposition, links) */
-.swatches{position:absolute;top:36px;left:26.5px;z-index:40;display:flex;gap:7px;align-items:center; /* Runde 50: Weisser Kreis mittig unter dem Kreis (neues Raster) */
+.swatches{position:absolute;top:36px;left:27.2px;z-index:40;display:flex;gap:7px;align-items:center; /* Runde 54: Weisser Kreis mittig unter dem 17px-Kreis (Diff 0) */
 background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 /* Picker-Popup (Runde 46): öffnet sich unter dem Farb-Kreis oben links — eingeklappt genauso (Kopf bleibt stehen) */
 /* Popup-Kreise im gleichen Look wie das Kachel-Icon: weisser Rand um die Farbe, 1px feine Aussenlinie */
@@ -209,33 +212,40 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 .sw-rose{background:var(--srose)}.sw-amber{background:var(--samber)}.sw-lime{background:var(--slime)}
 .sw-mint{background:var(--smint)}.sw-sky{background:var(--ssky)}.sw-violet{background:var(--sviolet)}
 .sw-white{background:var(--card)}
-/* Farb-Icon (Runde 21): kein Halbmond-Zeichen mehr, sondern ein durchgaengig gefuellter Kreis in der Tonfarbe;
-   ohne Ton = weisser Kreis mit grauem Rand */
-.lbtn.cbtn{width:15px;height:15px;min-width:15px;border-radius:50%;border:1.5px solid #8d8478;
-  background:var(--card);opacity:1}
+/* Farb-Icon (Runde 54): wieder als Halbmond — linke Hälfte aktueller Ton (ohne Ton neutrales Grau),
+   rechte Hälfte Off-White: Signal „Farbton ändern". Popup-Kreise (.sw) bleiben volle Tonfarbe */
+.lbtn.cbtn{width:17px;height:17px;min-width:17px;border-radius:50%;border:1.5px solid #8d8478;
+  background:linear-gradient(90deg,var(--faint) 0 50%,var(--card) 50% 100%);opacity:1} /* Runde 54: Kreis 17 px */
 .lbtn.cbtn:hover{border-color:var(--ink)}
 /* Kopf (Runde 47): in allen drei Kachelarten einheitlich `Caret Kreis Titel ✕` — das Caret sitzt
    ganz links (-2px-Feinjustierung wie die Zeilen-Griffe, Mittellinie = ⠿-Spalte), der Farb-Kreis
    direkt dahinter (Mittellinie = Kästchen-Spalte); beide höhenzentriert auf der Kopfzeile */
 .dayhead .caret,.packhead .caret{margin-left:0} /* Runde 50: Caret-Mittellinie = Griffe-Spalte im neuen Raster */
-.dayhead .cbtn,.packhead .cbtn{margin-left:.5px;margin-right:0} /* Runde 50: Kreis-Mittellinie = Kaestchen-Spalte (Diff 0) */
+.dayhead .cbtn,.packhead .cbtn{margin-left:-.5px;margin-right:0} /* Runde 54: Kreis 17 px — Feinjustur, Mittellinie bleibt = Kaestchen-Spalte (Diff 0) */
 /* Kopf-Aufbau einheitlich über alle Tabs (Runde 38): wie bei den Packkarten —
    ✕ ganz rechts, mittig über der ✕-Spalte der Tasks; Farb-Kreis eine Stelle links daneben */
 /* Kopf (Runde 44): nur noch Caret/Titel/✕ — der Farb-Kreis sitzt unten rechts in der Karte */
 .packhead button.del{margin-left:auto;color:var(--accent);opacity:.75}
 .dayhead button.del{color:var(--accent);opacity:.75}
+/* Kopf-✕ (Runde 54): im Kreis wie der Farb-Punkt (17 px, 1,5 px Außenlinie, Fläche --card,
+   8 px Balken innen) — hebt sich klar von den nackten Zeilen-✕ ab und signalisiert „betrifft die Kachel" */
+.dayhead button.del,.packhead button.del{width:17px;height:17px;min-width:17px;border-radius:50%;
+  border:1.5px solid #8d8478;background:var(--card)}
+.dayhead button.del:hover,.packhead button.del:hover{border-color:var(--ink)}
+.dayhead button.del::before,.dayhead button.del::after,
+.packhead button.del::before,.packhead button.del::after{width:8px}
 /* Runde 39: ausgeblendete Tage — kein Chip-Pfad mehr; der Tag ist weg und kommt nur über ↶/↷ zurück
    (der Schalter selbst bleibt in der DB, die Tasks des Tages bleiben unangetastet) */
 .day.hiddenday{display:none}
 /* Mit Ton: weisser Ring um die Farbflaeche + 1px feine dunkle Aussenlinie (wie in den Popup-Kreisen) */
 .lbtn.cbtn[data-tone]{border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
 .lbtn.cbtn[data-tone]:hover{border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.38)}
-.lbtn.cbtn[data-tone="rose"]{background:var(--srose)}
-.lbtn.cbtn[data-tone="amber"]{background:var(--samber)}
-.lbtn.cbtn[data-tone="lime"]{background:var(--slime)}
-.lbtn.cbtn[data-tone="mint"]{background:var(--smint)}
-.lbtn.cbtn[data-tone="sky"]{background:var(--ssky)}
-.lbtn.cbtn[data-tone="violet"]{background:var(--sviolet)}
+.lbtn.cbtn[data-tone="rose"]{background:linear-gradient(90deg,var(--srose) 0 50%,var(--card) 50% 100%)}
+.lbtn.cbtn[data-tone="amber"]{background:linear-gradient(90deg,var(--samber) 0 50%,var(--card) 50% 100%)}
+.lbtn.cbtn[data-tone="lime"]{background:linear-gradient(90deg,var(--slime) 0 50%,var(--card) 50% 100%)}
+.lbtn.cbtn[data-tone="mint"]{background:linear-gradient(90deg,var(--smint) 0 50%,var(--card) 50% 100%)}
+.lbtn.cbtn[data-tone="sky"]{background:linear-gradient(90deg,var(--ssky) 0 50%,var(--card) 50% 100%)}
+.lbtn.cbtn[data-tone="violet"]{background:linear-gradient(90deg,var(--sviolet) 0 50%,var(--card) 50% 100%)}
 /* Fusszeilen-✓ (Runde 39, dezenter Ton Runde 42): festes 17x17-Feld, das in jedem Fall stehen bleibt —
    die Karte springt nie und der Abstand nach unten bleibt gleich.
    Ohne erledigte Eintraege: kein Zeichen, kein Rand (das Feld ist schlicht unsichtbar).

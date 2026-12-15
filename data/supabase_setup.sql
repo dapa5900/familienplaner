@@ -170,7 +170,7 @@ insert into public.tasks (id, day_key, label, who, done, ord, hidden) values
  ('t15','2026-12-18','Plan B: Rotkraut machen (falls Donnerstag nicht geschafft)','D',false,4,false),
  ('t16','2026-12-19','Vormittags: Kino (Kinderfilm) + kurz Weihnachtsmarkt + Kaffee','T',false,1,false),
  ('t17','2026-12-19','Vorgezogene Bescherung','T',false,2,false),
- ('t18','2026-12-19','Abends: Entenbraten mit Rotkraut, Rosenkohl, Klößen — Ente + Rosenkohl bringen Mama & Papa mit ✓ · D: Klöße (Teig besorgt) + Rotkraut (fertig aus Do/Fr)','D',false,3,false),
+ ('t18','2026-12-19','Abends: Entenbraten mit Rotkraut, Rosenkohl, Klößen — Ente + Rosenkohl bringen Mama & Papa mit · D: Klöße (Teig besorgt) + Rotkraut (fertig aus Do/Fr)','D',false,3,false),
  ('t19','2026-12-20','Abends: Weihnachtsgeschenke einpacken (wenn die Kinder nicht dabei sind)','D',false,1,false),
  ('t20','2026-12-20','Wäscherunde 2','T',false,2,false),
  ('t39','2026-12-20','Wohnung putzen vor der Abreise — bis zum Wochenende muss es erledigt sein','D',false,3,false),
@@ -181,7 +181,7 @@ insert into public.tasks (id, day_key, label, who, done, ord, hidden) values
  ('t25','2026-12-22','Abfahrt fertig: Alfie aus der Schule, Auto beladen (auch Geschenke-Kistchen, Luftbett, Schlafsack)','D',false,1,false),
  ('t26','2026-12-22','Zuhause vor Abreise: Restmüll raus, Pflanzen versorgen, Heizung runter, Fenster zu, Post/Zeitungen + Pakete bedacht (Glas/Papier/Pfand sind schon vorher erledigt → t37)','T',false,2,false),
  ('t27','2026-12-22','Auto-Snacks/Getränke für die Fahrt einladen','T',false,3,false),
- ('t28','2026-12-22','Check-in [[Unterkunft Braunschweig|https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig]] ab 15:00 · Frühstück am nächsten Morgen inklusive ✓','D',false,4,false),
+ ('t28','2026-12-22','Check-in [[Unterkunft Braunschweig|https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig]] ab 15:00 · Frühstück am nächsten Morgen inklusive','D',false,4,false),
  ('t29','2026-12-23','Ankunft Jülich · mit Bruder anschauen: Heiligabend-Plan, Essens-Beiträge, Waschtermin','D',false,1,false),
  ('t32','2026-12-27','Waschgang beim Bruder (einmal) — am 27., damit genug Zeit zum Trocknen bleibt','T',false,1,false),
  ('t33','2026-12-29','Check-in [[Unterkunft Eisenach|https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach]] 15:00–23:00 — Zahlung VOR ORT: 76,50 €, Kreditkarte einpacken!','D',false,1,false),
@@ -247,7 +247,7 @@ insert into public.infonotes (id, label, ord, hidden) values
  ('inf1','**Diese Woche:** **Mo** nachm. Tina nicht da · **Di** nachm. Impfen Alfie · **Mi** nachm. frei · **Do** nachm. Kinderschwimmen Freddie · **Fr** Kita-Weihnachtsfeier · **Fr–So** Großeltern (Tinas Eltern) zu Besuch',1,false),
  ('inf2','**Ferien:** Berlin 23.12.–02.01. · letzter Schultag Di 22.12. · Schule wieder Mo 4.1.',2,false),
  ('inf3','**Mengen und Wäsche:** Wir reisen 22.12.–2.1. (12 Tage). Gewaschen wird einmal am **So, 27.12. in Jülich** (bei Daniels Bruder, muss bis zur Abreise 29.12. trocken sein) → frische Wäsche für **22.–28.12. (7 Tage + Puffer = 8)** und für **29.12.–2.1. (5 Tage)**. Unterhosen/Socken/T-Shirts täglich gewechselt, Hosen nur ca. alle 3–4 Tage.',3,false),
- ('inf4','**Bettwäsche:** Hotels und Gastgeber haben welche — nicht einpacken. Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten ✓) ist verplant.',4,false)
+ ('inf4','**Bettwäsche:** Hotels und Gastgeber haben welche — nicht einpacken. Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten) ist verplant.',4,false)
 on conflict (id) do nothing;
 
 -- RUNDE 41: Infos-Kacheln = Titel + EIN Textblock (cards.info, Zeilenumbruch = Stichpunkt).
@@ -295,7 +295,7 @@ Gewaschen wird einmal am **So, 27.12. in Jülich** (bei Daniels Bruder, muss bis
 → frische Wäsche für **22.–28.12. (7 Tage + Puffer = 8)** und für **29.12.–2.1. (5 Tage)**.
 Unterhosen/Socken/T-Shirts täglich gewechselt, Hosen nur ca. alle 3–4 Tage.',null,5,false),
   ('inf4','Bettwäsche','Hotels und Gastgeber haben welche — nicht einpacken.
-Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten ✓) ist verplant.',null,6,false)
+Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten) ist verplant.',null,6,false)
 on conflict (id) do nothing;
 
 insert into public.carditems (id, card_id, label, ord, hidden) values
@@ -320,5 +320,5 @@ insert into public.carditems (id, card_id, label, ord, hidden) values
   ('ci_inf3_3','inf3','→ frische Wäsche für **22.–28.12. (7 Tage + Puffer = 8)** und für **29.12.–2.1. (5 Tage)**.',3,false),
   ('ci_inf3_4','inf3','Unterhosen/Socken/T-Shirts täglich gewechselt, Hosen nur ca. alle 3–4 Tage.',4,false),
   ('ci_inf4_1','inf4','Hotels und Gastgeber haben welche — nicht einpacken.',1,false),
-  ('ci_inf4_2','inf4','Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten ✓) ist verplant.',2,false)
+  ('ci_inf4_2','inf4','Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten) ist verplant.',2,false)
 on conflict (id) do nothing;
