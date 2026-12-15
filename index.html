@@ -131,7 +131,7 @@ i.who{cursor:pointer}
    zu den Vollbreite-Kacheln der anderen Tabs, Mittelsäule exakt zentriert (Grid füllt die ganze Breite) */
 .packlist{column-count:3;column-gap:9px} /* Runde 56: 9px — 3x270+2x9=828 exakt, Spalte 3 endet kantengleich (Pixel-Rundung behoben) */
 @media (max-width:640px){.packlist{column-count:2}}
-@media (max-width:360px){.packlist{column-count:1}} /* Runde 66: 2 Spalten bis in die Phone-Klasse (bis 430 px waren frueher 1); einspaltig nur noch unter 360 px (Notanker) */
+@media (max-width:430px){.packlist{column-count:1}} /* Runde 69: auf Wunsch zurueckgebaut — 2 Spalten auf Phone-Breite zerhacken die Karten; 1 Spalte bis 430 px (Stand wie vor Runde 66) */
 .packlist .info{margin-bottom:10px;break-inside:avoid;-webkit-column-break-inside:avoid}
 .packlist h4{margin:0 0 6px;font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em} /* Runde 48: Kopf-Größe wie .day h3; Runde 54: 1,1rem + Versalien */
 /* Runde 52: kein Padding-/Rand-Override mehr — Punktzeilen erben die Basis-li-Regel
