@@ -18,9 +18,10 @@ html{scrollbar-gutter:stable}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
 /* Kopf (Runde 20): gleich breite Kachele wie die Karten darunter, moderne Systemsans, nur Titel + Subline */
 header{padding:0;margin:0 0 4px}
-header .band{border:1px solid #8d8478;border-radius:14px;background:#e4ded1;padding:16px 20px}
+/* Kopf invertiert (Runde 30): dunkles Akzent-Band, Typo in Kachelweiss */
+header .band{border:1px solid #35302a;border-radius:14px;background:var(--accent);color:#fdfbf6;padding:16px 20px}
 header h1{margin:0;font-weight:650;font-size:1.5rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
-header p{margin:5px 0 0;opacity:.7;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
+header p{margin:5px 0 0;color:#efe9dd;opacity:.85;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
 .wrap{max-width:860px;margin:0 auto;padding:16px}
 .banner{background:#f7f5f0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:.88rem;margin:14px 0}
 /* Leiste (Runde 25/28): Tabs links, Aktionen rechtsbuendig, klebt beim Scrollen oben —
@@ -30,17 +31,20 @@ background-attachment:fixed;background-size:160px;padding-top:8px;margin:22px 0 
 display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:56px;pointer-events:none;
 background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;
+opacity:0;transition:opacity .15s;
 -webkit-mask-image:linear-gradient(#000 0,#000 20px,transparent 56px);
         mask-image:linear-gradient(#000 0,#000 20px,transparent 56px)}
+/* Fade nur wenn die Leiste wirklich klebt — sonst steht er unnoetig ueber der ersten Kachel (Runde 30) */
+.tabs.stuck::after{opacity:1}
 .tabpills{display:flex;gap:8px;flex-wrap:wrap}
 .tabpills button{font:inherit;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
-border:1px solid #8d8478;border-radius:999px;padding:6px 18px;background:transparent;cursor:pointer}
+border:1px solid #8d8478;border-radius:14px;padding:6px 18px;background:transparent;cursor:pointer}
 .tabpills button:hover{border-color:var(--ink)}
-.tabpills button.on{background:var(--ink);color:#fdfcf9;border-color:var(--ink)}
+.tabpills button.on{background:var(--ink);color:#fdfcf9;border-color:#fdfbf6}
 /* Aktionen rechts: gleiche Zurueckhaltung wie der Karten-Caret, einfarbig grau */
 .baricons{margin-left:auto;display:flex;gap:8px;align-items:center}
 .bbtn{width:32px;height:32px;padding:0;background:transparent;color:var(--muted);
-border:1px solid #8d8478;border-radius:9px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+border:1px solid #8d8478;border-radius:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .bbtn:hover{color:var(--ink);border-color:var(--ink)}
 .bbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .bbtn .car{font-size:1.2rem;line-height:1;font-weight:600}
@@ -55,9 +59,10 @@ h2{display:inline-block;font-size:.76rem;letter-spacing:.14em;text-transform:upp
 border:1px solid #8d8478;border-radius:999px;padding:5px 14px;margin:18px 0 12px;background:transparent}
 .day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;position:relative}
 .day h3{margin:0 0 2px;font-size:1rem}
-/* Infozeile in exakt der Textspalte der Tasks: links Einzug wie Kopf (Spacer+Caret+Abstand),
+/* Infozeile in exakt der Textspalte der Tasks: links Einzug wie Kopf (Spacer+Caret+Abstand)
+   plus 3px Label-Innenabstand (Runde 30: Glyphenflucht, nicht Boxflucht),
    rechts 69px Abstand = Wer-Chip + ✕ + 12px Chip-Abstand (Runde 22), damit Umbrueche mit den Task-Texten fluchten */
-.day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:49px;margin-right:69px}
+.day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:52px;margin-right:69px}
 /* Heute-Karte (Runde 20): kein Badge mehr, nur ein etwas dunklerer Rand */
 .day.today{border-color:#a29889}
 ul{list-style:none;margin:6px 0 0;padding:0}
@@ -108,7 +113,7 @@ i.who{cursor:pointer}
 body:not(.show-past) .day.past{display:none}
 /* Dynamische Packlisten und Tasks */
 .packhead{display:flex;align-items:center;gap:6px;margin-bottom:6px;cursor:pointer;touch-action:manipulation}
-.packhead h4{flex:0 1 auto;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.packhead h4{flex:0 1 auto;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:3px} /* Listenname auf Punkt-Textkante (Runde 30) */
 .lbtn{border:none;background:none;cursor:pointer;font-size:.9rem;padding:0;opacity:.5;
   display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;line-height:1}
 .lbtn:hover{opacity:1}
@@ -121,7 +126,7 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .dayhead{display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
 /* Spacer in der Griff-Spalte, damit das Datum wie die Task-Labels einrueckt */
 .dayhead::before{content:'';flex:none;width:14px;height:16px}
-.dayhead h3{flex:1}
+.dayhead h3{flex:1;padding-left:3px} /* 3px wie das Label-Innenpadding — Datum beginnt auf der Task-Textkante (Runde 30) */
 /* Caret in der Box-Spalte (seit Runde 11, Runde 28/29-Rückbau: bleibt links über den Kästchen):
    Mittellinie = Mittellinie von Griff/Kaestchen; 7px Abstand huellt die fruehere Spaltenbreite ein */
 .caret{flex:none;width:16px;margin-right:7px;text-align:center;color:var(--muted);font-size:.95rem;font-weight:600;cursor:pointer}
@@ -196,7 +201,7 @@ li.draft input.draftinput,.irowdraft input.draftinput{flex:1;font:inherit;color:
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
 li.draft input.draftinput::placeholder,.irowdraft input.draftinput::placeholder{color:#b6ada2}
 /* Placeholder/Text der Entwurfszeile startet exakt in der Label-Spalte (3,5px nach rechts) */
-li.draft input.draftinput{padding-left:8.5px}
+li.draft input.draftinput{padding-left:10px} /* Placeholder startet auf der Task-Textkante: Zeile bei 42 + 10 = 52 (Runde 30) */
 li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:#fffdf5}
 /* Icon ohne erledigte Eintraege: ausgegraut, Klick ohne Wirkung */
 .lbtn.off,.lbtn.off:hover{opacity:.22;cursor:default}
@@ -374,6 +379,17 @@ document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
   };
 });
 applyTab();
+
+// ===== Fade unter der Leiste nur im geklebten Zustand (Runde 30) =====
+// Ungeklebt wuerde der 56px-Bereich sonst ruhig ueber der obersten Kachel stehen.
+(function(){
+  const tabsEl=document.getElementById('tabs');
+  function updSticky(){tabsEl.classList.toggle('stuck',tabsEl.getBoundingClientRect().top<=0.5);}
+  addEventListener('scroll',updSticky,{passive:true});
+  addEventListener('resize',updSticky);
+  addEventListener('load',updSticky);
+  updSticky();
+})();
 
 // ===== Karten ein-/ausklappen (Tages- + Packkarten, pro Geraet gemerkt) =====
 let COLLAPSED=[];
