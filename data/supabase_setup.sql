@@ -342,3 +342,10 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Anti-Pause (Runde 65): der taegliche GitHub-Actions-Keepalive (.github/workflows/keepalive.yml)
+-- liest genau eine Zeile aus dieser leeren Mini-Tabelle. Nur Requests, die wirklich Postgres
+-- erreichen, zaehlen als Aktivitaet fuer den Free-Plan (health-Checks ohne Query pausieren das
+-- Projekt trotzdem). select-Recht fuer anon wie ueblich.
+create table if not exists public.keepalive (id int primary key default 1, note text, ran_at timestamptz);
+grant select on public.keepalive to anon;

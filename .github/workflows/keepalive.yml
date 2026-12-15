@@ -1,0 +1,54 @@
+# Anti-Pause (Runde 65): Supabase pausiert Free-Projekte nach ~7 Tagen ohne Datenbank-Aktivitaet.
+# Dieser Workflow liest taeglich eine Zeile aus der leeren Mini-Tabelle "keepalive" â€” nur Requests,
+# die echt Postgres erreichen, zaehlen (health-Checks ohne Query pausieren trotzdem, HTTP 401/200
+# ohne Query sind wertlos). Ein pausiertes Projekt antwortet mit HTTP 540 -> der Lauf geht rot.
+# Der Herzschlag-Commit auf Branch "heartbeat" haelt ausserdem den GitHub-Cron am Leben:
+# oeffentliche Repos verlieren ihre schedule-Triggers nach 60 Tagen ohne Repo-Aktivitaet.
+# Der Key ist deroeffentliche Publishable-Key der Seite (steht genauso in index.html) â€” kein Geheimnis.
+name: keepalive
+on:
+  schedule:
+    - cron: "23 6 * * *"   # taeglich 06:23 UTC (knapp nach 7 Tagen immer >=6 Frischhalte-Laeufe)
+  workflow_dispatch:        # manuell anstossbar (Actions -> Keepalive -> Workflow ausfuehren)
+permissions:
+  contents: write           # fuer den Herzschlag-Commit auf Branch "heartbeat"
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Echte Datenbank-Lesung (haelt das Projekt wach)
+        run: |
+          set -u
+          url="https://myecfezqculekkiovsyb.supabase.co/rest/v1/keepalive?select=id&limit=1"
+          key="sb_publishable_0bXH0qv97WXWEyuec0aZKw_h37atRJn"
+          attempt=0; delay=2; code=000
+          while :; do
+            attempt=$((attempt+1))
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 -H "apikey: $key" -H "Authorization: Bearer $key" "$url") || code=000
+            echo "GET keepalive -> HTTP $code (Versuch $attempt)"
+            case "$code" in
+              200) break ;;
+              540) echo "::error::Supabase-Projekt pausiert (HTTP 540) â€” im Dashboard unter Projekten auf Resume klicken."; exit 1 ;;
+              000|429|5*) if [ "$attempt" -ge 4 ]; then echo "::error::Keepalive fehlgeschlagen (HTTP $code)"; exit 1; fi; sleep "$delay"; delay=$((delay*2)) ;;
+              *) echo "::error::Unerwarteter HTTP-Status $code"; exit 1 ;;
+            esac
+          done
+          echo "Supabase myecfezqculekkiovsyb ist wach (HTTP $code, $(date -u +%Y-%m-%dT%H:%M:%SZ))" >> "$GITHUB_STEP_SUMMARY"
+      - name: Herzschlag-Commit auf Branch heartbeat
+        run: |
+          set -u
+          git init -q repo && cd repo
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads origin heartbeat >/dev/null 2>&1; then
+            git fetch -q --depth=1 origin heartbeat
+            git checkout -q FETCH_HEAD -b heartbeat
+          else
+            git checkout -q -b heartbeat
+          fi
+          git config user.name "keepalive-bot"
+          git config user.email "keepalive-bot@users.noreply.github.com"
+          printf '{"ranAtUtc":"%s","project":"myecfezqculekkiovsyb","restStatus":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$code" > keepalive.json
+          git add keepalive.json
+          git commit -q -m "keepalive heartbeat $(date -u +%Y-%m-%dT%H:%M:%SZ) [skip ci]" || { echo "nichts zu committen"; exit 0; }
+          git push -q origin heartbeat
+          echo "Herzschlag gepusht (Branch heartbeat) â€” haelt den 60-Tage-Cron aktiv" >> "$GITHUB_STEP_SUMMARY"
