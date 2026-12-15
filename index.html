@@ -11,6 +11,8 @@
 --crose:#f9f0ec;--camber:#faf3e1;--clime:#f3f7e8;--cmint:#edf4ef;--csky:#edf2f9;--cviolet:#f5f1fa;
 --srose:#d6a392;--samber:#cfae63;--slime:#a9bd7d;--smint:#87bda1;--ssky:#8cb0d4;--sviolet:#ab93c8;}
 *{box-sizing:border-box}
+/* Runde 21: Scrollbahn immer reserviert -> Tabwechsel verschiebt die Seite nicht seitlich */
+html{scrollbar-gutter:stable}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
 /* Kopf (Runde 20): gleich breite Kachele wie die Karten darunter, moderne Systemsans, nur Titel + Subline */
 header{padding:0;margin:0 0 4px}
@@ -19,7 +21,7 @@ header h1{margin:0;font-weight:650;font-size:1.5rem;letter-spacing:.12em;text-tr
 header p{margin:5px 0 0;opacity:.7;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
 .wrap{max-width:860px;margin:0 auto;padding:16px}
 .banner{background:#f7f5f0;border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:.88rem;margin:14px 0}
-/* Tabs (Runde 20): Tage / Listen / Extras — aktiver Tab als voller Pill */
+/* Tabs (Runde 20/21): Tage / Listen / Infos — aktiver Tab als voller Pill */
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 14px}
 .tabs button{font:inherit;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
 border:1px solid #8d8478;border-radius:999px;padding:6px 18px;background:transparent;cursor:pointer}
@@ -53,8 +55,11 @@ li.done .cb{border-color:#c9c2b9;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #8a8177;border-width:0 2px 2px 0;transform:rotate(45deg)}
 li.done span.tx{text-decoration:line-through;color:#a8a29e}
 i.who{cursor:pointer}
-/* Keep-Prinzip: Mehrfachspalten, höhenbalanciert — keine Zeilenlücken bei unterschiedlich langen Karten */
-.packlist{column-width:240px;column-gap:10px}
+/* Keep-Prinzip: feste 3 Spalten (Runde 21) — die Spaltenbreite darf sich beim Tabwechsel nicht veraendern;
+   erst auf schmalen Bildschirmen weniger Spalten */
+.packlist{column-count:3;column-gap:10px}
+@media (max-width:640px){.packlist{column-count:2}}
+@media (max-width:430px){.packlist{column-count:1}}
 .packlist .info{margin-bottom:10px;break-inside:avoid;-webkit-column-break-inside:avoid}
 .packlist h4{margin:0 0 6px;font-size:.92rem;color:var(--accent)}
 .packlist li{border-bottom:none;padding:2px 0;font-size:.88rem}
@@ -123,8 +128,17 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 .sw-rose{background:var(--srose)}.sw-amber{background:var(--samber)}.sw-lime{background:var(--slime)}
 .sw-mint{background:var(--smint)}.sw-sky{background:var(--ssky)}.sw-violet{background:var(--sviolet)}
 .sw-white{background:#fff}
-/* ◐ zeigt immer den aktuellen Ton der Karte (ohne Ton: neutral grau) */
-.lbtn.cbtn{font-size:1.05rem;opacity:.9;color:var(--muted)}
+/* Farb-Icon (Runde 21): kein Halbmond-Zeichen mehr, sondern ein durchgaengig gefuellter Kreis in der Tonfarbe;
+   ohne Ton = weisser Kreis mit grauem Rand */
+.lbtn.cbtn{width:15px;height:15px;min-width:15px;border-radius:50%;border:1.5px solid #8d8478;
+  background:var(--card);opacity:1}
+.lbtn.cbtn:hover{border-color:var(--ink)}
+.lbtn.cbtn[data-tone="rose"]{background:var(--srose);border-color:var(--srose)}
+.lbtn.cbtn[data-tone="amber"]{background:var(--samber);border-color:var(--samber)}
+.lbtn.cbtn[data-tone="lime"]{background:var(--slime);border-color:var(--slime)}
+.lbtn.cbtn[data-tone="mint"]{background:var(--smint);border-color:var(--smint)}
+.lbtn.cbtn[data-tone="sky"]{background:var(--ssky);border-color:var(--ssky)}
+.lbtn.cbtn[data-tone="violet"]{background:var(--sviolet);border-color:var(--sviolet)}
 /* Check-Icon im Kasten wie das Abhak-Kaestchen */
 button.doneeye{width:17px;height:17px;min-width:17px;font-size:.7rem;color:#8a8177;
   border:1.5px solid #d6d3d1;border-radius:4px;background:none}
@@ -203,7 +217,7 @@ button.fab.undo{color:var(--ink)}
 <nav class="tabs" id="tabs">
 <button data-tab="days" class="on">Tage</button>
 <button data-tab="lists">Listen</button>
-<button data-tab="extras">Extras</button>
+<button data-tab="extras">Infos</button>
 </nav>
 
 <div class="tabpanel on" id="tab-days">
@@ -280,7 +294,8 @@ pastBtn.onclick = () => {
 };
 applyPast();
 
-// ===== Tabs (Tage / Listen / Extras) — pro Geraet gemerkt, Scroll nach oben beim Wechsel =====
+// ===== Tabs (Tage / Listen / Infos) — pro Geraet gemerkt, Scroll nach oben beim Wechsel =====
+// "Infos" (Panel-ID tab-extras) ist der Sammelort fuer alle zusaetzlichen Info-Bereiche (Unterkuenfte, Informationen, ...)
 const TABS=['days','lists','extras'];
 let TAB=localStorage.getItem('familienplaner-tab')||'days';
 if(TABS.indexOf(TAB)<0)TAB='days';
@@ -432,7 +447,7 @@ function doUndo(){
 }
 function newId(prefix){return prefix+Date.now();}
 
-// ===== Farbtoene pro Kachel (Spalte color; Picker ◐ rechts oben, Popup mit 6 Toenen + kein Ton) =====
+// ===== Farbtoene pro Kachel (Spalte color; Kreis rechts oben zeigt den Ton, Popup mit Weiss + 6 Toenen) =====
 const COLORKEYS=['rose','amber','lime','mint','sky','violet'];
 let OPENPOP=null;
 function closePop(){if(OPENPOP){OPENPOP.remove();OPENPOP=null;}}
@@ -440,13 +455,13 @@ document.addEventListener('click',function(e){if(OPENPOP&&!OPENPOP.contains(e.ta
 function applyColorAttr(el,c){
   if(!el)return;
   if(c)el.dataset.color=c;else el.removeAttribute('data-color');
-  // ◐ bekommt immer den aktuellen Ton der Karte
+  // der Farb-Kreis zeigt immer den aktuellen Ton der Karte
   const b=el.querySelector('.cbtn');
-  if(b){b.style.color=c?'var(--s'+c+')':'';b.title=c?'Farbton: '+c:'Farbton der Karte';}
+  if(b){if(c)b.dataset.tone=c;else delete b.dataset.tone;b.title=c?'Farbton: '+c:'Farbton der Karte';}
 }
 function colorButton(card,table,idGetter,cur,pick,extraGetter){
-  const b=document.createElement('button');b.className='lbtn cbtn';b.textContent='◐';b.title='Farbton der Karte';
-  if(cur())b.style.color='var(--s'+cur()+')';
+  const b=document.createElement('button');b.className='lbtn cbtn';b.title='Farbton der Karte';
+  if(cur())b.dataset.tone=cur();
   b.onclick=function(e){
     e.stopPropagation();
     if(OPENPOP&&OPENPOP._card===card){closePop();return;}
