@@ -20,8 +20,10 @@
 --crose:#f9f0ec;--camber:#faf3e1;--clime:#f3f7e8;--cmint:#edf4ef;--csky:#edf2f9;--cviolet:#f5f1fa;
 --srose:#d6a392;--samber:#cfae63;--slime:#a9bd7d;--smint:#87bda1;--ssky:#8cb0d4;--sviolet:#ab93c8;}
 *{box-sizing:border-box}
-/* Runde 21: Scrollbahn immer reserviert -> Tabwechsel verschiebt die Seite nicht seitlich */
-html{scrollbar-gutter:stable}
+/* Runde 21: Scrollbahn immer reserviert -> Tabwechsel verschiebt die Seite nicht seitlich.
+   Runde 49: scrollbar-gutter allein greift nicht in jedem Browser — overflow-y:scroll erzwingt
+   die Bahn in ALLE Tabs (auch wenn die Seite kurz ist), damit TAGE/LISTEN/INFOS identische Breite haben */
+html{scrollbar-gutter:stable;overflow-y:scroll}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
 /* Kopf (Runde 20): gleich breite Kachele wie die Karten darunter, moderne Systemsans, nur Titel + Subline */
 header{padding:0;margin:0 0 4px}
@@ -736,33 +738,50 @@ function autoInitial(name,exceptId){
 }
 function usedCount(id){return TASKS.filter(function(t){return t.who===id;}).length;}
 // Runde 42: optische Zentrierung der Initialen — CSS zentriert die Schrift-Laufweite (inkl. Innenabstand),
-// nicht den sichtbaren Buchstaben. Wir messen den Tinten-Kasten (Canvas) und schieben den Buchstaben
-// um den Differenzbetrag (max. ±1,5 px, auf 0,25 px gerundet) in einen inneren Span.
+// nicht den sichtbaren Buchstaben. Runde 49: Canvas-Metadaten (actualBoundingBox) liefern hier nur
+// Integer-Pixel und vermessen D falsch — wir rastern den Buchstaben stattdessen 20x und messen den
+// Tinten-Kasten per Pixel-Scan (dx aus der Anlaufpunktrelation, dy aus der zeilenbox-zentrierten Basislinie).
 let CHIP_NUDGE={};
 function chipNudge(txt){
   const key=txt;
   if(CHIP_NUDGE[key])return CHIP_NUDGE[key];
-  const probe=document.createElement('span');
+  const probe=document.createElement('i');
   probe.className='who'+(txt.length>1?' two':'');
-  probe.style.cssText='position:absolute;visibility:hidden;left:-99px;top:0;display:inline-block';
-  probe.textContent=txt;document.body.appendChild(probe);
+  probe.style.cssText='position:absolute;left:-99px;top:0';
+  const sp=document.createElement('span');sp.textContent=txt;probe.appendChild(sp);
+  document.body.appendChild(probe);
   const cs=getComputedStyle(probe);
-  const cv=document.createElement('canvas');const cx=cv.getContext('2d');
-  cx.font=cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
-  const m=cx.measureText(txt);
-  let lh=parseFloat(cs.lineHeight);
-  if(!isFinite(lh))lh=probe.offsetHeight;   // line-height:normal -> Zeilenbox-Höhe ablesen
+  const W=probe.offsetWidth,H=probe.offsetHeight;
+  const lhDom=sp.offsetHeight;                       // Zeilenbox-Hoehe im echten DOM (flex-zentriert)
   probe.remove();
-  const fAsc=m.fontBoundingBoxAscent,fDesc=m.fontBoundingBoxDescent;
-  const aAsc=m.actualBoundingBoxAscent,aDesc=m.actualBoundingBoxDescent;
-  if(![fAsc,fDesc,aAsc,aDesc].every(isFinite)){CHIP_NUDGE[key]={dx:0,dy:0};return CHIP_NUDGE[key];}
-  const halfLead=(lh-(fAsc+fDesc))/2;
-  const baseline=halfLead+fAsc;                       // Basislinie von der Zeilenbox-Oberkante
-  const inkMidY=baseline-(aAsc-aDesc)/2;              // Mitte des sichtbaren Buchstabens
-  const inkMidX=(-m.actualBoundingBoxLeft+m.actualBoundingBoxRight)/2; // Mitte der Tinte vom Anlaufpunkt
-  let dx=m.width/2-inkMidX, dy=lh/2-inkMidY;
-  const r4=v=>Math.max(-1.5,Math.min(1.5,Math.round(v*4)/4));
-  CHIP_NUDGE[key]={dx:r4(dx),dy:r4(dy)};
+  const S=20,fz=parseFloat(cs.fontSize)*S,fam=cs.fontFamily,wt=cs.fontWeight||'400';
+  const cv=document.createElement('canvas');cv.width=Math.ceil(W*S*2);cv.height=Math.ceil(H*S*3);
+  const cx=cv.getContext('2d');
+  cx.font=wt+' '+fz+'px '+fam;
+  cx.textBaseline='alphabetic';
+  const ox=Math.floor(cv.width/2),oy=Math.floor(cv.height*0.6);
+  cx.fillStyle='#000';cx.fillText(txt,ox,oy);
+  const mm=cx.measureText(txt);
+  const d=cx.getImageData(0,0,cv.width,cv.height).data;
+  let minX=1e9,maxX=-1,minY=1e9,maxY=-1;
+  for(let y=0;y<cv.height;y++)for(let x=0;x<cv.width;x++){
+    if(d[(y*cv.width+x)*4+3]>40){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+  }
+  let dx=0,dy=0;
+  if(maxX>0){
+    const inkMidXpx=(minX+maxX)/2-ox;                // Tinten-Mitte relativ zum Anlaufpunkt (S-fach)
+    dx=(mm.width/2-inkMidXpx)/S;                     // DOM-zentriert die Vorschubbreite (mm.width ist S-fach)
+    // vertikal: flex zentriert die Zeilenbox (lhDom) in der Bubble; Basislinie aus fontBoundingBox,
+    // Tinten-Mitte relativ zur Basislinie aus dem Raster
+    const fA=mm.fontBoundingBoxAscent/S,fD=mm.fontBoundingBoxDescent/S;
+    const lhNorm=fA+fD;
+    const baseFromTop=(lhDom-lhNorm)/2+fA;           // Basislinie von Zeilenbox-Oberkante
+    const inkTop=(oy-minY)/S,inkBot=(maxY-oy)/S;     // Tinten-Ober-/Unterkante ueber/unter der Basis
+    const inkMidY=(H-lhDom)/2+baseFromTop+(inkTop-inkBot)/2; // Tinten-Mitte in Bubble-Koordinaten
+    dy=H/2-inkMidY;
+  }
+  const r2=v=>Math.max(-2,Math.min(2,Math.round(v*4)/4));
+  CHIP_NUDGE[key]={dx:r2(dx),dy:r2(dy)};
   return CHIP_NUDGE[key];
 }
 function paintChip(chip,p){
