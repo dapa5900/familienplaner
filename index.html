@@ -18,7 +18,7 @@ html{scrollbar-gutter:stable}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
 /* Kopf (Runde 20): gleich breite Kachele wie die Karten darunter, moderne Systemsans, nur Titel + Subline */
 header{padding:0;margin:0 0 4px}
-header .band{border:1px solid #9a9287;border-radius:14px;background:#efece4;padding:16px 20px}
+header .band{border:1px solid #8d8478;border-radius:14px;background:#e4ded1;padding:16px 20px}
 header h1{margin:0;font-weight:650;font-size:1.5rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
 header p{margin:5px 0 0;opacity:.7;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
 .wrap{max-width:860px;margin:0 auto;padding:16px}
@@ -28,8 +28,10 @@ header p{margin:5px 0 0;opacity:.7;font-size:.7rem;font-weight:500;letter-spacin
 .tabs{position:sticky;top:0;z-index:30;background-color:var(--bg);background-image:var(--paper);
 background-attachment:fixed;background-size:160px;padding-top:8px;margin:22px 0 20px;
 display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.tabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:56px;
-background:linear-gradient(var(--bg) 0,var(--bg) 20px,rgba(242,240,234,0) 100%);pointer-events:none}
+.tabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:56px;pointer-events:none;
+background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;
+-webkit-mask-image:linear-gradient(#000 0,#000 20px,transparent 56px);
+        mask-image:linear-gradient(#000 0,#000 20px,transparent 56px)}
 .tabpills{display:flex;gap:8px;flex-wrap:wrap}
 .tabpills button{font:inherit;font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--ink);
 border:1px solid #8d8478;border-radius:999px;padding:6px 18px;background:transparent;cursor:pointer}
@@ -120,10 +122,9 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Spacer in der Griff-Spalte, damit das Datum wie die Task-Labels einrueckt */
 .dayhead::before{content:'';flex:none;width:14px;height:16px}
 .dayhead h3{flex:1}
-/* Caret (Runde 28) ganz rechts im Kopf; die fruehere Caret-Spalte links bleibt als leerer Spacer,
-   damit Datum/Titel weiter exakt mit den Labels der Zeilen fluchten (Diff 0px) */
-.caret{flex:none;width:16px;margin-left:4px;text-align:center;color:var(--muted);font-size:.95rem;font-weight:600;cursor:pointer}
-.carespacer{flex:none;width:16px;margin-right:7px}
+/* Caret in der Box-Spalte (seit Runde 11, Runde 28/29-Rückbau: bleibt links über den Kästchen):
+   Mittellinie = Mittellinie von Griff/Kaestchen; 7px Abstand huellt die fruehere Spaltenbreite ein */
+.caret{flex:none;width:16px;margin-right:7px;text-align:center;color:var(--muted);font-size:.95rem;font-weight:600;cursor:pointer}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks,.day.collapsed .sub{display:none}
 .day.collapsed{margin-bottom:8px}
@@ -275,11 +276,11 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 <button data-tab="extras">Infos</button>
 </div>
 <div class="baricons">
-<button id="undo" class="bbtn dis" title="Nichts rückgängig zu machen"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></button>
-<button id="redo" class="bbtn dis" title="Nichts wiederherzustellen"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
-<button id="collapse-all" class="bbtn" title="Alle Karten einklappen"><span class="car">▾</span></button>
+<button id="undo" class="bbtn dis" title="Nichts rückgängig zu machen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5 4 9 8.5 13.5"/><path d="M4 9h10.5a4.5 4.5 0 0 1 4.5 4.5v6"/></svg></button>
+<button id="redo" class="bbtn dis" title="Nichts wiederherzustellen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 20 9 15.5 13.5"/><path d="M20 9H9.5A4.5 4.5 0 0 0 5 13.5v6"/></svg></button>
 <button id="toggle-past" class="bbtn" title="Vergangene Tage ein-/ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg></button>
 <button id="people" class="bbtn" title="Personen der Zuweisung"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M5 20.5a7 7 0 0 1 14 0"/></svg></button>
+<button id="collapse-all" class="bbtn" title="Alle Karten einklappen"><span class="car">▾</span></button>
 </div>
 </nav>
 
@@ -1017,10 +1018,9 @@ function renderTasks(){
       head=document.createElement('div');head.className='dayhead';
       const h3=div.querySelector('h3');
       const caret=document.createElement('span');caret.className='caret';caret.textContent='▾';caret.title='Karte ein-/ausklappen';
-      const spacer=document.createElement('span');spacer.className='carespacer';
       const cbtn=colorButton(div,'daynotes',function(){return key;},function(){return DAYCOLORS[key]||null;},
         function(c){if(c)DAYCOLORS[key]=c;else delete DAYCOLORS[key];},function(){return {};});
-      div.insertBefore(head,h3);head.append(spacer,h3,cbtn,caret);
+      div.insertBefore(head,h3);head.append(caret,h3,cbtn);
       // Klick auf den Kopf (ausser auf Buttons) klappt die ganze Karte ein/aus
       head.onclick=function(e){
         if(e.target.closest('button'))return;
@@ -1236,7 +1236,6 @@ function packCard(l){
   const head=document.createElement('div');head.className='packhead';
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: Reihenfolge der Listen ändern';
   const caret=document.createElement('span');caret.className='caret';caret.textContent='▾';caret.title='Karte ein-/ausklappen';
-  const spacer=document.createElement('span');spacer.className='carespacer';
   const h4=document.createElement('h4');h4.textContent=l.title;h4.title='Klicken zum Umbenennen';
   const eye=document.createElement('button');eye.className='lbtn doneeye off';eye.textContent='✓';eye.title='Keine erledigten Punkte';
   const del=listDelButton(l);
@@ -1254,7 +1253,7 @@ function packCard(l){
   };
   attachListTitle(h4,l);
   initListDrag(card,hnd);
-  head.append(hnd,spacer,h4,cbtn,del,caret);card.appendChild(head);
+  head.append(hnd,caret,h4,cbtn,del);card.appendChild(head);
   const ul=document.createElement('ul');
   const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&!i.done;});
   its.forEach(function(it){ul.appendChild(itemRow(it,false));});
