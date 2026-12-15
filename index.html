@@ -35,8 +35,8 @@ border:1px solid #8d8478;border-radius:999px;padding:5px 14px;margin:18px 0 12px
 .day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px;position:relative}
 .day h3{margin:0 0 2px;font-size:1rem}
 /* Infozeile in exakt der Textspalte der Tasks: links Einzug wie Kopf (Spacer+Caret+Abstand),
-   rechts 57px Abstand = Breite von Wer-Chip + X, damit Umbrueche mit den Task-Texten fluchten */
-.day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:49px;margin-right:57px}
+   rechts 69px Abstand = Wer-Chip + ✕ + 12px Chip-Abstand (Runde 22), damit Umbrueche mit den Task-Texten fluchten */
+.day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:49px;margin-right:69px}
 /* Heute-Karte (Runde 20): kein Badge mehr, nur ein etwas dunklerer Rand */
 .day.today{border-color:#a29889}
 ul{list-style:none;margin:6px 0 0;padding:0}
@@ -122,7 +122,8 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Picker-Popup: Weiss + 6 Toene, oben rechts an der Karte; die Kreise zeigen die kraeftigere Stufe */
 .swatches{position:absolute;top:8px;right:8px;z-index:40;display:flex;gap:7px;align-items:center;
 background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
-.sw{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(0,0,0,.28);cursor:pointer;padding:0}
+/* Popup-Kreise im gleichen Look wie das Kachel-Icon: weisser Rand um die Farbe, 1px feine Aussenlinie */
+.sw{width:18px;height:18px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.24);cursor:pointer;padding:0}
 .sw:hover{transform:scale(1.12)}
 .sw.sel{outline:2px solid var(--ink);outline-offset:1px}
 .sw-rose{background:var(--srose)}.sw-amber{background:var(--samber)}.sw-lime{background:var(--slime)}
@@ -133,12 +134,15 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 .lbtn.cbtn{width:15px;height:15px;min-width:15px;border-radius:50%;border:1.5px solid #8d8478;
   background:var(--card);opacity:1}
 .lbtn.cbtn:hover{border-color:var(--ink)}
-.lbtn.cbtn[data-tone="rose"]{background:var(--srose);border-color:var(--srose)}
-.lbtn.cbtn[data-tone="amber"]{background:var(--samber);border-color:var(--samber)}
-.lbtn.cbtn[data-tone="lime"]{background:var(--slime);border-color:var(--slime)}
-.lbtn.cbtn[data-tone="mint"]{background:var(--smint);border-color:var(--smint)}
-.lbtn.cbtn[data-tone="sky"]{background:var(--ssky);border-color:var(--ssky)}
-.lbtn.cbtn[data-tone="violet"]{background:var(--sviolet);border-color:var(--sviolet)}
+/* Mit Ton: weisser Ring um die Farbflaeche + 1px feine dunkle Aussenlinie (wie in den Popup-Kreisen) */
+.lbtn.cbtn[data-tone]{border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.lbtn.cbtn[data-tone]:hover{border-color:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.38)}
+.lbtn.cbtn[data-tone="rose"]{background:var(--srose)}
+.lbtn.cbtn[data-tone="amber"]{background:var(--samber)}
+.lbtn.cbtn[data-tone="lime"]{background:var(--slime)}
+.lbtn.cbtn[data-tone="mint"]{background:var(--smint)}
+.lbtn.cbtn[data-tone="sky"]{background:var(--ssky)}
+.lbtn.cbtn[data-tone="violet"]{background:var(--sviolet)}
 /* Check-Icon im Kasten wie das Abhak-Kaestchen */
 button.doneeye{width:17px;height:17px;min-width:17px;font-size:.7rem;color:#8a8177;
   border:1.5px solid #d6d3d1;border-radius:4px;background:none}
@@ -164,8 +168,9 @@ li.draft input.draftinput{padding-left:8.5px}
 li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:#fffdf5}
 /* Icon ohne erledigte Eintraege: ausgegraut, Klick ohne Wirkung */
 .lbtn.off,.lbtn.off:hover{opacity:.22;cursor:default}
-/* Controls rechts (Chip, Papierkorb, Erledigt-Icon): gemeinsam vertikal zentriert; Chip->Korb groesserer Abstand */
-.ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;padding-top:2px}
+/* Controls rechts (Chip, Papierkorb, Erledigt-Icon): gemeinsam vertikal zentriert; Chip->Korb groesserer Abstand;
+   12px Innenabstand links = Distanz Textende -> Wer-Chip (plus Zeilen-Gap 6px = 18px, Runde 22) */
+.ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;padding-top:2px;padding-left:12px}
 .ctrls .del{margin-left:5px}
 .block-label{font-size:.68rem;color:var(--muted);padding:2px 10px;margin:8px 0 2px;display:inline-block;border:1px solid #b9b0a3;border-radius:999px;text-transform:uppercase;letter-spacing:.1em}
 /* Loesch-Kreuz: zwei CSS-Balken (2px dick, 10px lang) wie das Plus der Entwurfszeile, kein Fontzeichen */
