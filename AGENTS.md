@@ -43,7 +43,9 @@ Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900
 - Sprache: Deutsch. Einzelne statische HTML-Datei, System-Fonts, Tageskarten (ein Tag = eine Karte).
 - **Wer-Chips: genau einer pro Task, nur D oder T.** Klick aufs Icon wechselt D<->T und speichert in `todos.who`. Kein Dropdown neben dem Task.
 - **Keine Zeit-Chips im Task** — Timing steht in der `.sub`-Zeile der Tageskarte (seit 15.12. in der Tabelle `daynotes`, nicht mehr im HTML).
-- **Tageskarten einklappbar:** Klick auf den Kartenkopf (Datum) klappt die Karte, der schwebende `▾`/`▴`-Button klappt alle ein/aus; Zustand liegt im localStorage des Geräts.
+- **Karten einklappbar (Tage + Packlisten):** Klick auf den Kartenkopf klappt die Karte, der schwebende `▾`/`▴`-Button klappt alle Karten gemeinsam ein/aus; Zustand liegt im localStorage des Geräts (Tage unter `data-date`, Packkarten unter ihrer `list_id`).
+- **Neue Einträge als Inline-Zeile, kein Popup:** Das `＋` sitzt unten in der Kachel wie ein leeres Abhak-Kästchen; Klick fügt eine Zeile mit Eingabefeld ein — Enter speichert, Esc/leer bricht ab; `↶` macht die Anlage rückgängig.
+- **Erledigte Zeilen = normale Zeilen:** Griff, Kästchen (Haken dezent grau), Label, Chip, Papierkorb; nur das Label ist durchgestrichen.
 - **Maps-Links inline im Tasktext**, Linktext = der Familienname des Ortes (z. B. "Kino Toni", "Familienpraxis Weißensee"), Strasse nur in der Maps-URL. Kein Maps-Link fuer Zuhause/Garten.
 - Keine Status-/Meta-Boxen oben (kein Sammelphasen-Banner, keine Orte-Uebersicht).
 - **Abhaken ist Supabase-gesteuert** (alle Geräte sehen dasselbe). Task-Inhalte/IDs pflegt weiterhin der Assistent per Chat; IDs sind der Schluessel zur Datenbank, nie umnummerieren.

@@ -26,15 +26,16 @@ ul{list-style:none;margin:6px 0 0;padding:0}
 li{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px dashed #eee7dd;font-size:.93rem}
 li:last-child{border-bottom:none}
 li input[type=checkbox]{margin-top:4px;accent-color:var(--green);width:15px;height:15px;flex:none;cursor:pointer}
-li.done span{text-decoration:line-through;color:var(--muted)}
+li.done span:not(.handle):not(.cb):not(.ctrls){text-decoration:line-through;color:var(--muted)}
 .who{display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;width:22px;height:20px;border-radius:99px;white-space:nowrap;flex:none}
 li>span:not(.cb):not(.handle):not(.ctrls){flex:1}
 li .ctrls{flex:none}
 li a{color:var(--accent)}
 .wD{background:var(--chipD);color:#276b4a}.wT{background:var(--chipT);color:#a4541c}.wK{background:var(--chipK)}.wG{background:var(--chipG)}
 .cb{display:inline-block;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;vertical-align:-3px;margin-right:7px;flex:none;margin-top:3px}
-li.done .cb{background:#16a34a;border-color:#16a34a;position:relative}
-li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* erledigter Haken dezent grau (wie das Kopf-Check), nicht gruen */
+li.done .cb{border-color:#c9c2b9;position:relative}
+li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #8a8177;border-width:0 2px 2px 0;transform:rotate(45deg)}
 li.done span.tx{text-decoration:line-through;color:#a8a29e}
 i.who{cursor:pointer}
 .packlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
@@ -49,7 +50,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 /* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
 body:not(.show-past) .day.past{display:none}
 /* Dynamische Packlisten und Tasks */
-.packhead{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.packhead{display:flex;align-items:center;gap:6px;margin-bottom:6px;cursor:pointer;touch-action:manipulation}
 .packhead h4{flex:1;margin:0}
 .lbtn{border:none;background:none;cursor:pointer;font-size:.9rem;padding:0;opacity:.5;
   display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;line-height:1}
@@ -63,10 +64,13 @@ li.empty{color:var(--muted);font-style:italic}
 /* Tageskopf: Datum links, Icon rechts (immer sichtbar) */
 .dayhead{display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
 .dayhead h3{flex:1}
-.dayhead .caret{flex:none;width:10px;color:var(--muted);font-size:.75rem}
+.caret{flex:none;width:10px;color:var(--muted);font-size:.75rem}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks,.day.collapsed .sub,.day.collapsed button.addtask{display:none}
 .day.collapsed{margin-bottom:8px}
+/* Packkarte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt */
+.info[data-list].collapsed ul,.info[data-list].collapsed button.addtask{display:none}
+.info[data-list].collapsed{margin-bottom:4px;padding-bottom:8px}
 /* Check-Icon im Kasten wie das Abhak-Kaestchen */
 button.doneeye{width:17px;height:17px;min-width:17px;font-size:.7rem;color:#8a8177;
   border:1.5px solid #d6d3d1;border-radius:4px;background:none}
@@ -80,13 +84,21 @@ li.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Plus unterhalb der Liste, linksbuendig (Tageskarten + Packlisten) */
 button.addtask{display:block;border:none;background:none;color:var(--accent);cursor:pointer;
   font-size:.85rem;padding:7px 0 0;text-align:left;text-decoration:underline}
-/* Plus-Icon ohne Text, etwas grosser (Tageskarten + Packlisten) */
-button.addplus{font-size:1.2rem;font-weight:600;line-height:1;padding:5px 0 0;text-decoration:none}
+/* Plus-Icon ohne Text: sitzt wie ein leeres Abhak-Kaestchen in einem Kasten */
+button.addplus{font-size:.72rem;font-weight:600;line-height:1;padding:5px 0 0;text-decoration:none}
+button.addplus .plusbox{display:inline-flex;align-items:center;justify-content:center;
+  width:17px;height:17px;border:1.5px solid #d6d3d1;border-radius:4px;color:var(--accent);background:none}
+button.addplus:hover .plusbox{border-color:var(--accent)}
 /* Icon ohne erledigte Eintraege: ausgegraut, Klick ohne Wirkung */
 .lbtn.off,.lbtn.off:hover{opacity:.22;cursor:default}
-/* Controls rechts (Chip, Papierkorb, Erledigt-Icon): gemeinsam vertikal zentriert */
+/* Controls rechts (Chip, Papierkorb, Erledigt-Icon): gemeinsam vertikal zentriert; Chip->Korb groesserer Abstand */
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;padding-top:2px}
+.ctrls .del{margin-left:5px}
 .block-label{font-size:.78rem;color:var(--muted);padding:8px 0 2px}
+/* Inline-Anlage: neue Zeile mit Eingabefeld statt Popup */
+li.newrow input.newinput{flex:1;font-size:inherit;font-family:inherit;border:1.5px solid var(--accent);
+  background:#fffdf5;border-radius:3px;padding:1px 5px;min-width:0}
+li.newrow .handle{opacity:.25;cursor:default}
 li.task .del{font-size:1.05rem}
 select.mvsel{font-size:.8rem;max-width:180px}
 /* Klick-Logik Tasks: nur das Kaestchen hackt ab, Text oeffnet Editor */
@@ -94,8 +106,8 @@ li.task .cb{position:relative;cursor:pointer}
 li.task .cb::before{content:'';position:absolute;inset:-7px}
 /* Drag & Drop */
 li.task,li.it{gap:6px}
-.handle{width:14px;flex:none;margin:2px 0 0 -2px;text-align:center;font-size:.75rem;line-height:1.4;
-  color:#b6ada2;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.handle{width:16px;height:16px;flex:none;margin:3px 0 0 -2px;display:inline-flex;align-items:center;justify-content:center;
+  font-size:.8rem;line-height:1;color:#b6ada2;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .handle:hover{color:var(--ink)}
 li.dragging{opacity:.35}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
@@ -163,7 +175,7 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 🛏️ <b>Bettwäsche:</b> Hotels und Gastgeber haben welche — nicht einpacken. Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten ✓) ist verplant.
 </div>
 
-<footer>Familienplaner · gepflegt von Hermes · Stand: 15.12.2026</footer>
+<footer>Familienplaner · Stand: 15.12.2026</footer>
 </div>
 
 <button id="collapse-all" style="position:fixed;bottom:96px;right:20px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;padding:8px 11px;border-radius:8px;font-size:17px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)" title="Alle Tage einklappen">▾</button>
@@ -185,9 +197,13 @@ pastBtn.onclick = () => {
 };
 applyPast();
 
-// ===== Tageskarten ein-/ausklappen (pro Geraet gemerkt) =====
+// ===== Karten ein-/ausklappen (Tages- + Packkarten, pro Geraet gemerkt) =====
 let COLLAPSED=[];
 try{COLLAPSED=JSON.parse(localStorage.getItem('familienplaner-collapsed')||'[]');}catch(e){COLLAPSED=[];}
+function allCardKeys(){
+  return [...document.querySelectorAll('.day[data-date]')].map(function(d){return d.dataset.date;})
+    .concat([...document.querySelectorAll('.packlist .info[data-list]')].map(function(c){return c.dataset.list;}));
+}
 function applyCollapsed(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
     const on=COLLAPSED.indexOf(div.dataset.date)>=0;
@@ -195,11 +211,17 @@ function applyCollapsed(){
     const c=div.querySelector('.dayhead .caret');
     if(c)c.textContent=on?'▸':'▾';
   });
+  document.querySelectorAll('.packlist .info[data-list]').forEach(function(div){
+    const on=COLLAPSED.indexOf(div.dataset.list)>=0;
+    div.classList.toggle('collapsed',on);
+    const c=div.querySelector('.packhead .caret');
+    if(c)c.textContent=on?'▸':'▾';
+  });
   const b=document.getElementById('collapse-all');
   if(b){
-    const offen=document.querySelectorAll('.day[data-date]:not(.collapsed)').length;
+    const alle=allCardKeys(),offen=alle.filter(function(k){return COLLAPSED.indexOf(k)<0;}).length;
     b.textContent=offen?'▾':'▴';
-    b.title=offen?'Alle Tage einklappen':'Alle Tage ausklappen';
+    b.title=offen?'Alle Karten einklappen':'Alle Karten ausklappen';
   }
 }
 function saveCollapsed(){localStorage.setItem('familienplaner-collapsed',JSON.stringify(COLLAPSED));applyCollapsed();}
@@ -209,7 +231,7 @@ function toggleCollapsed(key){
   saveCollapsed();
 }
 document.getElementById('collapse-all').onclick=function(){
-  const alle=[...document.querySelectorAll('.day[data-date]')].map(function(d){return d.dataset.date;});
+  const alle=allCardKeys();
   const offen=alle.filter(function(k){return COLLAPSED.indexOf(k)<0;});
   COLLAPSED=offen.length?alle:[];
   saveCollapsed();
@@ -240,7 +262,7 @@ function sbDelete(table,id){
   return fetch(SB_URL+'/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H})
     .then(function(r){if(!r.ok)throw new Error(r.status);});
 }
-// Rueckgaengig: merkt genau den letzten Schritt (Loeschen oder Abhaken) — bis die naechste Aktion kommt
+// Rueckgaengig: merkt genau den letzten Schritt (Loeschen, Abhaken oder Anlegen) — bis die naechste Aktion kommt
 let UNDO=null;
 function renderUndo(){
   const b=document.getElementById('undo');
@@ -261,9 +283,33 @@ function doUndo(){
       if(u.table==='tasks'){const t=TASKS.find(function(x){return x.id===u.id;});if(t)t.done=u.was;renderTasks();}
       else{const i=PL_ITEMS.find(function(x){return x.id===u.id;});if(i)i.done=u.was;renderPack();}
     }).catch(function(){});
+  }else if(u.kind==='create'){
+    sbDelete(u.table,u.id).then(function(){
+      if(u.table==='tasks'){TASKS=TASKS.filter(function(x){return x.id!==u.id;});renderTasks();}
+      else{PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==u.id;});renderPack();}
+    }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
   }
 }
 function newId(prefix){return prefix+Date.now();}
+
+// Inline-Anlage: leere Zeile mit Eingabefeld statt Popup (Enter = speichern, Esc/Blur leer = verwerfen)
+function inlineAddRow(ul,rowClass,placeholder,commit){
+  const old=ul.querySelector('li.newrow');if(old)old.remove();
+  const li=document.createElement('li');li.className=rowClass+' newrow';
+  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';
+  const cb=document.createElement('span');cb.className='cb';
+  const inp=document.createElement('input');inp.type='text';inp.className='newinput';inp.placeholder=placeholder;
+  li.append(hnd,cb,inp);
+  const lab=ul.querySelector('li.block-label');
+  if(lab)ul.insertBefore(li,lab);else ul.appendChild(li);
+  inp.focus();
+  let settled=false;
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();settled=true;const v=inp.value.trim();li.remove();if(v)commit(v);}
+    else if(e.key==='Escape'){e.preventDefault();settled=true;li.remove();}
+  });
+  inp.addEventListener('blur',function(){if(!settled)li.remove();});
+}
 
 // Label-Markup: [[Text|URL]] wird zum Maps-Link
 function fillLabel(span,label){
@@ -506,17 +552,17 @@ function renderTasks(){
         erledigt.forEach(function(t){t.past=past;ul.appendChild(taskRow(t,true));});
       }
     }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine erledigten Tasks';SHOWDONE[key]=false;}
-    // Plus unterhalb der Liste
+    // Plus unterhalb der Liste: fuegt eine Inline-Zeile ein (kein Popup)
     let add=div.querySelector('button.addtask');
-    if(!add){add=document.createElement('button');add.className='addtask addplus';add.textContent='＋';add.title='Neuer Task';div.appendChild(add);}
+    if(!add){add=document.createElement('button');add.className='addtask addplus';add.innerHTML='<span class="plusbox">＋</span>';add.title='Neuer Task';div.appendChild(add);}
     add.onclick=function(){
-      const label=prompt('Neuer Task am '+key+':');
-      if(!label||!label.trim())return;
-      let maxord=0;TASKS.forEach(function(x){if(x.day_key===key&&x.ord>maxord)maxord=x.ord;});
-      const tk={id:newId('tk'),day_key:key,label:label.trim(),done:false,who:'D',ord:maxord+1,past:past};
-      sbUpsert('tasks',{id:tk.id,day_key:key,label:tk.label,done:false,who:'D',ord:tk.ord,hidden:false})
-        .then(function(){tk.hidden=false;TASKS.push(tk);renderTasks();})
-        .catch(function(){});
+      inlineAddRow(ul,'task','Neuer Task — Enter speichert, Esc bricht ab',function(label){
+        let maxord=0;TASKS.forEach(function(x){if(x.day_key===key&&x.ord>maxord)maxord=x.ord;});
+        const tk={id:newId('tk'),day_key:key,label:label,done:false,who:'D',ord:maxord+1,hidden:false,past:past};
+        sbUpsert('tasks',{id:tk.id,day_key:key,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
+          .then(function(){TASKS.push(tk);setUndo({kind:'create',table:'tasks',id:tk.id,label:'Task „'+label.slice(0,40)+'" anlegen'});renderTasks();})
+          .catch(function(){});
+      });
     };
   });
   applyCollapsed();
@@ -537,18 +583,26 @@ function loadPack(){
 function renderPack(){
   plWrap.innerHTML='';
   PL_LISTS.filter(function(l){return !l.hidden;}).forEach(function(l){plWrap.appendChild(packCard(l));});
+  applyCollapsed();
 }
 function packCard(l){
   const card=document.createElement('div');card.className='info';card.dataset.list=l.id;
+  // Kopf: Caret + Titel + Check-Icon; Klick auf den Kopf klappt die Karte ein/aus
   const head=document.createElement('div');head.className='packhead';
+  const caret=document.createElement('span');caret.className='caret';caret.textContent='▾';
   const h4=document.createElement('h4');h4.textContent=l.title;
   const eye=document.createElement('button');eye.className='lbtn doneeye off';eye.textContent='✓';eye.title='Keine erledigten Punkte';
   let erledigte=[];
-  eye.onclick=function(){
+  eye.onclick=function(e){
+    e.stopPropagation();
     if(!erledigte.length)return;
     SHOWDONEL[l.id]=!SHOWDONEL[l.id];renderPack();
   };
-  head.append(h4,eye);card.appendChild(head);
+  head.onclick=function(e){
+    if(e.target.closest('button'))return;
+    toggleCollapsed(l.id);
+  };
+  head.append(caret,h4,eye);card.appendChild(head);
   const ul=document.createElement('ul');
   const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&!i.done;});
   if(!its.length){const e=document.createElement('li');e.className='empty';e.textContent='— leer —';ul.appendChild(e);}
@@ -565,14 +619,20 @@ function packCard(l){
       erledigte.forEach(function(it){ul.appendChild(itemRow(it,true));});
     }
   }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine erledigten Punkte';SHOWDONEL[l.id]=false;}
-  // Plus unterhalb der Liste
-  const add=document.createElement('button');add.className='addtask addplus';add.textContent='＋';add.title='Neuer Punkt';
+  // Plus unterhalb der Liste: fuegt eine Inline-Zeile ein (kein Popup)
+  const add=document.createElement('button');add.className='addtask addplus';add.innerHTML='<span class="plusbox">＋</span>';add.title='Neuer Punkt';
   add.onclick=function(){
-    const label=prompt('Neuer Punkt in "'+l.title+'":');
-    if(!label||!label.trim())return;
-    let maxord=0;PL_ITEMS.forEach(function(i){if(i.list_id===l.id&&i.ord>maxord)maxord=i.ord;});
-    sbUpsert('items',{id:newId('i'),list_id:l.id,label:label.trim(),qty:1,ord:maxord+1,done:false,hidden:false})
-      .then(loadPack).catch(function(){plStatus.textContent='Speichern fehlgeschlagen — bitte erneut versuchen.';});
+    inlineAddRow(ul,'it','Neuer Punkt — Enter speichert, Esc bricht ab',function(label){
+      let maxord=0;PL_ITEMS.forEach(function(i){if(i.list_id===l.id&&i.ord>maxord)maxord=i.ord;});
+      const id=newId('i');
+      sbUpsert('items',{id:id,list_id:l.id,label:label,qty:1,ord:maxord+1,done:false,hidden:false})
+        .then(function(){
+          PL_ITEMS.push({id:id,list_id:l.id,label:label,qty:1,ord:maxord+1,done:false,hidden:false});
+          setUndo({kind:'create',table:'items',id:id,label:'Punkt „'+label.slice(0,40)+'" anlegen'});
+          renderPack();
+        })
+        .catch(function(){plStatus.textContent='Speichern fehlgeschlagen — bitte erneut versuchen.';});
+    });
   };
   card.appendChild(add);
   return card;
