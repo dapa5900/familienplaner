@@ -6,7 +6,7 @@
 <title>Familienplaner — Weihnachten/Silvester 2026/27: Berlin → Jülich → Dresden</title>
 <style>
 :root{--bg:#f6f4f0;--card:#ffffff;--ink:#26221d;--muted:#7a7168;--line:#e5ded4;
---accent:#b3382c;--green:#2e7d4f;--chipD:#cfe6d6;--chipT:#d9e3f2;--chipK:#f4e3c8;--chipG:#eadcf0;}
+--accent:#b3382c;--green:#2e7d4f;--chipD:#cfe6d6;--chipT:#ffdcc2;--chipK:#f4e3c8;--chipG:#eadcf0;}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
 header{background:linear-gradient(135deg,#7c1d15,#b3382c);color:#fff;padding:28px 20px 22px}
@@ -27,16 +27,15 @@ li{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px d
 li:last-child{border-bottom:none}
 li input[type=checkbox]{margin-top:4px;accent-color:var(--green);width:15px;height:15px;flex:none;cursor:pointer}
 li.done span{text-decoration:line-through;color:var(--muted)}
-.who{display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;width:22px;height:20px;border-radius:99px;white-space:nowrap;flex:none;margin-top:2px;margin-left:6px}
-li>span:not(.cb):not(.handle){flex:1}
-li .who:first-of-type{margin-left:auto}
+.who{display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;width:22px;height:20px;border-radius:99px;white-space:nowrap;flex:none}
+li>span:not(.cb):not(.handle):not(.ctrls){flex:1}
+li .ctrls{flex:none}
 li a{color:var(--accent)}
-.wD{background:var(--chipD)}.wT{background:var(--chipT)}.wK{background:var(--chipK)}.wG{background:var(--chipG)}
+.wD{background:var(--chipD);color:#276b4a}.wT{background:var(--chipT);color:#a4541c}.wK{background:var(--chipK)}.wG{background:var(--chipG)}
 .cb{display:inline-block;width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;vertical-align:-3px;margin-right:7px;flex:none;margin-top:3px}
 li.done .cb{background:#16a34a;border-color:#16a34a;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
 li.done span.tx{text-decoration:line-through;color:#a8a29e}
-body.hide-done li[data-id].done{display:none !important}
 i.who{cursor:pointer}
 .packlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
 .packlist .info{margin-bottom:0}
@@ -61,7 +60,7 @@ body:not(.show-past) .day.past{display:none}
 li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 li.empty{color:var(--muted);font-style:italic}
 .linkbtn{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:0;text-decoration:underline;margin-right:10px}
-/* Tageskopf: Datum links, Auge rechts (immer sichtbar) */
+/* Tageskopf: Datum links, Icon rechts (immer sichtbar) */
 .dayhead{display:flex;align-items:center;gap:6px}
 .dayhead h3{flex:1}
 /* Plus unterhalb der Liste, linksbuendig (Tageskarten + Packlisten) */
@@ -69,12 +68,12 @@ button.addtask{display:block;border:none;background:none;color:var(--accent);cur
   font-size:.85rem;padding:7px 0 0;text-align:left;text-decoration:underline}
 /* Plus-Icon ohne Text, etwas grosser (Tageskarten + Packlisten) */
 button.addplus{font-size:1.2rem;font-weight:600;line-height:1;padding:5px 0 0;text-decoration:none}
-/* Auge ohne geloeschte Eintraege: ausgegraut, Klick ohne Wirkung */
+/* Icon ohne erledigte Eintraege: ausgegraut, Klick ohne Wirkung */
 .lbtn.off,.lbtn.off:hover{opacity:.22;cursor:default}
-li.gone{opacity:.5}
-.gone-label{font-size:.78rem;color:var(--muted);padding:8px 0 2px}
-li.task .lbtn{margin-left:2px}
-li.task .del{margin-left:14px;font-size:1.15rem}
+/* Controls rechts (Chip, Papierkorb, Erledigt-Icon): gemeinsam vertikal zentriert */
+.ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;padding-top:2px}
+.block-label{font-size:.78rem;color:var(--muted);padding:8px 0 2px}
+li.task .del{font-size:1.05rem}
 select.mvsel{font-size:.8rem;max-width:180px}
 /* Klick-Logik Tasks: nur das Kaestchen hackt ab, Text oeffnet Editor */
 li.task .cb{position:relative;cursor:pointer}
@@ -97,10 +96,6 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 </div>
 </header>
 <div class="wrap">
-
-<h2>Fest Termine diese Woche</h2>
-<div class="info">📅 <b>Mo</b> nachm. Tina nicht da · <b>Di</b> nachm. Impfen Alfie · <b>Mi</b> nachm. frei · <b>Do</b> nachm. Kinderschwimmen Freddie · <b>Fr</b> Kita-Weihnachtsfeier · <b>Fr–So</b> Großeltern (Tinas Eltern) zu Besuch<br>
-🏖️ Ferien Berlin: 23.12.–02.01. · letzter Schultag Di 22.12. · Schule wieder Mo 4.1.</div>
 
 <h2>Tagesplan</h2>
 
@@ -139,44 +134,34 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 <div class="day" data-date="2027-01-02"><h3>Sa, 2.1.2027 — RÜCKKEHR 🚗</h3><div class="sub">Dresden → Berlin (~2 h) · sonntags ist Schule wieder</div></div>
 
 <h2>Packliste</h2>
-<div class="info" style="margin-bottom:10px">🧮 <b>Mengengerüst:</b> Wir reisen 22.12.–2.1. (12 Tage). Gewaschen wird am <b>So, 27.12. in Jülich</b> → wir brauchen frische Wäsche für <b>22.–28.12. (7 Tage + Puffer = 8)</b> und für <b>29.12.–2.1. (5 Tage)</b>. Unterhosen/Socken/T-Shirts täglich gewechselt, Hosen nur ca. alle 3–4 Tage. <b>Bettwäsche nicht einpacken</b> — Hotels und Gastgeber haben welche; unser eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten ✓) ist schon verplant.</div>
 <div class="packlist" id="packlist"></div>
 <div class="note" id="packlist-status">Packliste wird geladen…</div>
 
-<h2>Wäsche-Logistik</h2>
-<div class="info">Bei Daniels Bruder in Jülich kann <b>einmal gewaschen</b> werden (vor Abreise 29.12., muss bis dahin trocken sein).<br>
-→ Grobe Rechnung: Vorrat mitnehmen bis ca. 26./27.12., Waschtag am 27.12. in Jülich, Frisches für Dresden + Rückreise. Feine Mengen werden geplant, wenn alle To-dos drin sind.</div>
-
 <h2>Unterkünfte (alles gebucht ✓)</h2>
 <div class="info">🛏️ <a href="https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig"><b>B&amp;B Braunschweig-Nord</b></a> · 22.–23.12. · Vierbettzimmer <b>mit Frühstück</b> · 98,81 € bereits bezahlt</div>
-<div class="info">🛏️ <a href="https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach"><b>B&amp;B Eisenach</b></a> · 29.–30.12. · Familienzimmer · <b>ohne Verpflegung</b> · <b class="warn">76,50 € Zahlung vor Ort</b> (Karte ****0933)</div>
+<div class="info">🛏️ <a href="https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach"><b>B&amp;B Eisenach</b></a> · 29.–30.12. · Familienzimmer · <b>ohne Verpflegung</b> · <b class="warn">76,50 € Zahlung vor Ort</b> (Karte mitnehmen)</div>
 
-<footer>Familienplaner · gepflegt von Hermes · Stand: 14.12.2026</footer>
+<h2>Informationen</h2>
+<div class="info">
+📅 <b>Diese Woche:</b> <b>Mo</b> nachm. Tina nicht da · <b>Di</b> nachm. Impfen Alfie · <b>Mi</b> nachm. frei · <b>Do</b> nachm. Kinderschwimmen Freddie · <b>Fr</b> Kita-Weihnachtsfeier · <b>Fr–So</b> Großeltern (Tinas Eltern) zu Besuch<br>
+🏖️ <b>Ferien:</b> Berlin 23.12.–02.01. · letzter Schultag Di 22.12. · Schule wieder Mo 4.1.<br>
+🧮 <b>Mengen und Wäsche:</b> Wir reisen 22.12.–2.1. (12 Tage). Gewaschen wird einmal am <b>So, 27.12. in Jülich</b> (bei Daniels Bruder, muss bis zur Abreise 29.12. trocken sein) → frische Wäsche für <b>22.–28.12. (7 Tage + Puffer = 8)</b> und für <b>29.12.–2.1. (5 Tage)</b>. Unterhosen/Socken/T-Shirts täglich gewechselt, Hosen nur ca. alle 3–4 Tage.<br>
+🛏️ <b>Bettwäsche:</b> Hotels und Gastgeber haben welche — nicht einpacken. Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten ✓) ist verplant.
 </div>
 
-<button id="toggle-past" style="position:fixed;bottom:58px;right:20px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;padding:8px 14px;border-radius:6px;font-size:13px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)">Vergangene Tage anzeigen</button>
-<button id="toggle-done" style="position:fixed;bottom:20px;right:20px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;padding:8px 14px;border-radius:6px;font-size:13px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)">Erledigte anzeigen</button>
+<footer>Familienplaner · gepflegt von Hermes · Stand: 15.12.2026</footer>
+</div>
+
+<button id="toggle-past" style="position:fixed;bottom:58px;right:20px;background:#fff;color:#1e293b;border:1px solid #cbd5e1;padding:8px 11px;border-radius:8px;font-size:17px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)" title="Vergangene Tage ein-/ausblenden">📅</button>
+<button id="undo" style="display:none;position:fixed;bottom:20px;right:20px;background:#fff;color:#b3382c;border:1px solid #cbd5e1;padding:8px 12px;border-radius:8px;font-size:17px;line-height:1;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.1)" title="Letzten Schritt rückgängig machen">↶</button>
 
 <script>
 // ===== Grundlagen =====
-const toggleBtn = document.getElementById('toggle-done');
-let hideDone = localStorage.getItem('familienplaner-hide-done') === 'true';
-function applyHide() {
-  document.body.classList.toggle('hide-done', hideDone);
-  toggleBtn.textContent = hideDone ? 'Erledigte anzeigen' : 'Erledigte ausblenden';
-}
-toggleBtn.onclick = () => {
-  hideDone = !hideDone;
-  localStorage.setItem('familienplaner-hide-done', hideDone);
-  applyHide();
-};
-applyHide();
-
 const pastBtn = document.getElementById('toggle-past');
 let showPast = localStorage.getItem('familienplaner-show-past') === 'true';
 function applyPast() {
   document.body.classList.toggle('show-past', showPast);
-  pastBtn.textContent = showPast ? 'Vergangene Tage verbergen' : 'Vergangene Tage anzeigen';
+  pastBtn.title = showPast ? 'Vergangene Tage verbergen' : 'Vergangene Tage anzeigen';
 }
 pastBtn.onclick = () => {
   showPast = !showPast;
@@ -205,6 +190,33 @@ function sbUpsert(table,row){
     headers:Object.assign({},SB_H,{'Prefer':'resolution=merge-duplicates,return=minimal'}),
     body:JSON.stringify(row)
   }).then(function(r){if(!r.ok)throw new Error(r.status);});
+}
+function sbDelete(table,id){
+  return fetch(SB_URL+'/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H})
+    .then(function(r){if(!r.ok)throw new Error(r.status);});
+}
+// Rueckgaengig: merkt genau den letzten Schritt (Loeschen oder Abhaken) — bis die naechste Aktion kommt
+let UNDO=null;
+function renderUndo(){
+  const b=document.getElementById('undo');
+  if(!UNDO){b.style.display='none';return;}
+  b.style.display='';b.title='Rückgängig: '+UNDO.label;
+}
+function setUndo(entry){UNDO=entry;renderUndo();}
+function doUndo(){
+  if(!UNDO)return;
+  const u=UNDO;UNDO=null;renderUndo();
+  if(u.kind==='delete'){
+    sbUpsert(u.table,u.row).then(function(){
+      if(u.table==='tasks'){TASKS.push(Object.assign({},u.row));renderTasks();}
+      else{PL_ITEMS.push(Object.assign({},u.row));renderPack();}
+    }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
+  }else if(u.kind==='done'){
+    sbUpsert(u.table,{id:u.id,done:u.was}).then(function(){
+      if(u.table==='tasks'){const t=TASKS.find(function(x){return x.id===u.id;});if(t)t.done=u.was;renderTasks();}
+      else{const i=PL_ITEMS.find(function(x){return x.id===u.id;});if(i)i.done=u.was;renderPack();}
+    }).catch(function(){});
+  }
 }
 function newId(prefix){return prefix+Date.now();}
 
@@ -315,24 +327,41 @@ function setWho(li,w){
   chip.title='Klick: zwischen Daniel und Tina wechseln';
   li.dataset.who=w;
 }
-function taskRow(tk){
+function taskDelButton(tk){
+  const del=document.createElement('button');del.className='lbtn del';del.textContent='🗑';del.title='Task endgültig löschen';
+  del.onclick=function(e){
+    e.stopPropagation();
+    const copy={id:tk.id,day_key:tk.day_key,label:tk.label,who:tk.who,done:tk.done,ord:tk.ord,hidden:false};
+    sbDelete('tasks',tk.id).then(function(){
+      TASKS=TASKS.filter(function(x){return x.id!==tk.id;});
+      setUndo({kind:'delete',table:'tasks',row:copy,label:'Task „'+copy.label.slice(0,40)+'" löschen'});
+      renderTasks();
+    }).catch(function(){});
+  };
+  return del;
+}
+function taskRow(tk,doneBlock){
   const li=document.createElement('li');li.className='task';li.dataset.id=tk.id;
-  const lbl=document.createElement('span');lbl.className='lbl';
-  if(tk.hidden){
-    li.classList.add('gone');
-    fillLabel(lbl,tk.label);
-    const re=document.createElement('button');re.className='lbtn del';re.textContent='👁';re.title='Task wieder einblenden';
+  const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Bearbeiten';
+  fillLabel(lbl,tk.label);
+  const ctrls=document.createElement('span');ctrls.className='ctrls';
+  li.dataset.who=(tk.who==='T')?'T':'D';
+  // Erledigte: am Ende der Liste, ohne Griff, mit Check-Symbol zum Zurueckholen
+  if(doneBlock){
+    li.classList.add('done');
+    const re=document.createElement('button');re.className='lbtn doneeye';re.textContent='✓';re.title='Task wieder offen machen';
     re.onclick=function(e){
       e.stopPropagation();
-      sbUpsert('tasks',{id:tk.id,hidden:false}).then(function(){tk.hidden=false;renderTasks();}).catch(function(){});
+      setUndo({kind:'done',table:'tasks',id:tk.id,was:true,label:'Task „'+tk.label.slice(0,40)+'" abhaken'});
+      tk.done=false;
+      sbUpsert('tasks',{id:tk.id,done:false}).then(renderTasks).catch(function(){tk.done=true;renderTasks();});
     };
-    li.append(lbl,re);
+    ctrls.append(re,taskDelButton(tk));
+    li.append(lbl,ctrls);
+    openTaskEditor(lbl,tk);
     return li;
   }
-  if(tk.done)li.classList.add('done');
   const cb=document.createElement('span');cb.className='cb';cb.title='Abhaken';
-  lbl.title='Klicken zum Bearbeiten';
-  fillLabel(lbl,tk.label);
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in anderen Tag verschieben';
   li.append(hnd,cb,lbl);
   initDrag(li,hnd,'task');
@@ -356,15 +385,8 @@ function taskRow(tk){
       };
       mv.replaceWith(sel);sel.focus();
     };
-    li.appendChild(mv);
+    ctrls.appendChild(mv);
   }
-  const del=document.createElement('button');del.className='lbtn del';del.textContent='🗑';del.title='Task ausblenden';
-  del.onclick=function(e){
-    e.stopPropagation();
-    sbUpsert('tasks',{id:tk.id,hidden:true}).then(function(){
-      tk.hidden=true;renderTasks();
-    }).catch(function(){});
-  };
   const who=document.createElement('i');who.className='who '+(tk.who==='T'?'wT':'wD');who.textContent=(tk.who==='T')?'T':'D';
   who.title='Klick: zwischen Daniel und Tina wechseln';
   who.onclick=function(e){
@@ -373,19 +395,22 @@ function taskRow(tk){
     setWho(li,nw);tk.who=nw;
     sbUpsert('tasks',{id:tk.id,who:nw}).catch(function(){});
   };
-  li.append(who,del);
-  li.dataset.who=(tk.who==='T')?'T':'D';
-  // Klick aufs Kaestchen = abhaken
+  ctrls.append(who,taskDelButton(tk));
+  li.appendChild(ctrls);
+  // Klick aufs Kaestchen = abhaken (Task wandert damit aus der Ansicht nach unten)
   cb.addEventListener('click',function(e){
     e.stopPropagation();
-    const nd=!tk.done;tk.done=nd;
-    li.classList.toggle('done',nd);
-    sbUpsert('tasks',{id:tk.id,done:nd}).catch(function(){});
-    if(document.body.classList.contains('hide-done'))applyHide();
+    setUndo({kind:'done',table:'tasks',id:tk.id,was:false,label:'Task „'+tk.label.slice(0,40)+'" abhaken'});
+    tk.done=true;
+    sbUpsert('tasks',{id:tk.id,done:true}).then(renderTasks).catch(function(){tk.done=false;renderTasks();});
   });
   // Klick auf den Text = Editor (Rohformat inkl. [[..|..]]-Markup); Enter speichert, Esc bricht ab
+  openTaskEditor(lbl,tk);
+  return li;
+}
+function openTaskEditor(lbl,tk){
   let editing=false,cancelled=false;
-  lbl.addEventListener('click',function(e){
+  lbl.addEventListener('click',function(){
     if(editing)return;
     editing=true;cancelled=false;
     lbl.contentEditable='true';lbl.textContent=tk.label;lbl.focus();
@@ -403,46 +428,45 @@ function taskRow(tk){
     if(!cancelled&&v&&v!==tk.label){tk.label=v;fillLabel(lbl,v);sbUpsert('tasks',{id:tk.id,label:v}).catch(function(){});}
     else fillLabel(lbl,tk.label);
   });
-  return li;
 }
-let SHOWHIDDEN={};
-const geloeschtAnzahl={};
+let SHOWDONE={};
+const erledigtAnzahl={};
 function renderTasks(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
     const key=div.dataset.date,end=div.dataset.end||key,past=end<TODAY;
-    // Kopf: Datum links, Auge rechts (bleibt immer an derselben Stelle)
+    // Kopf: Datum links, Check-Icon rechts (bleibt immer an derselben Stelle)
     let head=div.querySelector('.dayhead');
     if(!head){
       head=document.createElement('div');head.className='dayhead';
       const h3=div.querySelector('h3');
       div.insertBefore(head,h3);head.appendChild(h3);
-      const eye=document.createElement('button');eye.className='lbtn eye off';eye.textContent='👁';eye.title='Keine gelöschten Tasks';
+      const eye=document.createElement('button');eye.className='lbtn doneeye off';eye.textContent='✓';eye.title='Keine erledigten Tasks';
       head.appendChild(eye);
       eye.onclick=function(){
-        if(!geloeschtAnzahl[key])return;
-        SHOWHIDDEN[key]=!SHOWHIDDEN[key];renderTasks();
+        if(!erledigtAnzahl[key])return;
+        SHOWDONE[key]=!SHOWDONE[key];renderTasks();
       };
     }
     let ul=div.querySelector('ul.tasks');
     if(!ul){ul=document.createElement('ul');ul.className='tasks';div.appendChild(ul);}
     ul.innerHTML='';
-    const offen=TASKS.filter(function(t){return t.day_key===key&&!t.hidden;})
+    const offen=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&!t.done;})
       .sort(function(a,b){return a.ord-b.ord;});
-    offen.forEach(function(t){t.past=past;ul.appendChild(taskRow(t));});
-    // geloeschte (hidden) Tasks diese Tages
-    const geloescht=TASKS.filter(function(t){return t.day_key===key&&t.hidden;})
+    offen.forEach(function(t){t.past=past;ul.appendChild(taskRow(t,false));});
+    // erledigte Tasks dieses Tages — rutschen ans Ende der Liste
+    const erledigt=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&t.done;})
       .sort(function(a,b){return a.ord-b.ord;});
-    geloeschtAnzahl[key]=geloescht.length;
-    const eye=div.querySelector('.dayhead .eye');
-    if(geloescht.length){
+    erledigtAnzahl[key]=erledigt.length;
+    const eye=div.querySelector('.dayhead .doneeye');
+    if(erledigt.length){
       eye.classList.remove('off');
-      eye.classList.toggle('on',!!SHOWHIDDEN[key]);
-      eye.title='Gelöschte Tasks ein-/ausblenden ('+geloescht.length+')';
-      if(SHOWHIDDEN[key]){
-        const lab=document.createElement('li');lab.className='gone-label';lab.textContent='Gelöscht:';ul.appendChild(lab);
-        geloescht.forEach(function(t){t.past=past;ul.appendChild(taskRow(t));});
+      eye.classList.toggle('on',!!SHOWDONE[key]);
+      eye.title='Erledigte Tasks anzeigen ('+erledigt.length+')';
+      if(SHOWDONE[key]){
+        const lab=document.createElement('li');lab.className='block-label';lab.textContent='Erledigt:';ul.appendChild(lab);
+        erledigt.forEach(function(t){t.past=past;ul.appendChild(taskRow(t,true));});
       }
-    }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine gelöschten Tasks';}
+    }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine erledigten Tasks';SHOWDONE[key]=false;}
     // Plus unterhalb der Liste
     let add=div.querySelector('button.addtask');
     if(!add){add=document.createElement('button');add.className='addtask addplus';add.textContent='＋';add.title='Neuer Task';div.appendChild(add);}
@@ -456,7 +480,6 @@ function renderTasks(){
         .catch(function(){});
     };
   });
-  applyHide();
 }
 sbGet('tasks?select=id,day_key,label,done,who,ord,hidden&order=ord.asc')
   .then(function(rows){TASKS=rows;renderTasks();})
@@ -465,7 +488,7 @@ sbGet('tasks?select=id,day_key,label,done,who,ord,hidden&order=ord.asc')
 // ===== Dynamische Packlisten (Supabase: lists + items) =====
 const plWrap=document.getElementById('packlist');
 const plStatus=document.getElementById('packlist-status');
-let PL_LISTS=[],PL_ITEMS=[],SHOWHIDDENL={};
+let PL_LISTS=[],PL_ITEMS=[],SHOWDONEL={};
 function loadPack(){
   Promise.all([sbGet('lists?select=*&order=ord.asc'),sbGet('items?select=*&order=ord.asc')])
     .then(function(rows){PL_LISTS=rows[0];PL_ITEMS=rows[1];plStatus.textContent='';renderPack();})
@@ -479,29 +502,29 @@ function packCard(l){
   const card=document.createElement('div');card.className='info';card.dataset.list=l.id;
   const head=document.createElement('div');head.className='packhead';
   const h4=document.createElement('h4');h4.textContent=l.title;
-  const eye=document.createElement('button');eye.className='lbtn eye off';eye.textContent='👁';eye.title='Keine gelöschten Punkte';
-  let geloeschtPunkte=[];
+  const eye=document.createElement('button');eye.className='lbtn doneeye off';eye.textContent='✓';eye.title='Keine erledigten Punkte';
+  let erledigte=[];
   eye.onclick=function(){
-    if(!geloeschtPunkte.length)return;
-    SHOWHIDDENL[l.id]=!SHOWHIDDENL[l.id];renderPack();
+    if(!erledigte.length)return;
+    SHOWDONEL[l.id]=!SHOWDONEL[l.id];renderPack();
   };
   head.append(h4,eye);card.appendChild(head);
   const ul=document.createElement('ul');
-  const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden;});
+  const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&!i.done;});
   if(!its.length){const e=document.createElement('li');e.className='empty';e.textContent='— leer —';ul.appendChild(e);}
-  its.forEach(function(it){ul.appendChild(itemRow(it));});
+  its.forEach(function(it){ul.appendChild(itemRow(it,false));});
   card.appendChild(ul);
-  // geloeschte (hidden) Punkte dieser Liste
-  geloeschtPunkte=PL_ITEMS.filter(function(i){return i.list_id===l.id&&i.hidden;});
-  if(geloeschtPunkte.length){
+  // erledigte Punkte — rutschen ans Ende der Liste
+  erledigte=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&i.done;});
+  if(erledigte.length){
     eye.classList.remove('off');
-    eye.classList.toggle('on',!!SHOWHIDDENL[l.id]);
-    eye.title='Gelöschte Punkte ein-/ausblenden ('+geloeschtPunkte.length+')';
-    if(SHOWHIDDENL[l.id]){
-      const lab=document.createElement('li');lab.className='gone-label';lab.textContent='Gelöscht:';ul.appendChild(lab);
-      geloeschtPunkte.forEach(function(it){ul.appendChild(itemRow(it));});
+    eye.classList.toggle('on',!!SHOWDONEL[l.id]);
+    eye.title='Erledigte Punkte anzeigen ('+erledigte.length+')';
+    if(SHOWDONEL[l.id]){
+      const lab=document.createElement('li');lab.className='block-label';lab.textContent='Erledigt:';ul.appendChild(lab);
+      erledigte.forEach(function(it){ul.appendChild(itemRow(it,true));});
     }
-  }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine gelöschten Punkte';}
+  }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine erledigten Punkte';SHOWDONEL[l.id]=false;}
   // Plus unterhalb der Liste
   const add=document.createElement('button');add.className='addtask addplus';add.textContent='＋';add.title='Neuer Punkt';
   add.onclick=function(){
@@ -514,23 +537,51 @@ function packCard(l){
   card.appendChild(add);
   return card;
 }
-function itemRow(it){
+function itemDelButton(it){
+  const del=document.createElement('button');del.className='lbtn del';del.textContent='🗑';del.title='Punkt endgültig löschen';
+  del.onclick=function(){
+    const copy={id:it.id,list_id:it.list_id,label:it.label,qty:it.qty||1,ord:it.ord,done:it.done,hidden:false};
+    sbDelete('items',it.id).then(function(){
+      PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==it.id;});
+      setUndo({kind:'delete',table:'items',row:copy,label:'Punkt „'+copy.label.slice(0,40)+'" löschen'});
+      renderPack();
+    }).catch(function(){});
+  };
+  return del;
+}
+function itemRow(it,doneBlock){
   const li=document.createElement('li');li.className='it';li.dataset.id=it.id;
-  const lbl=document.createElement('span');lbl.className='lbl';lbl.textContent=it.label;
-  if(it.hidden){
-    li.classList.add('gone');
-    const re=document.createElement('button');re.className='lbtn del';re.textContent='👁';re.title='Punkt wieder einblenden';
-    re.onclick=function(){sbUpsert('items',{id:it.id,hidden:false}).then(loadPack).catch(function(){});};
-    li.append(lbl,re);
+  const lbl=document.createElement('span');lbl.className='lbl';lbl.textContent=it.label;lbl.title='Klicken zum Umbenennen';
+  const ctrls=document.createElement('span');ctrls.className='ctrls';
+  // erledigte Punkte: am Ende der Liste, ohne Griff, mit Check-Symbol zum Zurueckholen
+  if(doneBlock){
+    li.classList.add('done');
+    const re=document.createElement('button');re.className='lbtn doneeye';re.textContent='✓';re.title='Punkt wieder offen machen';
+    re.onclick=function(){
+      setUndo({kind:'done',table:'items',id:it.id,was:true,label:'Punkt „'+it.label.slice(0,40)+'" abhaken'});
+      it.done=false;
+      sbUpsert('items',{id:it.id,done:false}).then(renderPack).catch(function(){it.done=true;renderPack();});
+    };
+    ctrls.append(re,itemDelButton(it));
+    li.append(lbl,ctrls);
+    attachItemLabel(lbl,it);
     return li;
   }
-  if(it.done)li.classList.add('done');
   const cb=document.createElement('span');cb.className='cb';cb.title='Abhaken';
   cb.onclick=function(){
-    const nd=!it.done;
-    sbUpsert('items',{id:it.id,done:nd}).then(function(){it.done=nd;li.classList.toggle('done',nd);}).catch(function(){});
+    setUndo({kind:'done',table:'items',id:it.id,was:false,label:'Punkt „'+it.label.slice(0,40)+'" abhaken'});
+    it.done=true;
+    sbUpsert('items',{id:it.id,done:true}).then(renderPack).catch(function(){it.done=false;renderPack();});
   };
-  lbl.title='Klicken zum Umbenennen';
+  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in andere Liste verschieben';
+  li.append(hnd,cb,lbl);
+  ctrls.appendChild(itemDelButton(it));
+  li.appendChild(ctrls);
+  initDrag(li,hnd,'item');
+  attachItemLabel(lbl,it);
+  return li;
+}
+function attachItemLabel(lbl,it){
   let cancelled=false;
   lbl.onclick=function(){
     if(lbl.contentEditable==='true')return;
@@ -549,15 +600,8 @@ function itemRow(it){
     if(!cancelled&&v&&v!==it.label){it.label=v;sbUpsert('items',{id:it.id,label:v}).catch(function(){});}
     else lbl.textContent=it.label;
   });
-  const del=document.createElement('button');del.className='lbtn del';del.textContent='🗑';del.title='Punkt ausblenden';
-  del.onclick=function(){
-    sbUpsert('items',{id:it.id,hidden:true}).then(loadPack);
-  };
-  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in andere Liste verschieben';
-  li.append(hnd,cb,lbl,del);
-  initDrag(li,hnd,'item');
-  return li;
 }
+document.getElementById('undo').onclick=doUndo;
 loadPack();
 </script>
 

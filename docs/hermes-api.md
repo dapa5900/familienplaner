@@ -17,7 +17,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
   `Prefer: resolution=merge-duplicates,return=minimal`
   → Upsert; es genügen Primärschlüssel + die geänderten Felder.
 - Alternativ: `PATCH /rest/v1/<tabelle>?id=eq.<id>` für ein Einzelupdate.
-- Nie hart löschen — immer `hidden=true` (soft-delete). Die anon-Rolle hat gar kein DELETE-Recht.
+- Löschen ist hart: `DELETE /rest/v1/{items|tasks}?id=eq.X` ist erlaubt (anon hat DELETE auf `items` und `tasks`). `hidden` bleibt als Reservefeld bestehen, wird von der Seite aber nicht mehr gesetzt oder ausgewertet.
 
 ## Tabellen (Stand 14.12.2026)
 
@@ -38,7 +38,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 - `todos`: `t1..tNN` Bestandsreserven — **nie umnummerieren, nie wiederverwenden**.
 - Tages-Tasks: migrierte behalten ihre `tN`-IDs; neue Tasks `'tk' + Date.now()` (Millisekunden), z. B. `tk1765700100123`.
 - `items`: Seed-Bestand `iNN`; neue Items `'i' + Date.now()`.
-- `lists`: Präfix = Kontext, frei wählbar aber stabil: `pk_*` (Packliste Reise: `pk_alfie`, `pk_freddie`, `pk_daniel`, `pk_tina`, `pk_common` = "Gemeinsam & Rest"; die alten `pk_doc`/`pk_car`/`pk_health` sind `hidden` und werden nicht mehr gerendert), `w2026-51_*` (Kalenderwoche), `geb261218_*` (Event).
+- `lists`: Präfix = Kontext, frei wählbar aber stabil: `pk_*` (Packliste Reise: `pk_alfie`, `pk_freddie`, `pk_daniel`, `pk_tina`, `pk_common` = „Rest"; `pk_doc`/`pk_car`/`pk_health` wurden 15.12. endgültig gelöscht), `w2026-51_*` (Kalenderwoche), `geb261218_*` (Event).
 - `tasks.day_key`: ISO-Datum, z. B. `2026-12-18`. Tagesblöcke (24.–26.12.) nutzen das Startdatum.
 - `lists.hidden=true` blendet eine ganze Liste aus; die Items bleiben unverändert erhalten.
 
@@ -47,7 +47,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 1. Erst GET (no-store), dann schreiben — bestehende `ord`/`hidden`-Werte respektieren.
 2. Neues Item ans Listenende: `ord` = (max `ord` der Liste) + 1.
 3. Wer-Zuweisung (`todos.who`, `tasks.who`): genau ein Wert, nur `D` oder `T`.
-4. Ausblenden = immer pro Punkt/Task über `items.hidden`/`tasks.hidden=true` (die Seite fragt nicht mehr nach — ein Klick löscht direkt; rückholbar über das 👁 am Kartenkopf, pro Tag/Liste, Zurückholen an der Zeile mit `hidden=false`). Ganzen Listen `lists.hidden=true` setzt die UI nicht mehr (nur API; die alten Sachlisten sind so verborgen) — unaufgeräumte leere Listen besser vermeiden.
+4. Abhaken = `done=true` (die Seite räumt erledigte Punkte/Tasks ans Ende und zeigt sie nur auf das ✓ am Kartenkopf; dort holt das ✓ pro Zeile sie mit `done=false` zurück). Löschen = `DELETE` (endgültig, die Seite fragt nicht nach). `lists.hidden=true` setzt die UI nicht mehr — nur per API, und unaufgeräumte leere Listen besser vermeiden.
 5. Umsortieren: `ord`-Werte per Upsert neu setzen. Die Seite sortiert per Drag & Drop (Griff ✥) und nummeriert `ord` dann fortlaufend ab 1 neu; beim Task-Drag ändert sich `day_key`, beim Punkt-Drag zwischen Listen `list_id`. Hermes hält sich an dieselbe Fortlaufend-Nummerierung.
 6. Texte: Deutsch; Maps-Links nur in Task-Labels, Linktext = Familien-Ortsname (AGENTS.md-Konvention).
 7. Neue Listen (z. B. Wochenliste, neue Reise): einfach `lists`-Zeile + `items`-Zeilen mit passendem `list_id` anlegen — kein SQL, kein Code nötig.
@@ -68,9 +68,13 @@ curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/items?on_conflict
 #Item umbenennen (qty ungenutzt — Mengen im Label-Text)
 -d '{"id":"i1765700000","label":"Regenhose + Regenjacke"}'
 
-#Liste komplett ausblenden / wieder zeigen
+#Punkt/Task endgültig löschen (DELETE ist auf items + tasks erlaubt)
+curl -X DELETE "https://myecfezqculekkiovsyb.supabase.co/rest/v1/items?id=eq.i1765700000" \
+  -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY"
+
+#Liste nur per API ausblenden (UI bietet das nicht mehr an)
 curl -X POST ".../rest/v1/lists?on_conflict=id" -H ... \
-  -d '{"id":"pk_car","hidden":true}'
+  -d '{"id":"w2026-51_woche","hidden":true}'
 
 #neue Wochenliste samt Punkt anlegen
 curl -X POST ".../rest/v1/lists?on_conflict=id" -H ... \

@@ -1,5 +1,8 @@
--- Familienplaner: Supabase-Setup (Stand 14.12.2026)
+-- Familienplaner: Supabase-Setup (Stand 15.12.2026)
 -- Idempotent; entspricht dem aktuellen DB-Zustand (via SQL-Editor oder OpenCode-MCP ausfuehrbar).
+-- Hinweis: Seeds sind der Stand 14./15.12. — spaeter angelegte oder per Seite geloeschte Punkte/Tasks
+-- sind nur in der DB selbst; Sicherung: Tabellen backup_tasks_20261215, backup_items_20261215,
+-- backup_lists_20261215, backup_todos_20261215 (kein Grant fuer anon, nur per MCP erreichbar).
 
 -- Todos (Legacy: statische tN-Abhak-Status, bleibt als Reserve erhalten)
 create table if not exists public.todos (
@@ -37,20 +40,17 @@ create table if not exists public.lists (
   ord int default 0,
   hidden boolean default false
 );
-grant select, insert, update on public.items to anon;
-grant select, insert, update on public.tasks to anon;
+grant select, insert, update, delete on public.items to anon;
+grant select, insert, update, delete on public.tasks to anon;
 grant select, insert, update on public.lists to anon;
 
--- Listen (4 Personen + 1 Rest; die drei alten Sachlisten sind hidden, ihre Punkte stecken in pk_common)
+-- Listen (4 Personen + 1 Rest; die drei alten Sachlisten pk_doc/pk_car/pk_health wurden 15.12. endgültig geloescht)
 insert into public.lists (id, title, ord, hidden) values
  ('pk_alfie','Alfie',1,false),
  ('pk_freddie','Freddie',2,false),
  ('pk_daniel','Daniel',3,false),
  ('pk_tina','Tina',4,false),
- ('pk_common','Gemeinsam & Rest',5,false),
- ('pk_doc','Dokumente & Geld',1,true),
- ('pk_car','Gemeinsam / Auto',6,true),
- ('pk_health','Gesundheit & Kinder-Kram',7,true)
+ ('pk_common','Rest',5,false)
 on conflict (id) do nothing;
 
 -- Packlisten-Punkte (Mengen im Text, qty bleibt 1; Stand 14.12. inkl. Nutzer-Umbenennungen)
@@ -156,8 +156,8 @@ insert into public.tasks (id, day_key, label, who, done, ord, hidden) values
  ('t28','2026-12-22','Check-in [[Unterkunft Braunschweig|https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig]] ab 15:00 · Frühstück am nächsten Morgen inklusive ✓','D',false,4,false),
  ('t29','2026-12-23','Ankunft Jülich · mit Bruder anschauen: Heiligabend-Plan, Essens-Beiträge, Waschtermin','D',false,1,false),
  ('t32','2026-12-27','Waschgang beim Bruder (einmal) — am 27., damit genug Zeit zum Trocknen bleibt','T',false,1,false),
- ('t33','2026-12-29','Check-in [[Unterkunft Eisenach|https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach]] 15:00–23:00 — Zahlung VOR ORT: 76,50 €, Kreditkarte ****0933 einpacken!','D',false,1,false),
+ ('t33','2026-12-29','Check-in [[Unterkunft Eisenach|https://www.google.com/maps/search/?api=1&query=Georgenstra%C3%9Fe+28%2C+99817+Eisenach]] 15:00–23:00 — Zahlung VOR ORT: 76,50 €, Kreditkarte einpacken!','D',false,1,false),
  ('t34','2026-12-30','Frühstück selbst organisieren (Hotel ohne Verpflegung): B&B-Frühstück dazu buchen ODER Bäcker Eisenach ODER Vorrat aus Jülich','T',false,1,false),
- ('t35','2026-12-30','Mitbringen für Silvester bei den Freunden absprechen','D',false,2,true),
+ ('t35','2026-12-30','Mitbringen für Silvester bei den Freunden absprechen','D',false,2,false),
  ('t36','2027-01-02','Rückreise: Verpflegung, letzte Wäsche zusammenrechnen — mit Puffer gut bis Berlin kommen','D',false,1,false)
 on conflict (id) do nothing;

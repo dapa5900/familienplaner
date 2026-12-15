@@ -18,12 +18,13 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 - **Testdaten bereinigt**: 4 Test-Items + 1 UI-Testtask hart gelöscht (14.12., Anweisung Nutzer); Rest-Testtask `tk1797256882554` („test", 27.12.) hart gelöscht (15.12., Anweisung Nutzer) — DB jetzt frei von Testobjekten: 36 sichtbare Tasks, 64 Punkte, 5 Listen
 - **Vergangene Tage** automatisch ausgeblendet (Button), „heute“-Rand per JS
 - **Publishable-Key** statt Legacy-JWT (GET/POST getestet); Hermes liest Key aus `index.html`
+- **UI-Runde 15.12. (Branche `feature/endloeschen-info`)**: 🗑 löscht **endgültig** per `DELETE` (anons DELETE-Grant auf `items`/`tasks`); Abhaken (`done=true`) räumt Punkte/Tasks **ans Ende** ihrer Liste (Packlisten und Tageskarten gleich), sichtbar nur über das **✓ am Kartenkopf**, dort holt das ✓ pro Zeile den Eintrag zurück; globaler Button „Erledigte anzeigen/ausblenden" weg; „Vergangene Tage" jetzt als 📅-Icon; **Rückgängig `↶`** (schwebend) macht genau den letzten Schritt (Löschen oder Abhaken) rückgängig — bis zur nächsten Aktion, page-reload verwirft ihn; DB-Sicherungen `backup_*_20261215`; Statische Blöcke konsolidiert: nur noch „Unterkünfte" (je Unterkunft eine Kachel) + **„Informationen"** am Ende (Termine/Ferien/Mengen+Wäsche/Bettwäsche, Doppelungen entfernt); Liste `pk_common` heißt nur noch **„Rest"**; Tina-Chip pastellig-orange; Chip/Papierkorb gemeinsam zentriert; Kartenziffern aus Inhalt entfernt (Task 29.12., Unterkünfte)
 - **UI-Runde 14.12. abends** (Branche `feature/ui-feinschliff`, gemerged 15.12.): Hinweiszeile entfernt; ＋ steht **unterhalb der Liste, linksbündig nur als großes Icon** (Tageskarten und Packlisten gleich); 👁 sitzt **dauerhaft** im Kartenkopf (ausgegraut = nichts gelöscht) und bedeutet „Gelöschtes zeigen" (Zurückholen an der Zeile), kein Listen-Ausblenden mehr in der UI; 🗑 löscht **ohne Rückfrage** (bleibt weiches `hidden`); 🗑 in Task-Zeilen größer als die D/T-Chips; Packlisten neu geschnitten: Alfie/Freddie/Daniel/Tina + „Gemeinsam & Rest" (alt `pk_doc`/`pk_car`/`pk_health` hidden, Punkte in `pk_common`); Titel ohne Alter; Chip/🗑 auf gleicher Höhe
 
 ## In Arbeit / als Nächstes
 
-1. **Nutzertest der Branche** `feature/ui-feinschliff` (lokal: `http://localhost:8017` oder index.html per Doppelklick) — danach Entscheidung Merge auf `main` (erst dann live). Die Branche `feature/dyn-packliste` ist bereits gemerged/live.
-2. RLS + Policies: bewusst erst **nach der Reise** (Daten bleiben bis dahin offen für den Publishable-Key).
+1. **Nutzertest der Branche** `feature/endloeschen-info` (lokal: `http://localhost:8017` oder index.html per Doppelklick) — danach Entscheidung Merge auf `main` (erst dann live). `feature/dyn-packliste` und `feature/ui-feinschliff` sind bereits gemerged/live.
+2. RLS + Policies: bewusst erst **nach der Reise** (Daten bleiben bis dahin offen für den Publishable-Key). Seit 15.12. zusätzlich zu bedenken: anon hat jetzt auch DELETE (und TRUNCATE) — Revoken von TRUNCATE auf `items`/`tasks`/`lists` wäre ein kleiner Härtungsschritt, nur auf Ansage.
 
 ## Geplanter Ablauf
 
@@ -33,4 +34,5 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 ## Offene Punkte
 
 - Kindergeburtstag Fr: Ort/Zeit der Abholung noch offen.
+- 15 Punkte stehen noch auf `hidden=true` (weiche Lösche **vor** dem Umbau am 15.12.) — in der UI nirgends sichtbar; endgültiges Bereinigen nur auf Einzel-Anweisung.
 - `todos`-Tabelle ist nur noch Reserve (Task-CRUD läuft über `tasks`/`items`), die 40 Alt-Zeilen bleiben als Backup liegen.
