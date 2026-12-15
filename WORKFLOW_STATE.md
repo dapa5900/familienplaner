@@ -40,7 +40,7 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 
 ## In Arbeit / als Nächstes
 
-1. **Nutzertest Runde 9** auf `feature/endloeschen-info` (lokal `http://localhost:8017`): Listen ziehen/umbenennen/anlegen/löschen + geschrumpfte Einklapp-Karten — danach Merge-Entscheidung. Runden 1–8 sind bereits gemerged/live (`main`, Stand `6099c12`); die Runde-9-Commits liegen noch unmerged auf der Branche. Titel-Rename per echtem Rausklicken (Blur) ist im Automations-Browser nicht prüfbar (Fenster ohne Fokus) — auf echtem Gerät testen.
+1. **Runden 9–18 gemerged und live** (`main`, Stand `415fabf`): Listen pflegbar, Kopf-Ausrichtung, Keep-Mauerwerk, Infozeilen-Spalte, Fußzeilen (`✓` unten, `✕` rot im Kopf), Erledigt-Block unter der Fußzeile, Unterkünfte/Informationen dynamisch (`accom`/`infonotes`), Entwurfszeilen-Ausrichtung. Nächste Inhalte/Pflege laufen wieder direkt auf `main` (oder neue Branche).
 2. RLS + Policies: bewusst erst **nach der Reise** (Daten bleiben bis dahin offen für den Publishable-Key). Seit 15.12. zusätzlich zu bedenken: anon hat jetzt auch DELETE (und TRUNCATE) — Revoken von TRUNCATE auf `items`/`tasks`/`lists` wäre ein kleiner Härtungsschritt, nur auf Ansage.
 
 ## Geplanter Ablauf
