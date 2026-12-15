@@ -17,9 +17,9 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
   `Prefer: resolution=merge-duplicates,return=minimal`
   → Upsert; es genügen Primärschlüssel + die geänderten Felder.
 - Alternativ: `PATCH /rest/v1/<tabelle>?id=eq.<id>` für ein Einzelupdate.
-- Löschen ist hart: `DELETE /rest/v1/{items|tasks}?id=eq.X` ist erlaubt (anon hat DELETE auf `items` und `tasks`). `hidden` bleibt als Reservefeld bestehen, wird von der Seite aber nicht mehr gesetzt oder ausgewertet.
+- Löschen ist hart: `DELETE /rest/v1/{items|tasks|lists}?id=eq.X` ist erlaubt (anon hat DELETE auf `items`, `tasks` und seit 15.12. auch `lists`). Eine Liste loeschen nimmt in der UI alle ihre Punkte mit (`DELETE items?list_id=eq.X` zuerst); beim Anlegen neuer Listen per API `ord` mitgeben (Sortierung = `ord` aufsteigend). `hidden` bleibt als Reservefeld bestehen, wird von der Seite aber nicht mehr gesetzt oder ausgewertet.
 
-## Tabellen (Stand 14.12.2026)
+## Tabellen (Stand 15.12.2026)
 
 | Tabelle | Spalten | Zweck |
 |---|---|---|
@@ -28,11 +28,14 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 | `lists` | `id text pk, title text, kind text, ord int, hidden bool` | Listen selbst: Titel, Reihenfolge, sichtbar/versteckt |
 | `tasks` | `id text pk, day_key text, label text, who text, done bool, ord int, hidden bool` | Tages-Tasks (LIVE seit 14.12., migriert von den tN) |
 | `daynotes` | `day_key text pk, info text` | Info-/Timing-Zeile pro Tageskarte (seit 15.12. auch auf der Seite editierbar); `day_key` = `data-date` der Karte (bei Mehrtageskarten der erste Tag) |
+| `accom` | `id text pk, label text, ord int, hidden bool` | Unterkunfts-Karten (seit 15.12. Runde 17; auf der Seite editierbar, ID-Präfix `ac`) |
+| `infonotes` | `id text pk, label text, ord int, hidden bool` | Info-Abschnitte im Block „Informationen" (seit 15.12. Runde 17; auf der Seite editierbar, ID-Präfix `inf`) |
 
 ## Label-Konventionen
 
 - Mengen im Text, nicht in `qty`: `8x T-Shirts`, `3-4x Hose`.
 - Maps-Links im Task-Label als Markup: `[[Kino Toni|https://www.google.com/maps/...]]` — die Seite rendert daraus den Inline-Link; Hermes schreibt genauso.
+- Fettdruck im Label als `**Text**` (seit Runde 17; wird in Tasks, Infozeilen, `accom` und `infonotes` gerendert).
 
 ## ID-Konventionen (neue IDs erzeugt Hermes so)
 
@@ -69,7 +72,7 @@ curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/items?on_conflict
 #Item umbenennen (qty ungenutzt — Mengen im Label-Text)
 -d '{"id":"i1765700000","label":"Regenhose + Regenjacke"}'
 
-#Punkt/Task endgültig löschen (DELETE ist auf items + tasks erlaubt)
+#Punkt/Task/Liste endgültig löschen (DELETE ist auf items + tasks + lists erlaubt; Liste erst ohne Punkte loeschen: DELETE items?list_id=eq.X, dann DELETE lists?id=eq.X)
 curl -X DELETE "https://myecfezqculekkiovsyb.supabase.co/rest/v1/items?id=eq.i1765700000" \
   -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY"
 
@@ -93,4 +96,12 @@ curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/daynotes?on_confl
   -H "Content-Type: application/json" \
   -H "Prefer: resolution=merge-duplicates,return=minimal" \
   -d '{"day_key":"2026-12-18","info":"Kita-Weihnachtsfeier · Alfie 14:15 zum Kindergeburtstag"}'
+
+#Unterkunft anlegen/aendern (Block "Unterkunfte"; Label mit [[..|..]] und **fett**)
+curl -X POST ".../rest/v1/accom?on_conflict=id" -H ... \
+  -d '{"id":"ac1765700200","label":"🛏️ [[Pension Eisenach|https://www.google.com/maps/...]] · 29.–30.12. · **reserviert**","ord":3,"hidden":false}'
+
+#Info-Abschnitt im Block "Informationen" anlegen/aendern
+curl -X POST ".../rest/v1/infonotes?on_conflict=id" -H ... \
+  -d '{"id":"inf1765700210","label":"🎄 **Silvester:** bei Freunden, Mitbringen abgesprochen","ord":5,"hidden":false}'
 ```
