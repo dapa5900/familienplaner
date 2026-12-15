@@ -38,7 +38,7 @@ li.done .cb{border-color:#c9c2b9;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #8a8177;border-width:0 2px 2px 0;transform:rotate(45deg)}
 li.done span.tx{text-decoration:line-through;color:#a8a29e}
 i.who{cursor:pointer}
-.packlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.packlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;align-items:start}
 .packlist .info{margin-bottom:0}
 .packlist h4{margin:0 0 6px;font-size:.92rem;color:var(--accent)}
 .packlist li{border-bottom:none;padding:2px 0;font-size:.88rem}
@@ -51,7 +51,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:26px 12px}
 body:not(.show-past) .day.past{display:none}
 /* Dynamische Packlisten und Tasks */
 .packhead{display:flex;align-items:center;gap:6px;margin-bottom:6px;cursor:pointer;touch-action:manipulation}
-.packhead h4{flex:1;margin:0}
+.packhead h4{flex:0 1 auto;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lbtn{border:none;background:none;cursor:pointer;font-size:.9rem;padding:0;opacity:.5;
   display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;line-height:1}
 .lbtn:hover{opacity:1}
@@ -62,8 +62,11 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .linkbtn{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:0;text-decoration:underline;margin-right:10px}
 /* Tageskopf: Datum links, Icon rechts (immer sichtbar) */
 .dayhead{display:flex;align-items:center;gap:6px;cursor:pointer;touch-action:manipulation}
+/* Spacer in der Griff-Spalte, damit das Datum wie die Task-Labels einrueckt */
+.dayhead::before{content:'';flex:none;width:14px;height:16px}
 .dayhead h3{flex:1}
-.caret{flex:none;width:10px;color:var(--muted);font-size:.75rem}
+/* Caret in eigener Spalte: Breite so gewaehlt, dass Titel/Datum exakt mit den Labels der Zeilen fluchtet */
+.caret{flex:none;width:23px;text-align:center;color:var(--muted);font-size:.95rem;font-weight:600}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks,.day.collapsed .sub{display:none}
 .day.collapsed{margin-bottom:8px}
@@ -198,7 +201,7 @@ button.fab.undo{color:#b3382c}
 <footer>Familienplaner · Stand: 15.12.2026</footer>
 </div>
 
-<button id="collapse-all" class="fab" title="Alle Karten einklappen">▸</button>
+<button id="collapse-all" class="fab" title="Alle Karten einklappen">▾</button>
 <button id="toggle-past" class="fab" title="Vergangene Tage ein-/ausblenden">📅</button>
 <button id="undo" class="fab undo" style="display:none" title="Letzten Schritt rückgängig machen">↶</button>
 
@@ -240,8 +243,8 @@ function applyCollapsed(){
   const b=document.getElementById('collapse-all');
   if(b){
     const alle=allCardKeys(),zu=alle.filter(function(k){return COLLAPSED.indexOf(k)>=0;}).length;
-    // Sobald irgendeine Karte eingeklappt ist: Button bietet "alle ausklappen"; nur wenn alles offen ist: "alle einklappen"
-    b.textContent=zu?'▾':'▸';
+    // Pfeil zeigt den aktuellen Zustand (wie die Karten-Carets): alles offen = ▾, irgendwo zu = ▸; Tooltip nennt die Aktion
+    b.textContent=zu?'▸':'▾';
     b.title=zu?'Alle Karten ausklappen':'Alle Karten einklappen';
   }
 }
