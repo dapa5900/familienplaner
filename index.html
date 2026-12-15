@@ -39,8 +39,9 @@ li.done .cb{border-color:#c9c2b9;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #8a8177;border-width:0 2px 2px 0;transform:rotate(45deg)}
 li.done span.tx{text-decoration:line-through;color:#a8a29e}
 i.who{cursor:pointer}
-.packlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;align-items:start}
-.packlist .info{margin-bottom:0}
+/* Keep-Prinzip: Mehrfachspalten, höhenbalanciert — keine Zeilenlücken bei unterschiedlich langen Karten */
+.packlist{column-width:240px;column-gap:10px}
+.packlist .info{margin-bottom:10px;break-inside:avoid;-webkit-column-break-inside:avoid}
 .packlist h4{margin:0 0 6px;font-size:.92rem;color:var(--accent)}
 .packlist li{border-bottom:none;padding:2px 0;font-size:.88rem}
 .note{font-size:.85rem;color:var(--muted);margin-top:8px}
@@ -71,9 +72,11 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks,.day.collapsed .sub{display:none}
 .day.collapsed{margin-bottom:8px}
-/* Packkarte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße (Grid streckt sonst auf Nachbarhöhe) */
+/* Packkarte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
 .info[data-list].collapsed ul{display:none}
-.info[data-list].collapsed{margin-bottom:4px;padding-bottom:8px;align-self:start}
+.info[data-list].collapsed{margin-bottom:4px;padding-bottom:8px}
+/* Kopf-Icons (✓ und dahinter ✕) bleiben rechtsbuendig, freie Flaeche dazwischen ist Klickflaeche */
+.packhead .doneeye{margin-left:auto}
 /* Check-Icon im Kasten wie das Abhak-Kaestchen */
 button.doneeye{width:17px;height:17px;min-width:17px;font-size:.7rem;color:#8a8177;
   border:1.5px solid #d6d3d1;border-radius:4px;background:none}
