@@ -322,3 +322,23 @@ insert into public.carditems (id, card_id, label, ord, hidden) values
   ('ci_inf4_1','inf4','Hotels und Gastgeber haben welche — nicht einpacken.',1,false),
   ('ci_inf4_2','inf4','Eigenes Bettzeug (Schlafsack + Luftbett aus dem Garten) ist verplant.',2,false)
 on conflict (id) do nothing;
+
+-- Live-Sync (Runde 64): Aenderungen an tasks/items/lists/cards/people/daynotes erscheinen in offenen
+-- Tabs sofort (handgeschriebener WebSocket-Client in index.html, kein CDN). replica identity full =
+-- volles "vorher"-Bild in den Events. RLS ist auf allen Tabellen aus — das Abo braucht keine Policies,
+-- nur die Grants, die bereits bestehen.
+alter table public.tasks    replica identity full;
+alter table public.items    replica identity full;
+alter table public.lists    replica identity full;
+alter table public.cards    replica identity full;
+alter table public.people   replica identity full;
+alter table public.daynotes replica identity full;
+do $$
+declare t text;
+begin
+  foreach t in array array['tasks','items','lists','cards','people','daynotes'] loop
+    if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename=t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

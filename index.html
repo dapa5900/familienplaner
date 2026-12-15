@@ -521,21 +521,27 @@ document.querySelectorAll('.day[data-date]').forEach(function(div){
 const SB_URL='https://myecfezqculekkiovsyb.supabase.co';
 const SB_KEY='sb_publishable_0bXH0qv97WXWEyuec0aZKw_h37atRJn';
 const SB_H={'apikey':SB_KEY,'Authorization':'***'+SB_KEY,'Content-Type':'application/json'};
+/* Runde 64 (Live-Sync): table -> Zeitstempel der letzten eigenen Schreibung. Ereignisse derselben
+   Tabelle innerhalb von 2 s werden verworfen — das eigene Geraet hat die Aenderung schon vollzogen. */
+const LASTW={};
 function sbGet(path){
   return fetch(SB_URL+'/rest/v1/'+path,{headers:SB_H,cache:'no-store'})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});
 }
 function sbUpsert(table,row,conflict){
+  LASTW[table]=Date.now();
   return fetch(SB_URL+'/rest/v1/'+table+'?on_conflict='+(conflict||'id'),{method:'POST',
     headers:Object.assign({},SB_H,{'Prefer':'resolution=merge-duplicates,return=minimal'}),
     body:JSON.stringify(row)
   }).then(function(r){if(!r.ok)throw new Error(r.status);});
 }
 function sbDelete(table,id){
+  LASTW[table]=Date.now();
   return fetch(SB_URL+'/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H})
     .then(function(r){if(!r.ok)throw new Error(r.status);});
 }
 function sbDeleteWhere(table,col,id){
+  LASTW[table]=Date.now();
   return fetch(SB_URL+'/rest/v1/'+table+'?'+col+'=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H})
     .then(function(r){if(!r.ok)throw new Error(r.status);});
 }
@@ -949,9 +955,12 @@ function personRow(p,onPick){
   return row;
 }
 peopleBtn.onclick=function(e){e.stopPropagation();personMenu(peopleBtn,null);};
-sbGet('people?select=id,name,initial,color,ord,hidden&hidden=eq.false&order=ord.asc')
-  .then(function(rows){if(rows&&rows.length){PEOPLE=rows;renderTasks();}})
-  .catch(function(){});
+function loadPeople(){ /* Runde 64: benannt, damit der Live-Sync nachziehen kann */
+  sbGet('people?select=id,name,initial,color,ord,hidden&hidden=eq.false&order=ord.asc')
+    .then(function(rows){if(rows&&rows.length){PEOPLE=rows;renderTasks();}})
+    .catch(function(){});
+}
+loadPeople();
 
 // Standige Entwurfszeile (Keep-Stil): tippen + Enter oder Rausklicken = anlegen, darunter entsteht sofort die naechste leere Zeile
 let PENDINGFOCUS=null;
@@ -1281,9 +1290,12 @@ function renderTasks(){
   });
   applyCollapsed();
 }
-sbGet('tasks?select=id,day_key,label,done,who,ord,hidden&order=ord.asc')
-  .then(function(rows){TASKS=rows;renderTasks();})
-  .catch(function(){});
+function loadTasks(){ /* Runde 64: benannt, damit der Live-Sync nachziehen kann */
+  sbGet('tasks?select=id,day_key,label,done,who,ord,hidden&order=ord.asc')
+    .then(function(rows){TASKS=rows;renderTasks();})
+    .catch(function(){});
+}
+loadTasks();
 
 // ===== Dynamische Packlisten (Supabase: lists + items) =====
 const plWrap=document.getElementById('packlist');
@@ -1703,10 +1715,16 @@ function renderDayNotes(){
     div.classList.toggle('hiddenday',!!DAYHIDDEN[key]);
   });
 }
-sbGet('daynotes?select=day_key,color,hidden')
-  .then(function(rows){rows.forEach(function(r){if(r.color)DAYCOLORS[r.day_key]=r.color;
-    if(r.hidden)DAYHIDDEN[r.day_key]=true;});renderDayNotes();})
-  .catch(function(){});
+function loadDayNotes(){ /* Runde 64: benannt + atomisch ersetzt (Live-Nachzug sieht nie halbvollen Zustand) */
+  sbGet('daynotes?select=day_key,color,hidden')
+    .then(function(rows){
+      const c={},h={};
+      rows.forEach(function(r){if(r.color)c[r.day_key]=r.color;if(r.hidden)h[r.day_key]=true;});
+      DAYCOLORS=c;DAYHIDDEN=h;renderDayNotes();
+    })
+    .catch(function(){});
+}
+loadDayNotes();
 
 // ===== Infos (Supabase: cards) — Kacheln mit Titel + Textblock, keine Punkte mehr (Runde 41) =====
 // Keine Zwischenüberschriften — alle Kacheln stehen in einer Liste untereinander. Kopf (⠿ ▾ Titel
@@ -1872,6 +1890,100 @@ loadInfos();
 document.getElementById('undo').onclick=function(){doStep(false);};
 document.getElementById('redo').onclick=function(){doStep(true);};
 loadPack();
+
+// ===== Live-Sync (Runde 64): Supabase Realtime per handgeschriebenem WebSocket — kein CDN, kein Fremdcode.
+// Aenderungen anderer Geraete ziehen den betroffenen Bereich nach (300 ms gedampft, pro Tabelle gefuehrt).
+// Eigene Schreibungen werden 2 s lang ignoriert (LASTW oben), damit auf dem eigenen Geraet nichts flackert.
+// Wahrend getippt oder gezogen wird oder ein Popup offen ist (rtBusy), stellt der Nachzug sich zurueck und
+// holt 800 ms spaeter nach. Kein Toast, kein Push. Bekommt ein Netz den WebSocket nicht durch (Firma,
+// Firewall), arbeitet die Seite exakt wie vorher — nur ohne Live. Ein suspandierter Hintergrund-Tab laesst
+// sich nicht am Einfrieren hindern; beim Zurueckholen (visibilitychange/pageshow/online) wird deshalb
+// immer komplett neu geladen und der Socket bei Bedarf neu verbunden.
+const RT_TABLES=['tasks','items','lists','cards','people','daynotes'];
+const RT_LOAD={tasks:['tasks'],items:['pack'],lists:['pack'],cards:['infos'],people:['people','tasks'],daynotes:['daynotes']};
+let rtSock=null,rtRef=0,rtJoinRef=0,rtHb=null,rtMissed=0,rtBack=1000,rtTimer=null,rtRetry=null,rtDirty={};
+window.__rt={state:function(){return rtSock?rtSock.readyState:-1;}}; // kleiner Diagnosehaken fuer Tests
+function rtSyncArea(a){
+  if(a==='tasks')loadTasks();
+  else if(a==='pack')loadPack();
+  else if(a==='infos')loadInfos();
+  else if(a==='people')loadPeople();
+  else if(a==='daynotes')loadDayNotes();
+}
+function rtBusy(){
+  if(document.querySelector('.lpdrag'))return true;            // Kachel wird gerade gezogen
+  if(document.querySelector('.swatches,.pmenu'))return true;   // Farb-Popup oder Personen-Menue offen
+  const a=document.activeElement;
+  // Entwurfszeile: nur blockieren, wenn wirklich schon etwas getippt ist — ein leerer fokussierter
+  // Entwurf darf den Nachzug nicht aufhalten (Esc leert das Feld, laesst aber den Fokus stehen).
+  if(a&&a.classList&&a.classList.contains('draftinput'))return !!(a.value&&a.value.trim());
+  if(a&&a.isContentEditable)return true;                       // Label-/Titel-/Infotext-Editor offen
+  return false;
+}
+function rtFlush(){
+  rtTimer=null;
+  // Erst pruefen, ob Nachzug moeglich ist — rtDirty bleibt bis zum echten Sync gefuellt,
+  // sonst verpufft das Ereignis waehrend des 800-ms-Wiederholungsloops.
+  if(rtBusy()){if(!rtRetry)rtRetry=setTimeout(function(){rtRetry=null;rtFlush();},800);return;}
+  const areas={};
+  for(const t in rtDirty)RT_LOAD[t].forEach(function(a){areas[a]=true;});
+  rtDirty={};
+  if(!Object.keys(areas).length)return;
+  for(const a in areas)rtSyncArea(a);
+}
+function rtNote(table){
+  if(!RT_LOAD[table])return;
+  rtDirty[table]=true;
+  if(!rtTimer)rtTimer=setTimeout(rtFlush,300);
+}
+function rtConnect(){
+  if(rtSock&&(rtSock.readyState===0||rtSock.readyState===1))return;
+  let ws;
+  try{ws=new WebSocket('wss://myecfezqculekkiovsyb.supabase.co/realtime/v1/websocket?apikey='+encodeURIComponent(SB_KEY)+'&vsn=1.0.0');}
+  catch(e){return;} // WebSocket unverfuegbar/gesperrt: Seite laeuft wie bisher, nur ohne Live
+  rtSock=ws;rtMissed=0;
+  ws.onopen=function(){
+    rtBack=1000;
+    RT_TABLES.forEach(function(t){
+      rtJoinRef++;
+      try{ws.send(JSON.stringify({topic:'realtime:public-'+t,event:'phx_join',
+        payload:{config:{postgres_changes:[{event:'*',schema:'public',table:t}]}},
+        ref:++rtRef,join_ref:rtJoinRef}));}catch(e){}
+    });
+    clearInterval(rtHb);
+    rtHb=setInterval(function(){
+      if(!ws||ws.readyState!==1)return;
+      if(rtMissed>=2){clearInterval(rtHb);try{ws.close();}catch(e){}return;} // Verbindung haengt -> erneuern
+      rtMissed++;
+      try{ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:++rtRef}));}catch(e){}
+    },30000);
+  };
+  ws.onmessage=function(ev){
+    let m;try{m=JSON.parse(ev.data);}catch(e){return;}
+    if(m.event==='phx_reply'){if(m.payload&&m.payload.status==='ok')rtMissed=0;return;}
+    if(m.event==='postgres_changes'){
+      const d=m.payload&&m.payload.data,t=d&&d.table;
+      if(!t)return;
+      if(Date.now()-(LASTW[t]||0)<2000)return; // eigene Schreibung — im UI bereits passiert
+      rtNote(t);
+    }
+  };
+  ws.onclose=function(){
+    if(rtSock===ws)rtSock=null;
+    clearInterval(rtHb);
+    setTimeout(rtConnect,rtBack);     // Backoff 1s, 2s, 4s ... max. 30s
+    if(rtBack<30000)rtBack*=2;
+  };
+  ws.onerror=function(){}; // auf onerror folgt onclose — dort passiert der Neustart
+}
+function rtResyncAll(){
+  loadTasks();loadPack();loadInfos();loadPeople();loadDayNotes();
+  if(!rtSock||rtSock.readyState===2||rtSock.readyState===3)rtConnect();
+}
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')rtResyncAll();});
+window.addEventListener('pageshow',rtResyncAll);
+window.addEventListener('online',rtResyncAll);
+rtConnect();
 </script>
 
 </body>
