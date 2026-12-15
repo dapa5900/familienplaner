@@ -294,7 +294,7 @@ li.dragging{opacity:.35}
 .info.dragging{opacity:.9;transform:scale(1.02);box-shadow:0 8px 20px rgba(0,0,0,.18);cursor:grabbing}
 /* Runde 46: während des Langdrucks keine Textauswahl (Kacheln ziehen wie bei Google Keep) */
 .info.lpdrag{user-select:none;-webkit-user-select:none}
-.dropline-v{height:2px;min-width:40px;background:var(--accent);border-radius:2px;align-self:center}
+.dropline-v{position:fixed;z-index:50;height:3px;background:var(--accent);border-radius:2px;pointer-events:none} /* Runde 59: Overlay-Marker — liegt über dem Raster, löst keine Spalten-Neubalancierung aus */
 /* Entwurfskarte für neue Listen (am Ende des Rasters) */
 .info.listdraft{display:flex;align-items:center;gap:10px;padding:10px 13px;cursor:text} /* Runde 50: Plus in der Griffe-Spalte des neuen Rasters */
 .listdraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
@@ -1365,7 +1365,21 @@ function attachListTitle(h4,l){
 // (nur Touch: fruehe Bewegung = Scrollen). Runde 47: bei der Maus bricht kleines Handwackeln
 // vor der Schwelle NICHT mehr ab — nach LP_MS geht der Drag immer an; native Textauswahl
 // (Kopier-Modus) wird waehrend des Haltens unterdrueckt.
-const LP_MS=400,LP_SLOP=8;
+const LP_MS=300,LP_SLOP=8; /* Runde 59: Schwelle 400→300 ms */
+// Gemeinsamer Picker: Zeiger in einer Karte -> vor/hinten nach VERTIKALER Mitte (Spalten fließen oben->unten);
+// Zeiger in Lücke/Rand -> nächste Karte per Mittenabstand bis LP_SNAP px (Drop geht nie ins Nichts)
+const LP_SNAP=240;
+function pickAmong(cards,x,y){
+  let best=null,bd=1e9;
+  for(const c of cards){
+    const r=c.getBoundingClientRect();
+    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)
+      return {card:c,before:y<r.top+r.height/2};
+    const d=Math.hypot(x-(r.left+r.width/2),y-(r.top+r.height/2));
+    if(d<bd){bd=d;best={card:c,before:y<r.top+r.height/2};}
+  }
+  return (best&&bd<=LP_SNAP)?best:null;
+}
 function longPressCardDrag(card,pick,apply){
   card.addEventListener('pointerdown',function(e){
     if(e.button!==undefined&&e.button!==0)return;
@@ -1389,9 +1403,13 @@ function longPressCardDrag(card,pick,apply){
       const hit=pick(x,y);
       if(hit){
         target=hit;
-        if(hit.before)hit.wrap.insertBefore(marker,hit.card);
-        else hit.wrap.insertBefore(marker,hit.card.nextSibling);
-      }else if(marker)marker.remove();
+        // Runde 59: Marker als fixes Overlay an der Kartenkante — der Spaltenfluss bleibt unberührt,
+        // die Karten springen nicht, wenn der Marker erscheint
+        const r=hit.card.getBoundingClientRect();
+        marker.style.left=r.left+'px';marker.style.width=r.width+'px';
+        marker.style.top=(hit.before?r.top-4:r.bottom+2)+'px';
+        if(!marker.parentNode)document.body.appendChild(marker);
+      }else if(marker&&marker.parentNode){marker.remove();}
     }
     function cm(ev){if(active)ev.preventDefault();}
     card.addEventListener('contextmenu',cm);
@@ -1442,13 +1460,7 @@ function initListLongPress(card){
     function(c,t){applyListDrop(c,t);});
 }
 function pickListTarget(x,y){
-  const cards=[...document.querySelectorAll('#packlist .info[data-list]:not(.dragging)')];
-  for(const c of cards){
-    const r=c.getBoundingClientRect();
-    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)
-      return {card:c,before:x<r.left+r.width/2};
-  }
-  return null;
+  return pickAmong([...document.querySelectorAll('#packlist .info[data-list]:not(.dragging)')],x,y); /* Runde 59: y-basiert + Snap (vorher x-Mitte — falsche Seite bei vertikalem Spaltenfluss) */
 }
 function applyListDrop(card,target){
   const cards=[...plWrap.querySelectorAll('.info[data-list]')].filter(function(c){return c!==card;});
@@ -1769,13 +1781,7 @@ function initCardLongPress(card){
     function(c,t){applyCardDrop(c,t);});
 }
 function pickCardTarget(x,y){
-  const cards=[...document.querySelectorAll('#infolist .info[data-card]:not(.dragging)')];
-  for(const c of cards){
-    const r=c.getBoundingClientRect();
-    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)
-      return {card:c,before:y<r.top+r.height/2};
-  }
-  return null;
+  return pickAmong([...document.querySelectorAll('#infolist .info[data-card]:not(.dragging)')],x,y); /* Runde 59: mit Snap */
 }
 function applyCardDrop(card,target){
   const wrap=document.getElementById('infolist');
