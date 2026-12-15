@@ -36,10 +36,14 @@ jobs:
           echo "Supabase myecfezqculekkiovsyb ist wach (HTTP $code, $(date -u +%Y-%m-%dT%H:%M:%SZ))" >> "$GITHUB_STEP_SUMMARY"
           echo "rest_code=$code" >> "$GITHUB_ENV"   # Schritt 2 hat eine eigene Shell — Status so hinueberretten
       - name: Herzschlag-Commit auf Branch heartbeat
+        env:
+          GH_TK: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -u
           git init -q repo && cd repo
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          # manuelles git hat keinen Runner-Credential-Manager — Token als Helper hinterlegen (nicht in der URL)
+          git config credential.helper '!f() { echo username=x-access-token; echo password="$GH_TK"; }; f'
           if git ls-remote --exit-code --heads origin heartbeat >/dev/null 2>&1; then
             git fetch -q --depth=1 origin heartbeat
             git checkout -q FETCH_HEAD -b heartbeat
