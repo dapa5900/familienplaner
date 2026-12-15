@@ -39,7 +39,10 @@ border:1px solid #8d8478;border-radius:9px;cursor:pointer;display:inline-flex;al
 .bbtn:hover{color:var(--ink);border-color:var(--ink)}
 .bbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .bbtn .car{font-size:1.2rem;line-height:1;font-weight:600}
-.bbtn .und{font-size:1.05rem;line-height:1}
+/* Rueckgaengig-Knopf (Runde 26/27): Kreisbogen-Pfeile als SVG, der Knopf springt zwischen ↶ und ↷ */
+#undo svg.und-r{display:none}
+#undo.redo svg.und-u{display:none}
+#undo.redo svg.und-r{display:block}
 .bbtn.gone{visibility:hidden}          /* Platz bleibt reserviert, die Nachbarn wandern nicht */
 .tabpanel{display:none;padding-top:6px}
 .tabpanel.on{display:block}
@@ -268,10 +271,10 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 <button data-tab="extras">Infos</button>
 </div>
 <div class="baricons">
-<button id="undo" class="bbtn gone" title="Letzten Schritt rückgängig machen"><span class="und">↶</span></button>
+<button id="undo" class="bbtn gone" title="Letzten Schritt rückgängig machen"><svg class="und-u" viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg><svg class="und-r" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
 <button id="collapse-all" class="bbtn" title="Alle Karten einklappen"><span class="car">▾</span></button>
 <button id="toggle-past" class="bbtn" title="Vergangene Tage ein-/ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg></button>
-<button id="people" class="bbtn" title="Personen der Zuweisung"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9.5" cy="9.5" r="5.5"/><circle cx="16.5" cy="15" r="4.5"/></svg></button>
+<button id="people" class="bbtn" title="Personen der Zuweisung"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M5 20.5a7 7 0 0 1 14 0"/></svg></button>
 </div>
 </nav>
 
@@ -441,71 +444,140 @@ function sbDeleteWhere(table,col,id){
   return fetch(SB_URL+'/rest/v1/'+table+'?'+col+'=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H})
     .then(function(r){if(!r.ok)throw new Error(r.status);});
 }
-// Rueckgaengig: merkt genau den letzten Schritt (Loeschen, Abhaken oder Anlegen) — bis die naechste Aktion kommt
-let UNDO=null;
+// Rueckgaengig/Wiederholen (Runde 26): zwei Stapel mit je bis zu 10 Schritten — ein Knopf in der
+// Leiste springt zwischen ↶ und ↷. Jeder Schritt merkt beide Richtungen (was/now bzw. row/rowAfter).
+// Eine neue Aktion verwirft den Wiederhol-Stapel; ein Reload leert beide Stapel.
+const UNDO_MAX=10;
+let UNDO_STACK=[],REDO_STACK=[],APPLYING=false,DIRECTION='undo';
+function setUndo(entry){
+  UNDO_STACK.push(entry);
+  if(UNDO_STACK.length>UNDO_MAX)UNDO_STACK.shift();
+  REDO_STACK.length=0;DIRECTION='undo';
+  renderUndo();
+}
+// Der Knopf merkt sich die Richtung: wer einmal ↷ klickt, laeuft vorwaerts bis ans Ende und erst dann zurueck
+function nextIsRedo(){
+  if(DIRECTION==='redo'&&REDO_STACK.length)return true;
+  if(UNDO_STACK.length)return false;
+  return REDO_STACK.length>0;
+}
 function renderUndo(){
   const b=document.getElementById('undo');
-  if(!UNDO){b.classList.add('gone');return;}
-  b.classList.remove('gone');b.title='Rückgängig: '+UNDO.label;
+  const redo=nextIsRedo();
+  if(redo){
+    if(!REDO_STACK.length){b.classList.add('gone');return;}
+    b.classList.remove('gone');b.classList.add('redo');b.title='Wiederholen: '+REDO_STACK[REDO_STACK.length-1].label;
+  }else if(UNDO_STACK.length){
+    b.classList.remove('gone');b.classList.remove('redo');b.title='Rückgängig: '+UNDO_STACK[UNDO_STACK.length-1].label;
+  }else b.classList.add('gone');
 }
-function setUndo(entry){UNDO=entry;renderUndo();}
-function doUndo(){
-  if(!UNDO)return;
-  const u=UNDO;UNDO=null;renderUndo();
+// ein Schritt, beide Richtungen: dir='undo' stellt den Vorher-Zustand her, dir='redo' den Nachher-Zustand
+function applyStep(u,dir){
+  const redo=(dir==='redo');
   if(u.kind==='delete'){
+    if(redo){
+      const dels=[sbDelete(u.table,u.row.id)];
+      if(u.table==='lists')dels.push(sbDeleteWhere('items','list_id',u.row.id));
+      return Promise.all(dels).then(function(){
+        if(u.table==='lists')PL_ITEMS=PL_ITEMS.filter(function(x){return x.list_id!==u.row.id;});
+        dropRow(u.table,u.row.id);
+      });
+    }
     if(u.table==='lists'){
       // Liste plus ihre Punkte zurueckholen
       const saves=[sbUpsert('lists',u.row)].concat((u.items||[]).map(function(it){return sbUpsert('items',it);}));
-      Promise.all(saves).then(function(){
+      return Promise.all(saves).then(function(){
         PL_LISTS.push(Object.assign({},u.row));
         (u.items||[]).forEach(function(it){PL_ITEMS.push(Object.assign({},it));});
         renderPack();
-      }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
-      return;
+      });
     }
-    if(u.table==='accom'||u.table==='infonotes'){
-      sbUpsert(u.table,u.row).then(function(){
-        if(u.table==='accom')ACCOM.push(Object.assign({},u.row));else INFONOTES.push(Object.assign({},u.row));
-        renderInfoSections();
-      }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
-      return;
-    }
-    sbUpsert(u.table,u.row).then(function(){
-      if(u.table==='tasks'){TASKS.push(Object.assign({},u.row));renderTasks();}
-      else{PL_ITEMS.push(Object.assign({},u.row));renderPack();}
-    }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
-  }else if(u.kind==='done'){
-    sbUpsert(u.table,{id:u.id,done:u.was}).then(function(){
-      if(u.table==='tasks'){const t=TASKS.find(function(x){return x.id===u.id;});if(t)t.done=u.was;renderTasks();}
-      else{const i=PL_ITEMS.find(function(x){return x.id===u.id;});if(i)i.done=u.was;renderPack();}
-    }).catch(function(){});
+    return sbUpsert(u.table,u.row).then(function(){
+      if(u.table==='accom')ACCOM.push(Object.assign({},u.row));
+      else if(u.table==='infonotes')INFONOTES.push(Object.assign({},u.row));
+      else if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
+      else PL_ITEMS.push(Object.assign({},u.row));
+      renderFor(u.table);
+    });
   }else if(u.kind==='create'){
-    sbDelete(u.table,u.id).then(function(){
-      if(u.table==='tasks'){TASKS=TASKS.filter(function(x){return x.id!==u.id;});renderTasks();}
-      else if(u.table==='lists'){PL_LISTS=PL_LISTS.filter(function(x){return x.id!==u.id;});renderPack();}
-      else if(u.table==='accom'){ACCOM=ACCOM.filter(function(x){return x.id!==u.id;});renderInfoSections();}
-      else if(u.table==='infonotes'){INFONOTES=INFONOTES.filter(function(x){return x.id!==u.id;});renderInfoSections();}
-      else{PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==u.id;});renderPack();}
-    }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
+    if(redo)return sbUpsert(u.table,u.row).then(function(){
+      if(u.table==='accom')ACCOM.push(Object.assign({},u.row));
+      else if(u.table==='infonotes')INFONOTES.push(Object.assign({},u.row));
+      else if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
+      else if(u.table==='lists')PL_LISTS.push(Object.assign({},u.row));
+      else PL_ITEMS.push(Object.assign({},u.row));
+      renderFor(u.table);
+    });
+    return sbDelete(u.table,u.id).then(function(){dropRow(u.table,u.id);});
+  }else if(u.kind==='done'){
+    const val=redo?u.now:u.was;
+    return sbUpsert(u.table,{id:u.id,done:val}).then(function(){
+      if(u.table==='tasks'){const t=TASKS.find(function(x){return x.id===u.id;});if(t)t.done=val;}
+      else{const i=PL_ITEMS.find(function(x){return x.id===u.id;});if(i)i.done=val;}
+      renderFor(u.table);
+    });
   }else if(u.kind==='color'){
-    const body=Object.assign({},u.extra||{},{color:u.was});
+    const val=redo?u.now:u.was;
+    const body=Object.assign({},u.extra||{},{color:val});
     if(u.table==='daynotes')body.day_key=u.id;else body.id=u.id;
-    sbUpsert(u.table,body,u.table==='daynotes'?'day_key':'id').then(function(){
-      if(u.table==='lists'){const l=PL_LISTS.find(function(x){return x.id===u.id;});if(l)l.color=u.was;applyColorAttr(document.querySelector('.info[data-list="'+u.id+'"]'),u.was);}
-      else if(u.table==='accom'){const r=ACCOM.find(function(x){return x.id===u.id;});if(r)r.color=u.was;applyColorAttr(document.querySelector('#accomlist .info[data-id="'+u.id+'"]'),u.was);}
-      else if(u.table==='infonotes'){const r=INFONOTES.find(function(x){return x.id===u.id;});if(r)r.color=u.was;applyColorAttr(document.querySelector('#infolist .info[data-id="'+u.id+'"]'),u.was);}
-      else if(u.table==='daynotes'){if(u.was)DAYCOLORS[u.id]=u.was;else delete DAYCOLORS[u.id];applyColorAttr(document.querySelector('.day[data-date="'+u.id+'"]'),u.was);}
-    }).catch(function(){});
+    return sbUpsert(u.table,body,u.table==='daynotes'?'day_key':'id').then(function(){
+      if(u.table==='lists'){const l=PL_LISTS.find(function(x){return x.id===u.id;});if(l)l.color=val;applyColorAttr(document.querySelector('.info[data-list="'+u.id+'"]'),val);}
+      else if(u.table==='accom'){const r=ACCOM.find(function(x){return x.id===u.id;});if(r)r.color=val;applyColorAttr(document.querySelector('#accomlist .info[data-id="'+u.id+'"]'),val);}
+      else if(u.table==='infonotes'){const r=INFONOTES.find(function(x){return x.id===u.id;});if(r)r.color=val;applyColorAttr(document.querySelector('#infolist .info[data-id="'+u.id+'"]'),val);}
+      else if(u.table==='daynotes'){if(val)DAYCOLORS[u.id]=val;else delete DAYCOLORS[u.id];applyColorAttr(document.querySelector('.day[data-date="'+u.id+'"]'),val);}
+    });
   }else if(u.kind==='who'){
-    const tk=TASKS.find(function(x){return x.id===u.id;});if(tk)tk.who=u.was;
-    sbUpsert('tasks',{id:u.id,who:u.was}).then(function(){renderTasks();}).catch(function(){renderTasks();});
+    const val=redo?u.now:u.was;
+    const tk=TASKS.find(function(x){return x.id===u.id;});if(tk)tk.who=val;
+    return sbUpsert('tasks',{id:u.id,who:val}).then(function(){renderTasks();});
   }else if(u.kind==='person-add'){
-    sbDelete('people',u.id).then(function(){PEOPLE=PEOPLE.filter(function(p){return p.id!==u.id;});renderTasks();}).catch(function(){});
+    if(redo)return sbUpsert('people',u.row).then(function(){PEOPLE.push(Object.assign({},u.row));renderTasks();});
+    if(usedCount(u.id))return Promise.reject(new Error('person-in-use'));
+    return sbDelete('people',u.id).then(function(){PEOPLE=PEOPLE.filter(function(p){return p.id!==u.id;});renderTasks();});
   }else if(u.kind==='person-del'){
-    sbUpsert('people',u.row).then(function(){PEOPLE.push(Object.assign({},u.row));renderTasks();}).catch(function(){});
+    if(redo){
+      if(usedCount(u.row.id))return Promise.reject(new Error('person-in-use'));
+      return sbDelete('people',u.row.id).then(function(){PEOPLE=PEOPLE.filter(function(p){return p.id!==u.row.id;});renderTasks();});
+    }
+    return sbUpsert('people',u.row).then(function(){PEOPLE.push(Object.assign({},u.row));renderTasks();});
   }else if(u.kind==='person-mod'){
-    sbUpsert('people',u.row).then(function(){const p=personById(u.row.id);if(p)Object.assign(p,u.row);renderTasks();}).catch(function(){});
+    const target=redo?u.rowAfter:u.row;
+    return sbUpsert('people',target).then(function(){const p=personById(target.id);if(p)Object.assign(p,target);renderTasks();});
   }
+  return Promise.resolve();
+}
+// lokal eine Zeile aus den Daten arrays entfernen + neu rendern (Undo "anlegen" / Redo "loeschen")
+function dropRow(table,id){
+  if(table==='tasks'){TASKS=TASKS.filter(function(x){return x.id!==id;});}
+  else if(table==='lists'){PL_LISTS=PL_LISTS.filter(function(x){return x.id!==id;});}
+  else if(table==='accom'){ACCOM=ACCOM.filter(function(x){return x.id!==id;});}
+  else if(table==='infonotes'){INFONOTES=INFONOTES.filter(function(x){return x.id!==id;});}
+  else{PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==id;});}
+  renderFor(table);
+}
+function renderFor(table){
+  if(table==='tasks')renderTasks();
+  else if(table==='accom'||table==='infonotes')renderInfoSections();
+  else renderPack();
+}
+function doUndoRedo(){
+  if(APPLYING)return;
+  const redo=nextIsRedo();
+  const stack=redo?REDO_STACK:UNDO_STACK;
+  if(!stack.length)return;
+  const u=stack[stack.length-1];
+  APPLYING=true;
+  applyStep(u,redo?'redo':'undo').then(function(){
+    stack.pop();(redo?UNDO_STACK:REDO_STACK).push(u);
+    DIRECTION=redo?'redo':'undo';
+    APPLYING=false;renderUndo();
+  }).catch(function(err){
+    APPLYING=false;
+    plStatus.textContent=(err&&err.message==='person-in-use')
+      ?'Rückgängig/Wiederholen nicht möglich — die Person wird gerade in Tasks verwendet.'
+      :(redo?'Wiederholen':'Rückgängig')+' fehlgeschlagen — bitte erneut versuchen.';
+    renderUndo();
+  });
 }
 function newId(prefix){return prefix+Date.now();}
 
@@ -537,7 +609,7 @@ function colorButton(card,table,idGetter,cur,pick,extraGetter){
       // NOT-null-Pflichtfelder mitgeben, sonst lehnt PostgREST den Upsert ab (400)
       const extra=extraGetter?extraGetter():{};
       pick(c);applyColorAttr(card,c);
-      setUndo({kind:'color',table:table,id:id,was:was,extra:extra,label:'Farbton '+(c?c:'weiss')});
+      setUndo({kind:'color',table:table,id:id,was:was,now:c,extra:extra,label:'Farbton '+(c?c:'weiss')});
       const body=Object.assign({},extra,{color:c});
       if(table!=='daynotes')body.id=id;else body.day_key=id;
       sbUpsert(table,body,table==='daynotes'?'day_key':'id').catch(function(){pick(was);applyColorAttr(card,was);});
@@ -611,7 +683,7 @@ function personMenu(anchor,onPick){
     const ord=PEOPLE.reduce(function(m,p){return Math.max(m,p.ord||0);},0)+1;
     const p={id:newId('p'),name:v,initial:autoInitial(v,null),color:null,ord:ord,hidden:false};
     PEOPLE.push(p);
-    setUndo({kind:'person-add',id:p.id,label:'Person „'+v+'" anlegen'});
+    setUndo({kind:'person-add',id:p.id,row:p,label:'Person „'+v+'" anlegen'});
     sbUpsert('people',{id:p.id,name:p.name,initial:p.initial,color:null,ord:ord,hidden:false})
       .then(function(){renderTasks();}).catch(function(){
         PEOPLE=PEOPLE.filter(function(x){return x.id!==p.id;});renderTasks();});
@@ -659,7 +731,8 @@ function personRow(p,onPick){
       const before={id:p.id,name:p.name,initial:p.initial,color:p.color,ord:p.ord||0,hidden:false};
       const ni=autoInitial(v,p.id);
       p.name=v;p.initial=ni;nm.textContent=v;
-      setUndo({kind:'person-mod',row:before,label:'Person umbenannt'});
+      setUndo({kind:'person-mod',row:before,
+        rowAfter:{id:p.id,name:v,initial:ni,color:p.color,ord:p.ord||0,hidden:false},label:'Person umbenannt'});
       sbUpsert('people',{id:p.id,name:v,initial:ni,color:p.color,ord:p.ord||0,hidden:false}).catch(function(){});
       renderTasks();
     }
@@ -676,7 +749,8 @@ function personRow(p,onPick){
     function setColor(c){
       const before={id:p.id,name:p.name,initial:p.initial,color:p.color,ord:p.ord||0,hidden:false};
       p.color=c;paintCol();
-      setUndo({kind:'person-mod',row:before,label:'Farbton der Person '+(c?c:'weiss')});
+      setUndo({kind:'person-mod',row:before,
+        rowAfter:{id:p.id,name:p.name,initial:p.initial,color:c,ord:p.ord||0,hidden:false},label:'Farbton der Person '+(c?c:'weiss')});
       sbUpsert('people',{id:p.id,name:p.name,initial:p.initial,color:c,ord:p.ord||0,hidden:false})
         .then(function(){paintChip(chip,p);renderTasks();})
         .catch(function(){p.color=before.color;paintCol();paintChip(chip,p);});
@@ -891,7 +965,7 @@ function taskRow(tk,doneBlock){
       const was=li.dataset.who;
       if(!pid||pid===was)return;
       const old=personById(was);
-      setUndo({kind:'who',id:tk.id,was:was,label:'Zuweisung „'+(old?old.name:was)+'"'});
+      setUndo({kind:'who',id:tk.id,was:was,now:pid,label:'Zuweisung „'+(old?old.name:was)+'" → „'+(personById(pid)?personById(pid).name:pid)+'"'});
       setWho(li,pid);tk.who=pid;
       // neu rendern: nach anderen Aktionen (z.B. Farbton) koennen die Zeilen neu aufgebaut sein
       sbUpsert('tasks',{id:tk.id,who:pid}).then(function(){renderTasks();}).catch(function(){});
@@ -906,7 +980,7 @@ function taskRow(tk,doneBlock){
   cb.addEventListener('click',function(e){
     e.stopPropagation();
     const ziel=!tk.done;
-    setUndo({kind:'done',table:'tasks',id:tk.id,was:tk.done,label:'Task „'+tk.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
+    setUndo({kind:'done',table:'tasks',id:tk.id,was:tk.done,now:ziel,label:'Task „'+tk.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
     tk.done=ziel;
     sbUpsert('tasks',{id:tk.id,done:ziel}).then(renderTasks).catch(function(){tk.done=!ziel;renderTasks();});
   });
@@ -978,7 +1052,8 @@ function renderTasks(){
       const tk={id:newId('tk'),day_key:key,label:label,done:false,who:'D',ord:maxord+1,hidden:false,past:past};
       // optimistisch: Zeile sofort da, naechste leere Zeile fokussiert; DB-Schreibvorgang laeuft im Hintergrund
       TASKS.push(tk);
-      setUndo({kind:'create',table:'tasks',id:tk.id,label:'Task „'+label.slice(0,40)+'" anlegen'});
+      setUndo({kind:'create',table:'tasks',id:tk.id,
+        row:{id:tk.id,day_key:key,label:label,done:false,who:'D',ord:tk.ord,hidden:false},label:'Task „'+label.slice(0,40)+'" anlegen'});
       PENDINGFOCUS=key;renderTasks();
       sbUpsert('tasks',{id:tk.id,day_key:key,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
         .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderTasks();});
@@ -1042,7 +1117,7 @@ function newListDraft(){
     const row={id:id,title:v,ord:maxord+1,hidden:false};
     // optimistisch: Karte sofort da, DB laeuft im Hintergrund
     PL_LISTS.push(row);
-    setUndo({kind:'create',table:'lists',id:id,label:'Liste „'+v.slice(0,40)+'" anlegen'});
+    setUndo({kind:'create',table:'lists',id:id,row:row,label:'Liste „'+v.slice(0,40)+'" anlegen'});
     PENDINGFOCUS='__newlist';renderPack();
     sbUpsert('lists',row)
       .catch(function(){
@@ -1191,7 +1266,7 @@ function packCard(l){
     const zeile={id:id,list_id:l.id,label:label,qty:1,ord:maxord+1,done:false,hidden:false};
     // optimistisch: Zeile sofort da, naechste leere Zeile fokussiert; DB-Schreibvorgang laeuft im Hintergrund
     PL_ITEMS.push(zeile);
-    setUndo({kind:'create',table:'items',id:id,label:'Punkt „'+label.slice(0,40)+'" anlegen'});
+    setUndo({kind:'create',table:'items',id:id,row:zeile,label:'Punkt „'+label.slice(0,40)+'" anlegen'});
     PENDINGFOCUS=l.id;renderPack();
     sbUpsert('items',{id:id,list_id:l.id,label:label,qty:1,ord:maxord+1,done:false,hidden:false})
       .catch(function(){
@@ -1246,7 +1321,7 @@ function itemRow(it,doneBlock){
   // Klick aufs Kaestchen = Abhaken bzw. (bei erledigten) wieder offen
   cb.onclick=function(){
     const ziel=!it.done;
-    setUndo({kind:'done',table:'items',id:it.id,was:it.done,label:'Punkt „'+it.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
+    setUndo({kind:'done',table:'items',id:it.id,was:it.done,now:ziel,label:'Punkt „'+it.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
     it.done=ziel;
     sbUpsert('items',{id:it.id,done:ziel}).then(renderPack).catch(function(){it.done=!ziel;renderPack();});
   };
@@ -1375,7 +1450,7 @@ function infoDraftCard(table,rows,placeholder,prefix){
     const row={id:newId(prefix),label:v,ord:maxord+1,hidden:false};
     // optimistisch: Karte sofort da, naechste leere Entwurfskarte fokussiert; DB im Hintergrund
     rows.push(row);
-    setUndo({kind:'create',table:table,id:row.id,label:'Eintrag „'+v.slice(0,40)+'" anlegen'});
+    setUndo({kind:'create',table:table,id:row.id,row:row,label:'Eintrag „'+v.slice(0,40)+'" anlegen'});
     INFOFOCUS=table;renderInfoSections();
     sbUpsert(table,row).catch(function(){
       if(table==='accom')ACCOM=ACCOM.filter(function(x){return x.id!==row.id;});
@@ -1405,7 +1480,7 @@ function renderInfoSections(){
 sbGet('accom?select=*&order=ord.asc').then(function(rows){ACCOM=rows;renderInfoSections();}).catch(function(){});
 sbGet('infonotes?select=*&order=ord.asc').then(function(rows){INFONOTES=rows;renderInfoSections();}).catch(function(){});
 
-document.getElementById('undo').onclick=doUndo;
+document.getElementById('undo').onclick=doUndoRedo;
 loadPack();
 </script>
 
