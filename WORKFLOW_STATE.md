@@ -30,7 +30,7 @@ Stand: Mo, 14.12.2026 abends · geführt von Hermes (Chat) und OpenCode (Code) �
 
 ## In Arbeit / als Nächstes
 
-1. **Nutzertest der Branche** `feature/endloeschen-info` (lokal: `http://localhost:8017` oder index.html per Doppelklick) — danach Entscheidung Merge auf `main` (erst dann live). `feature/dyn-packliste` und `feature/ui-feinschliff` sind bereits gemerged/live.
+1. **`feature/endloeschen-info` ist gemerged und live** (15.12., Fast-forward auf `main`, Stand `6099c12`; Live-Check HTTP 200 + ausgeliefertes HTML byte-identisch zum Repo-Stand). Nutzertest läuft jetzt auf der Live-Seite; Blur-Commit der Entwurfszeile auf echtem Gerät gegenprüfen.
 2. RLS + Policies: bewusst erst **nach der Reise** (Daten bleiben bis dahin offen für den Publishable-Key). Seit 15.12. zusätzlich zu bedenken: anon hat jetzt auch DELETE (und TRUNCATE) — Revoken von TRUNCATE auf `items`/`tasks`/`lists` wäre ein kleiner Härtungsschritt, nur auf Ansage.
 
 ## Geplanter Ablauf
