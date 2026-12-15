@@ -17,7 +17,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
   `Prefer: resolution=merge-duplicates,return=minimal`
   → Upsert; es genügen Primärschlüssel + die geänderten Felder.
 - Alternativ: `PATCH /rest/v1/<tabelle>?id=eq.<id>` für ein Einzelupdate.
-- Löschen ist hart: `DELETE /rest/v1/{items|tasks}?id=eq.X` ist erlaubt (anon hat DELETE auf `items` und `tasks`). `hidden` bleibt als Reservefeld bestehen, wird von der Seite aber nicht mehr gesetzt oder ausgewertet.
+- Löschen ist hart: `DELETE /rest/v1/{items|tasks|lists}?id=eq.X` ist erlaubt (anon hat DELETE auf `items`, `tasks` und seit 15.12. auch `lists`). Eine Liste loeschen nimmt in der UI alle ihre Punkte mit (`DELETE items?list_id=eq.X` zuerst); beim Anlegen neuer Listen per API `ord` mitgeben (Sortierung = `ord` aufsteigend). `hidden` bleibt als Reservefeld bestehen, wird von der Seite aber nicht mehr gesetzt oder ausgewertet.
 
 ## Tabellen (Stand 14.12.2026)
 
@@ -69,7 +69,7 @@ curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/items?on_conflict
 #Item umbenennen (qty ungenutzt — Mengen im Label-Text)
 -d '{"id":"i1765700000","label":"Regenhose + Regenjacke"}'
 
-#Punkt/Task endgültig löschen (DELETE ist auf items + tasks erlaubt)
+#Punkt/Task/Liste endgültig löschen (DELETE ist auf items + tasks + lists erlaubt; Liste erst ohne Punkte loeschen: DELETE items?list_id=eq.X, dann DELETE lists?id=eq.X)
 curl -X DELETE "https://myecfezqculekkiovsyb.supabase.co/rest/v1/items?id=eq.i1765700000" \
   -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY"
 

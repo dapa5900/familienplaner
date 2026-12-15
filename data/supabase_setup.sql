@@ -43,6 +43,7 @@ create table if not exists public.lists (
 grant select, insert, update, delete on public.items to anon;
 grant select, insert, update, delete on public.tasks to anon;
 grant select, insert, update on public.lists to anon;
+grant delete on public.lists to anon; -- 15.12. (Runde 9): Liste loeschen inkl. Punkte direkt auf der Seite
 
 -- Listen (4 Personen + 1 Rest; die drei alten Sachlisten pk_doc/pk_car/pk_health wurden 15.12. endgültig geloescht)
 insert into public.lists (id, title, ord, hidden) values

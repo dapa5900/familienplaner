@@ -67,9 +67,9 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks,.day.collapsed .sub{display:none}
 .day.collapsed{margin-bottom:8px}
-/* Packkarte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt */
+/* Packkarte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße (Grid streckt sonst auf Nachbarhöhe) */
 .info[data-list].collapsed ul{display:none}
-.info[data-list].collapsed{margin-bottom:4px;padding-bottom:8px}
+.info[data-list].collapsed{margin-bottom:4px;padding-bottom:8px;align-self:start}
 /* Check-Icon im Kasten wie das Abhak-Kaestchen */
 button.doneeye{width:17px;height:17px;min-width:17px;font-size:.7rem;color:#8a8177;
   border:1.5px solid #d6d3d1;border-radius:4px;background:none}
@@ -112,6 +112,17 @@ li.task,li.it{gap:6px}
   font-size:.8rem;line-height:1;color:#b6ada2;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .handle:hover{color:var(--ink)}
 li.dragging{opacity:.35}
+.info.dragging{opacity:.35}
+.dropline-v{height:2px;min-width:40px;background:var(--accent);border-radius:2px;align-self:center}
+/* Entwurfskarte für neue Listen (am Ende des Rasters) */
+.info.listdraft{display:flex;align-items:center;gap:6px;padding:10px 16px;cursor:text}
+.listdraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  font-size:.95rem;font-weight:600;line-height:1;color:#b6ada2}
+.listdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
+  background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
+.listdraft input.draftinput::placeholder{color:#b6ada2}
+.listdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:#fffdf5}
+.packhead .handle{cursor:grab}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
 /* Schwebende Buttons (alle ein-/ausklappen, vergangene Tage, rueckgaengig): einheitliche Groesse */
 button.fab{position:fixed;right:20px;width:38px;height:38px;padding:0;display:inline-flex;align-items:center;justify-content:center;
@@ -132,7 +143,7 @@ button.fab.undo{color:#b3382c}
 </header>
 <div class="wrap">
 
-<h2>Tagesplan</h2>
+<h2>Tage</h2>
 
 <div class="day" data-date="2026-12-13"><h3>So, 13.12.</h3><div class="sub">Zuhause</div></div>
 
@@ -168,9 +179,9 @@ button.fab.undo{color:#b3382c}
 
 <div class="day" data-date="2027-01-02"><h3>Sa, 2.1.2027 — RÜCKKEHR 🚗</h3><div class="sub">Dresden → Berlin (~2 h) · sonntags ist Schule wieder</div></div>
 
-<h2>Packliste</h2>
+<h2>Listen</h2>
 <div class="packlist" id="packlist"></div>
-<div class="note" id="packlist-status">Packliste wird geladen…</div>
+<div class="note" id="packlist-status">Listen werden geladen…</div>
 
 <h2>Unterkünfte (alles gebucht ✓)</h2>
 <div class="info">🛏️ <a href="https://www.google.com/maps/search/?api=1&query=Hansestra%C3%9Fe+90A%2C+38114+Braunschweig"><b>B&amp;B Braunschweig-Nord</b></a> · 22.–23.12. · Vierbettzimmer <b>mit Frühstück</b> · 98,81 € bereits bezahlt</div>
@@ -272,6 +283,10 @@ function sbDelete(table,id){
   return fetch(SB_URL+'/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H})
     .then(function(r){if(!r.ok)throw new Error(r.status);});
 }
+function sbDeleteWhere(table,col,id){
+  return fetch(SB_URL+'/rest/v1/'+table+'?'+col+'=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H})
+    .then(function(r){if(!r.ok)throw new Error(r.status);});
+}
 // Rueckgaengig: merkt genau den letzten Schritt (Loeschen, Abhaken oder Anlegen) — bis die naechste Aktion kommt
 let UNDO=null;
 function renderUndo(){
@@ -284,6 +299,16 @@ function doUndo(){
   if(!UNDO)return;
   const u=UNDO;UNDO=null;renderUndo();
   if(u.kind==='delete'){
+    if(u.table==='lists'){
+      // Liste plus ihre Punkte zurueckholen
+      const saves=[sbUpsert('lists',u.row)].concat((u.items||[]).map(function(it){return sbUpsert('items',it);}));
+      Promise.all(saves).then(function(){
+        PL_LISTS.push(Object.assign({},u.row));
+        (u.items||[]).forEach(function(it){PL_ITEMS.push(Object.assign({},it));});
+        renderPack();
+      }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
+      return;
+    }
     sbUpsert(u.table,u.row).then(function(){
       if(u.table==='tasks'){TASKS.push(Object.assign({},u.row));renderTasks();}
       else{PL_ITEMS.push(Object.assign({},u.row));renderPack();}
@@ -296,6 +321,7 @@ function doUndo(){
   }else if(u.kind==='create'){
     sbDelete(u.table,u.id).then(function(){
       if(u.table==='tasks'){TASKS=TASKS.filter(function(x){return x.id!==u.id;});renderTasks();}
+      else if(u.table==='lists'){PL_LISTS=PL_LISTS.filter(function(x){return x.id!==u.id;});renderPack();}
       else{PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==u.id;});renderPack();}
     }).catch(function(){plStatus.textContent='Rückgängig fehlgeschlagen — bitte erneut versuchen.';});
   }
@@ -378,7 +404,7 @@ function initDrag(li,handle,kind){
   });
 }
 function pickTarget(x,y,kind){
-  const sel=kind==='task'?'.day[data-date]':'#packlist .info';
+  const sel=kind==='task'?'.day[data-date]':'#packlist .info[data-list]';
   for(const c of document.querySelectorAll(sel)){
     const r=c.getBoundingClientRect();
     if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
@@ -594,20 +620,157 @@ let PL_LISTS=[],PL_ITEMS=[],SHOWDONEL={};
 function loadPack(){
   Promise.all([sbGet('lists?select=*&order=ord.asc'),sbGet('items?select=*&order=ord.asc')])
     .then(function(rows){PL_LISTS=rows[0];PL_ITEMS=rows[1];plStatus.textContent='';renderPack();})
-    .catch(function(){plStatus.textContent='Packliste nicht erreichbar (Netzwerk?) — Seite neu laden.';});
+    .catch(function(){plStatus.textContent='Listen nicht erreichbar (Netzwerk?) — Seite neu laden.';});
 }
 function renderPack(){
   plWrap.innerHTML='';
   PL_LISTS.filter(function(l){return !l.hidden;}).forEach(function(l){plWrap.appendChild(packCard(l));});
+  const nd=newListDraft();
+  plWrap.appendChild(nd);
+  // Fokus erst nach dem Einhaengen setzen (vorher wirkt focus() nicht)
+  if(PENDINGFOCUS==='__newlist'){nd.querySelector('input').focus();PENDINGFOCUS=null;}
   applyCollapsed();
+}
+// Entwurfskarte "Neue Liste" am Ende des Rasters (Keep-Stil wie die Entwurfszeilen)
+function newListDraft(){
+  const card=document.createElement('div');card.className='info listdraft';
+  const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
+  const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neue Liste';
+  card.append(pl,inp);
+  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  function commit(){
+    const v=inp.value.trim();
+    if(!v)return;
+    inp.value='';
+    let maxord=0;PL_LISTS.forEach(function(l){if(l.ord>maxord)maxord=l.ord;});
+    const id=newId('pk_');
+    const row={id:id,title:v,ord:maxord+1,hidden:false};
+    // optimistisch: Karte sofort da, DB laeuft im Hintergrund
+    PL_LISTS.push(row);
+    setUndo({kind:'create',table:'lists',id:id,label:'Liste „'+v.slice(0,40)+'" anlegen'});
+    PENDINGFOCUS='__newlist';renderPack();
+    sbUpsert('lists',row)
+      .catch(function(){
+        PL_LISTS=PL_LISTS.filter(function(x){return x.id!==id;});
+        plStatus.textContent='Speichern fehlgeschlagen — bitte erneut versuchen.';
+        renderPack();
+      });
+  }
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();commit();}
+    else if(e.key==='Escape'){inp.value='';}
+  });
+  inp.addEventListener('blur',commit);
+  return card;
+}
+function listDelButton(l){
+  const del=document.createElement('button');del.className='lbtn del';
+  const its=PL_ITEMS.filter(function(i){return i.list_id===l.id;});
+  del.title='Liste „'+l.title+'" endgültig löschen'+(its.length?' inkl. '+its.length+' Punkte'+(its.length>1?'n':''):'');
+  del.onclick=function(e){
+    e.stopPropagation();
+    const lcopy=Object.assign({},l);
+    const items=its.map(function(i){return Object.assign({},i);});
+    const loeschItems=items.length?sbDeleteWhere('items','list_id',l.id):Promise.resolve();
+    loeschItems.then(function(){return sbDelete('lists',l.id);}).then(function(){
+      PL_LISTS=PL_LISTS.filter(function(x){return x.id!==l.id;});
+      PL_ITEMS=PL_ITEMS.filter(function(x){return x.list_id!==l.id;});
+      setUndo({kind:'delete',table:'lists',row:lcopy,items:items,
+        label:'Liste „'+lcopy.title+'" löschen'+(items.length?' inkl. '+items.length+' Punkte'+(items.length>1?'n':''):'')});
+      renderPack();
+    }).catch(function(){plStatus.textContent='Löschen fehlgeschlagen — bitte erneut versuchen.';});
+  };
+  return del;
+}
+// Titel einer Liste: Klick = Umbenennen (Enter speichert, Esc bricht ab)
+function attachListTitle(h4,l){
+  let cancelled=false;
+  h4.onclick=function(e){
+    e.stopPropagation();
+    if(h4.contentEditable==='true')return;
+    cancelled=false;
+    h4.contentEditable='true';h4.focus();
+    const range=document.createRange();range.selectNodeContents(h4);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+  };
+  h4.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();h4.blur();}
+    if(e.key==='Escape'){cancelled=true;h4.blur();}
+  });
+  h4.addEventListener('blur',function(){
+    h4.contentEditable='false';
+    const v=h4.textContent.trim();
+    if(!cancelled&&v&&v!==l.title){l.title=v;sbUpsert('lists',{id:l.id,title:v}).catch(function(){});}
+    else h4.textContent=l.title;
+  });
+}
+// Listen-Karten am Griff ziehen: Reihenfolge der Karten, Persistenz ueber lists.ord
+function initListDrag(card,handle){
+  handle.addEventListener('pointerdown',function(e){
+    if(e.button!==undefined&&e.button!==0)return;
+    const id=e.pointerId,sx=e.clientX,sy=e.clientY;
+    let active=false,target=null,marker=null;
+    function move(ev){
+      if(ev.pointerId!==id)return;
+      if(!active){
+        if(Math.abs(ev.clientX-sx)<8&&Math.abs(ev.clientY-sy)<8)return;
+        active=true;card.classList.add('dragging');
+        marker=document.createElement('div');marker.className='dropline-v';
+      }
+      const hit=pickListTarget(ev.clientX,ev.clientY);
+      if(hit){
+        target=hit;
+        if(hit.before)plWrap.insertBefore(marker,hit.card);
+        else plWrap.insertBefore(marker,hit.card.nextSibling);
+      }else if(marker)marker.remove();
+      if(ev.clientY<70)window.scrollBy(0,-14);
+      else if(ev.clientY>window.innerHeight-70)window.scrollBy(0,14);
+    }
+    function up(ev){
+      if(ev.pointerId!==id)return;
+      window.removeEventListener('pointermove',move);
+      window.removeEventListener('pointerup',up);
+      window.removeEventListener('pointercancel',up);
+      card.classList.remove('dragging');
+      if(marker){marker.remove();marker=null;}
+      if(active&&target)applyListDrop(card,target);
+    }
+    window.addEventListener('pointermove',move);
+    window.addEventListener('pointerup',up);
+    window.addEventListener('pointercancel',up);
+  });
+}
+function pickListTarget(x,y){
+  const cards=[...document.querySelectorAll('#packlist .info[data-list]:not(.dragging)')];
+  for(const c of cards){
+    const r=c.getBoundingClientRect();
+    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)
+      return {card:c,before:x<r.left+r.width/2};
+  }
+  return null;
+}
+function applyListDrop(card,target){
+  const cards=[...plWrap.querySelectorAll('.info[data-list]')].filter(function(c){return c!==card;});
+  const order=cards.slice();
+  const at=order.indexOf(target.card);
+  if(at>=0)order.splice(target.before?at:at+1,0,card);
+  const ids=order.map(function(c){return c.dataset.list;});
+  const reordered=ids.map(function(i){return PL_LISTS.find(function(l){return l.id===i;});}).filter(Boolean);
+  PL_LISTS=reordered.concat(PL_LISTS.filter(function(l){return reordered.indexOf(l)<0;}));
+  PL_LISTS.forEach(function(l,i){
+    if(l.ord!==i+1){l.ord=i+1;sbUpsert('lists',{id:l.id,ord:i+1}).catch(function(){});}
+  });
+  renderPack();
 }
 function packCard(l){
   const card=document.createElement('div');card.className='info';card.dataset.list=l.id;
-  // Kopf: Caret + Titel + Check-Icon; Klick auf den Kopf klappt die Karte ein/aus
+  // Kopf: Griff + Caret + Titel + Check-Icon + X; Klick auf den Kopf klappt ein/aus, Klick auf den Titel benennt um
   const head=document.createElement('div');head.className='packhead';
+  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: Reihenfolge der Listen ändern';
   const caret=document.createElement('span');caret.className='caret';caret.textContent='▾';
-  const h4=document.createElement('h4');h4.textContent=l.title;
+  const h4=document.createElement('h4');h4.textContent=l.title;h4.title='Klicken zum Umbenennen';
   const eye=document.createElement('button');eye.className='lbtn doneeye off';eye.textContent='✓';eye.title='Keine erledigten Punkte';
+  const del=listDelButton(l);
   let erledigte=[];
   eye.onclick=function(e){
     e.stopPropagation();
@@ -615,10 +778,12 @@ function packCard(l){
     SHOWDONEL[l.id]=!SHOWDONEL[l.id];renderPack();
   };
   head.onclick=function(e){
-    if(e.target.closest('button'))return;
+    if(e.target.closest('button')||e.target.closest('.handle')||e.target.closest('h4'))return;
     toggleCollapsed(l.id);
   };
-  head.append(caret,h4,eye);card.appendChild(head);
+  attachListTitle(h4,l);
+  initListDrag(card,hnd);
+  head.append(hnd,caret,h4,eye,del);card.appendChild(head);
   const ul=document.createElement('ul');
   const its=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&!i.done;});
   its.forEach(function(it){ul.appendChild(itemRow(it,false));});
