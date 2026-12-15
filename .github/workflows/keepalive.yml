@@ -34,6 +34,7 @@ jobs:
             esac
           done
           echo "Supabase myecfezqculekkiovsyb ist wach (HTTP $code, $(date -u +%Y-%m-%dT%H:%M:%SZ))" >> "$GITHUB_STEP_SUMMARY"
+          echo "rest_code=$code" >> "$GITHUB_ENV"   # Schritt 2 hat eine eigene Shell — Status so hinueberretten
       - name: Herzschlag-Commit auf Branch heartbeat
         run: |
           set -u
@@ -47,7 +48,7 @@ jobs:
           fi
           git config user.name "keepalive-bot"
           git config user.email "keepalive-bot@users.noreply.github.com"
-          printf '{"ranAtUtc":"%s","project":"myecfezqculekkiovsyb","restStatus":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$code" > keepalive.json
+          printf '{"ranAtUtc":"%s","project":"myecfezqculekkiovsyb","restStatus":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${rest_code:-200}" > keepalive.json
           git add keepalive.json
           git commit -q -m "keepalive heartbeat $(date -u +%Y-%m-%dT%H:%M:%SZ) [skip ci]" || { echo "nichts zu committen"; exit 0; }
           git push -q origin heartbeat
