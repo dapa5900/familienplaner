@@ -20,7 +20,8 @@ header p{margin:0;opacity:.9;font-size:.92rem}
 h2{font-size:1.05rem;margin:22px 0 10px;color:var(--accent)}
 .day{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .day h3{margin:0 0 2px;font-size:1rem}
-.day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px}
+/* Infozeile buenig zu Datum/Titel/Labels (Einzug = Spacer + Caret-Spalte + Abstaende im Kopf) */
+.day .sub{color:var(--muted);font-size:.84rem;margin-bottom:8px;margin-left:49px}
 .day.today{border-left:4px solid var(--accent)}
 ul{list-style:none;margin:6px 0 0;padding:0}
 li{display:flex;align-items:flex-start;gap:8px;padding:4px 0;border-bottom:1px dashed #eee7dd;font-size:.93rem}
@@ -65,8 +66,8 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Spacer in der Griff-Spalte, damit das Datum wie die Task-Labels einrueckt */
 .dayhead::before{content:'';flex:none;width:14px;height:16px}
 .dayhead h3{flex:1}
-/* Caret in eigener Spalte: Breite so gewaehlt, dass Titel/Datum exakt mit den Labels der Zeilen fluchtet */
-.caret{flex:none;width:23px;text-align:center;color:var(--muted);font-size:.95rem;font-weight:600}
+/* Caret in der Box-Spalte: Mittellinie = Mittellinie von Griff/Kaestchen; 7px Abstand huellt die fruehere Spaltenbreite ein */
+.caret{flex:none;width:16px;margin-right:7px;text-align:center;color:var(--muted);font-size:.95rem;font-weight:600}
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
 .day.collapsed ul.tasks,.day.collapsed .sub{display:none}
 .day.collapsed{margin-bottom:8px}
