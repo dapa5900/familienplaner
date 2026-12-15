@@ -84,10 +84,14 @@ li.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Plus unterhalb der Liste, linksbuendig (Tageskarten + Packlisten) */
 button.addtask{display:block;border:none;background:none;color:var(--accent);cursor:pointer;
   font-size:.85rem;padding:7px 0 0;text-align:left;text-decoration:underline}
-/* Plus-Icon ohne Text: Kasten (16px wie das Abhak-Kaestchen) in der Kaestchen-Spalte der Zeilen */
-button.addplus{font-size:.72rem;font-weight:600;line-height:1;padding:7px 0 2px;margin-left:20px;text-decoration:none}
-button.addplus .plusbox{display:inline-flex;align-items:center;justify-content:center;
-  width:16px;height:16px;border:1.5px solid #d6d3d1;border-radius:4px;color:var(--accent);background:none}
+/* Plus-Icon ohne Text: Kasten (16px wie das Abhak-Kaestchen) in der Kaestchen-Spalte; Plus als CSS-Balken, exakt zentriert */
+button.addplus{padding:7px 0 2px;margin-left:20px;text-decoration:none}
+button.addplus .plusbox{display:inline-block;position:relative;width:16px;height:16px;
+  border:1.5px solid #d6d3d1;border-radius:4px;background:none}
+button.addplus .plusbox::before,button.addplus .plusbox::after{content:'';position:absolute;inset:0;margin:auto;
+  background:var(--accent);border-radius:1px}
+button.addplus .plusbox::before{width:10px;height:2px}
+button.addplus .plusbox::after{width:2px;height:10px}
 button.addplus:hover .plusbox{border-color:var(--accent)}
 /* Icon ohne erledigte Eintraege: ausgegraut, Klick ohne Wirkung */
 .lbtn.off,.lbtn.off:hover{opacity:.22;cursor:default}
@@ -555,7 +559,7 @@ function renderTasks(){
     }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine erledigten Tasks';SHOWDONE[key]=false;}
     // Plus unterhalb der Liste: fuegt eine Inline-Zeile ein (kein Popup)
     let add=div.querySelector('button.addtask');
-    if(!add){add=document.createElement('button');add.className='addtask addplus';add.innerHTML='<span class="plusbox">＋</span>';add.title='Neuer Task';div.appendChild(add);}
+    if(!add){add=document.createElement('button');add.className='addtask addplus';add.innerHTML='<span class="plusbox"></span>';add.title='Neuer Task';div.appendChild(add);}
     add.onclick=function(){
       inlineAddRow(ul,'task','Neuer Task — Enter speichert, Esc bricht ab',function(label){
         let maxord=0;TASKS.forEach(function(x){if(x.day_key===key&&x.ord>maxord)maxord=x.ord;});
@@ -621,7 +625,7 @@ function packCard(l){
     }
   }else{eye.classList.add('off');eye.classList.remove('on');eye.title='Keine erledigten Punkte';SHOWDONEL[l.id]=false;}
   // Plus unterhalb der Liste: fuegt eine Inline-Zeile ein (kein Popup)
-  const add=document.createElement('button');add.className='addtask addplus';add.innerHTML='<span class="plusbox">＋</span>';add.title='Neuer Punkt';
+  const add=document.createElement('button');add.className='addtask addplus';add.innerHTML='<span class="plusbox"></span>';add.title='Neuer Punkt';
   add.onclick=function(){
     inlineAddRow(ul,'it','Neuer Punkt — Enter speichert, Esc bricht ab',function(label){
       let maxord=0;PL_ITEMS.forEach(function(i){if(i.list_id===l.id&&i.ord>maxord)maxord=i.ord;});
