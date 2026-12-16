@@ -165,6 +165,11 @@ a.lnk .lnkemo{filter:grayscale(1) contrast(1.08)}
    span.mapline/calline = display:block; 📍-Vorzeichen + Klick-Regeln unveraendert.
    Nur Tasks/Punkte nutzen den Modus, Info-Blocke bleiben inline. */
 .lbl .calline,.lbl .mapline{display:block;margin-bottom:2px}
+/* RUNDE 91 (Nutzer: Wochentags-Kuerzel heben sich ohne Fett nicht ab):Mo/Di/Mi/Do/Fr/Sa/So
+   werden in Inhaltstexten ANZEIGEHALBER in Versalien gesetzt (Datenbank/Editor bleiben, wie
+   geschrieben) — nur kapitalisierte Kurz-Kuerzel als eigene Woerter, keine ausgeschriebenen
+   Tage. Laufweite wie die Kachelkoepfe; kein Fett, kein Kursiv. Nachjustieren = nur diese Zeile. */
+.wday{font-style:normal;text-transform:uppercase;letter-spacing:.04em}
 li a{color:inherit}
 /* Wer-Bubble (Runde 40): ohne gewaehlten Ton neutral in Kachelfarbe — die fest verdrahteten
    Pastellklassen fuer D/T sind entfallen, Ton kommt allein aus people.color */
@@ -1394,6 +1399,10 @@ function ymd(x){return x.getFullYear()+p2(x.getMonth()+1)+p2(x.getDate());}
 function ymdhm(x){return ymd(x)+'T'+p2(x.getHours())+p2(x.getMinutes())+'00';}
 // Datums-Muster: volle Bereichsform (31.12./1.1.), Kurz-Bereich (24.–26.12.), Einzel (29.12. / 29.12.2026)
 var D_TOKEN=/\d{1,2}\.\d{1,2}\.\s*[/\u2013\u2014]\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?|\d{1,2}\.\s*[\u2013\u2014]\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?|\d{1,2}\.\d{1,2}\.(?:\d{2,4})?/g;
+// RUNDE 91: Wochentags-Kuerzel (nur kapitalisierte Kurzform) — in der Anzeige in Versalien
+// (CSS .wday); Guard in addPlain: keine Letters davor/dahinter, also bleibt "Montag"/"Socken"
+// unberuehrt. Ausgeschriebene Tage werden bewusst NICHT erwischt (Nutzerentscheid).
+var WD_RE=/Mo|Di|Mi|Do|Fr|Sa|So/g;
 // Uhrzeiten im Text: 15:00–23:00 / 15:00 bis 18:00, sonst einzelne Zeit (plus eine Stunde)
 function calTimes(text){
   var t=String(text||'');
@@ -1483,13 +1492,27 @@ function fillLabel(span,label,cal,mapline){
     if(dTok)label=label.replace(dTok.tok,' ').replace(/\s{2,}/g,' ').replace(/^[\s,;]+/,'').trim();
   }
   const re=/\[\[([^\]|]+)\|([^\]]+)\]\]|\*\*([^*]+)\*\*/g;let last=0,m;const maps=[];
+  const addPlain=function(txt){                 // RUNDE 91: Wochentags-Kuerzel -> i.wday (Versalien, nur Anzeige)
+    if(!txt)return;
+    var i=0,w;WD_RE.lastIndex=0;
+    while((w=WD_RE.exec(txt))!==null){
+      const before=w.index>0?txt[w.index-1]:' ';
+      const after=w.index+2<txt.length?txt[w.index+2]:' ';
+      if(/[A-Za-z\u00C0-\u024F]/.test(before)||/[A-Za-z\u00C0-\u024F]/.test(after))continue;
+      span.appendChild(document.createTextNode(txt.slice(i,w.index)));
+      const s=document.createElement('i');s.className='wday';s.textContent=w[0];
+      span.appendChild(s);
+      i=w.index+2;
+    }
+    if(i<txt.length)span.appendChild(document.createTextNode(txt.slice(i)));
+  };
   const addText=function(txt){                  // Datumsbrocken im Fließtext verlinken
-    if(!cal||!txt){span.appendChild(document.createTextNode(txt));return;}
+    if(!cal||!txt){addPlain(txt);return;}
     let i=0,t;D_TOKEN.lastIndex=0;
     while((t=D_TOKEN.exec(txt))!==null){
       const before=t.index>0?txt[t.index-1]:' ';
       const after=t.index+t[0].length<txt.length?txt[t.index+t[0].length]:' ';
-      span.appendChild(document.createTextNode(txt.slice(i,t.index)));
+      addPlain(txt.slice(i,t.index));
       if(/[\d:,.]/.test(before)||/[\d]/.test(after)){span.appendChild(document.createTextNode(t[0]));}
       else{
         const href=calHref(t[0],cal);
@@ -1499,7 +1522,7 @@ function fillLabel(span,label,cal,mapline){
       i=t.index+t[0].length;
       if(t[0].length===0)D_TOKEN.lastIndex++;
     }
-    span.appendChild(document.createTextNode(txt.slice(i)));
+    addPlain(txt.slice(i));
   };
   while((m=re.exec(label))!==null){
     if(m.index>last)addText(label.slice(last,m.index));

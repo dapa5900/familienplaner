@@ -79,6 +79,9 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
    soll nicht mehr geschrieben werden (wirkt zu unruhig). Ausgenommen sind nur die festen
    UI-Überschriften (Kachelköpfe, Tagesdaten). Hervorhebung entsteht allein durch Links
    (Vorzeichen 📅/📍, halb fetter Schnitt) — sonst nichts.
+5. **Wochentags-Kürzel normal schreiben (Mo, Di, Mi …).** Die Seite setzt kapitalisierte Kürzel
+   in der Anzeige automatisch in Versalien (MO, DI …) — nicht selbst groß schreiben und Tage nicht
+   ausschreiben, wenn die Kurzform gemeint ist.
 
 Bestandsbeispiel (so soll es aussehen): Task-Label
 `Kino-Tickets für den Kindergeburtstag besorgen — liegt auf dem Weg von der Bibliothek [[Kino Toni|https://…]]`
