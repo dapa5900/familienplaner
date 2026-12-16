@@ -893,7 +893,7 @@ function chipNudge(txt){
   // Runde 80: zusaetzlich zum Messwert ein globaler Feinversatz (Nutzer: Buchstabe wirkt in der
   // Bubble noch zu weit links/unten). Messlogik unveraendert — nur aufs Ergebnis kommt der Offset;
   // die Klemme wuchs dafuer von +/-2 auf +/-3. Nachjustieren: nur diese zwei Konstanten aendern.
-  const CHIP_ADJ_DX=1.5,CHIP_ADJ_DY=-1;
+  const CHIP_ADJ_DX=0.75,CHIP_ADJ_DY=-0.5; // R80-Nachjust: Haelfte des Erstantwurfs (1,5/-1) zurueck
   const r2=v=>Math.max(-3,Math.min(3,Math.round(v*4)/4));
   CHIP_NUDGE[key]={dx:r2(dx+CHIP_ADJ_DX),dy:r2(dy+CHIP_ADJ_DY)};
   return CHIP_NUDGE[key];
