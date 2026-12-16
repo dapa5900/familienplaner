@@ -1997,21 +1997,29 @@ function longPressCardDrag(card,sel,apply){
     const id=e.pointerId,sx=e.clientX,sy=e.clientY,touch=e.pointerType==='touch';
     let lx=sx,ly=sy;
     let active=false,timer=null,cancelled=false,flipOld=null;
-    let ph=null,gx=0,gy=0; // Runde 70: Platzhalter im Fluss + greifpunktgenaue Karten-Begleitung
+    let ph=null;                    // Runde 70: Platzhalter im Fluss; RUNDE 92: Geist am Anker (siehe unten)
     let rects=null,byEl=null;        // Nachbar-Geometrie in Dokumentkoordinaten (Cache, Runde 61)
     let lastMove=null,lastSide=null; // Anti-Pendel-Sperre (LP_GUARD)
     let autoScroll=null;             // RUNDE 82 (82c): Scroll-Impuls auch bei stehendem Finger
     const wrap=card.closest('.packlist,.infolist')||card.parentNode; /* Raster-Container (Runde 72: Packkarten liegen in .packcol-Spalten) */
+    // RUNDE 92 (Nutzer: hakeliges Verschieben in LISTEN): der Geist verankert an der GEFALTETEN
+    // Lage der Kachel — nicht mehr „unter dem Finger". Eine hoch geöffnete, weit unten gegriffene
+    // Kachel springt nach der Faltung/Umspaltung sonst über fremde Kacheln nach unten (der absolute
+    // Finger lag über ihnen), und Aufwaerts-Ziehen ging nur mit Umweg. Ab dem Aufloesen zaehlt nur
+    // noch der RELATIVE Zeigerweg (Delta seit pointerdown); place() entscheidet gegen die Geist-Mitte.
+    let ax=0,ay=0;                  // Anker = gefaltete Kartenlage beim Aufnehmen (client)
+    function ghostCx(){return ax+card.offsetWidth/2+(lx-sx)+window.scrollX;}
+    function ghostCy(){return ay+card.offsetHeight/2+(ly-sy)+window.scrollY;}
     // RUNDE 83: EIN Setter für die Geist-Position. Aufgerufen bei jeder Zeigerbewegung, nach
-    // jedem Umbruch (place/flipPlay) und in jedem Auto-Scroll-Takt — der Geist darf nie vom
-    // Zeiger abdriften. soft=true nur beim Aufnehmen (weicher Übergang von der alten Lage).
+    // jedem Umbruch (place/flipPlay) und in jedem Auto-Scroll-Takt. soft=true nur beim Aufnehmen
+    // (weicher Zug von der alten Lage an den Anker). RUNDE 92: Position = Anker + Zeiger-Delta.
     function posGhost(soft){
       if(!active)return;
       if(soft){
         card.style.transition='left .12s ease,top .12s ease';
         setTimeout(function(){card.style.transition='';},150);
       }else if(card.style.transition)card.style.transition='';
-      card.style.left=(lx-gx)+'px';card.style.top=(ly-gy)+'px';
+      card.style.left=(ax+lx-sx)+'px';card.style.top=(ay+ly-sy)+'px';
     }
     card.classList.add('lpdrag');
     function mdown(ev){ // Kopier-/Auswahl-Modus waehrend des Haltens gar nicht erst entstehen lassen
@@ -2020,9 +2028,15 @@ function longPressCardDrag(card,sel,apply){
     }
     card.addEventListener('mousedown',mdown);
     function rectOf(el){
-      const r=el.getBoundingClientRect();
-      return {el:el,l:r.left+window.scrollX,r:r.right+window.scrollX,t:r.top+window.scrollY,
-        b:r.bottom+window.scrollY,cx:r.left+r.width/2+window.scrollX,cy:r.top+r.height/2+window.scrollY};
+      // RUNDE 92: Layout-Kasten statt Visual-Box — die Gegen-Verschiebung der FLIP-Animation
+      // (transform) darf den Trefferzonen-Cache nicht verschieben (Hauptursache des hakeligen
+      // Verschiebens in LISTEN: nach dem ersten Umbruch standen die Nachbar-Zonen auf einmal
+      // auf den alten offenen Positionen, die Einfuegestelle „verliess" den Finger). offsetLeft/
+      // offsetTop ignorieren transforms und sind dokumentrelativ — identische Semantik wie vorher.
+      let x=0,y=0,n=el;
+      while(n){x+=n.offsetLeft;y+=n.offsetTop;n=n.offsetParent;}
+      const w=el.offsetWidth,h=el.offsetHeight;
+      return {el:el,l:x,r:x+w,t:y,b:y+h,cx:x+w/2,cy:y+h/2};
     }
     // Cache der Nachbar-Rechtecke (die gezogene Kachel ausgenommen). Dokumentkoordinaten:
     // das Rand-Auto-Scrollen unten verschiebt damit keine Trefferzone
@@ -2080,12 +2094,11 @@ function longPressCardDrag(card,sel,apply){
       card.style.boxSizing='border-box';card.style.position='fixed';
       card.style.width=r.width+'px';card.style.height=r.height+'px';
       card.style.margin='0';card.style.zIndex='60';
-      // RUNDE 83: Greifpunkt statt Mitten-Zentrierung (vorher gx=w/2, gy=h/2 — das riss die
-      // Karte beim Aufnehmen quer über den Schirm). Der Greifpunkt wird in den gefalteten
-      // Geistkasten geklemmt: der Kopf bleibt unter dem Finger, die Seitenlage bleibt da,
-      // wo angefasst wurde. Start = alte Kartenlage, dann weicher Zug unter den Finger.
-      gx=Math.max(8,Math.min(r.width-8,lx-r.left));
-      gy=Math.max(6,Math.min(r.height-6,ly-r.top));
+      // RUNDE 92: Anker setzen — der Geist startet an der alten Kartenlage (r0, kein Sprung beim
+      // Greifen) und gleitet in 120 ms an die eigene GEFALTETE Lage; ab dann folgt er dem relativen
+      // Zeigerweg (posGhost: Anker + Delta). Die Greifpunkt-Klemmerei aus RUNDE 83 entfällt:
+      // entscheidend ist nicht mehr, WO der Finger liegt, sondern WIE WEIT er sich bewegt.
+      ax=r.left;ay=r.top;
       card.style.left=r0.left+'px';card.style.top=r0.top+'px';
       posGhost(true);
       card.classList.add('dragging');
@@ -2102,11 +2115,13 @@ function longPressCardDrag(card,sel,apply){
         if(ly<70)window.scrollBy(0,-14);
         else if(ly>window.innerHeight-70)window.scrollBy(0,14);
         // RUNDE 83: bei gerolltem Schirm Geist neu ansetzen und die Einfügestelle weiterschieben —
-        // sonst steht der Finger am Rand, die Seite läuft, aber es passiert nichts mehr
-        if(window.scrollY!==y0){posGhost();place(lx+window.scrollX,ly+window.scrollY);}
+        // sonst steht der Finger am Rand, die Seite läuft, aber es passiert nichts mehr.
+        // RUNDE 92: die Einfügestelle folgt der Geist-Mitte (Anker + Delta + Rollstand)
+        if(window.scrollY!==y0){posGhost();place(ghostCx(),ghostCy());}
       },120);
     },LP_MS);
-    // x,y = Dokumentkoordinaten des Zeigers; entschieden wird ausschliesslich gegen den Cache
+    // x,y = Dokumentkoordinaten der Geist-Mitte (RUNDE 92; vorher roher Zeiger); entschieden
+    // wird ausschliesslich gegen den Cache
     function place(x,y){
       if(!rects||!rects.length)return;
       let ref=null;
@@ -2174,11 +2189,11 @@ function longPressCardDrag(card,sel,apply){
         if(Math.abs(lx-sx)<LP_SLOP&&Math.abs(ly-sy)<LP_SLOP)return;
         cancelled=true;clearTimeout(timer);return; // Touch: frueh bewegt = normaler Scroll
       }
-      posGhost();                            // Karte folgt dem Zeiger (RUNDE 83: ein Setter)
-      place(lx+window.scrollX,ly+window.scrollY); // Dokumentkoordinaten — Cache bleibt gueltig
+      posGhost();                            // Karte folgt dem relativen Zeigerweg (RUNDE 92)
+      place(ghostCx(),ghostCy());            // RUNDE 92: entschieden wird gegen die Geist-Mitte
       if(ly<70)window.scrollBy(0,-14);
       else if(ly>window.innerHeight-70)window.scrollBy(0,14);
-      posGhost();                            // RUNDE 83: nach dem Rollen neu ansetzen
+      posGhost();                            // RUNDE 83/92: nach dem Rollen neu ansetzen
     }
     function endDrag(){ // Runde 70: Karte zurueck in den Fluss an die Stelle des Platzhalters
       if(!active||!ph)return;
