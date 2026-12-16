@@ -36,9 +36,15 @@ html.abortguard{-webkit-user-select:none;user-select:none}
 /* RUNDE 83: overflow-x dicht halten — die Panels werden beim Wisch/Follow per transform
    verschoben (max 40 px) und erzeugen sonst kurz horizontalen Overflow; auf dem Handy pann
    die Seite dann seitlich und die sticky Leiste wandert mit ("Wobbeln" beim Tab-Wechsel).
-   Die Leiste selbst hat keinerlei Animation — sie wird nur nicht mehr mitgerissen. */
-html{scrollbar-gutter:stable;overflow-y:scroll;overflow-x:hidden}
-body{margin:0;overflow-x:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
+   Die Leiste selbst hat keinerlei Animation — sie wird nur nicht mehr mitgerissen.
+   RUNDE 83b (Regression): die Regel darf NIE am body stehen. Hat der html ein nicht-sichtbares
+   Overflow, wird das body-Overflow nicht mehr an den Viewport durchgereicht — der body wird
+   selbst zum Scrollcontainer, und die sticky Leiste klebt dann an einem Bereich, der nie scrollt:
+   sie wandert mit der Seite nach oben. Darum: nur am html, und dort clip (clip erzeugt keinen
+   Scrollcontainer, sticky bleibt am Viewport). hidden nur als Fallback fuer alte Browser. */
+html{scrollbar-gutter:stable;overflow-y:scroll;overflow-x:clip}
+@supports not (overflow-x:clip){html{overflow-x:hidden}}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
 /* Kopf entfallen (Runde 70): kein Titel-Band mehr — die Leiste ist der neue Seitenanfang */
 .wrap{max-width:860px;margin:0 auto;padding:12px 16px 16px}
 .banner{background:#f7f5f0;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;font-size:.88rem;margin:14px 0}
@@ -153,8 +159,8 @@ i.who{cursor:pointer}
 .infolist .info h4{font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em} /* Runde 48: wie .day h3; Runde 54: 1,1rem + Versalien */
 .infolist .info h4 a{color:inherit}
 /* Textblock unter dem Kopf — Glyphkante buendig zum Titel (45px Kopf-Spalten + 3px Titel-Padding + 4px) */
-.infotext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 55px;font-size:.93rem;cursor:text} /* Runde 48: wie die Task-Zeilen; Runde 50: Glyphkante = Titelkante (neues Raster) */
-.infotext[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap}
+.infotext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 55px;font-size:.93rem;cursor:text;overflow-wrap:anywhere} /* Runde 48: wie die Task-Zeilen; Runde 50: Glyphkante = Titelkante (neues Raster); Runde 83b: lange Maps-URLs brechen innerhalb der Spalte um */
+.infotext[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
 .infotext.empty{color:var(--faint)}
 .infotext a{color:var(--accent)}
 .infotext b{color:var(--ink)}
@@ -169,8 +175,13 @@ body:not(.show-past) .day.past{display:none}
   display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;line-height:1}
 .lbtn:hover{opacity:1}
 .lbtn.on{opacity:1;color:var(--accent)}
-.lbl{border-radius:3px;padding:1px 3px;cursor:text}
-.lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
+/* RUNDE 83b: min-width:0 + overflow-wrap:anywhere — der Editor zeigt das Rohformat inkl.
+   [[Text|URL]]-Markup; eine lange Maps-URL ist ein einziges nicht trennbares Wort und macht
+   sonst die Zeile, die Karte und das Blatt breiter (die Seite springt nach rechts). anywhere
+   bricht mitten im Wort und zaehlt ausserdem fuer die min-content-Breite der Flex-Zeile. */
+.lbl{border-radius:3px;padding:1px 3px;cursor:text;min-width:0;flex:1 1 auto;overflow-wrap:anywhere}
+.lbl[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);overflow-wrap:anywhere}
+.lbl a{overflow-wrap:anywhere}
 li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .linkbtn{border:none;background:none;color:var(--accent);cursor:pointer;font-size:.85rem;padding:0;text-decoration:underline;margin-right:10px}
 /* Tageskopf: Datum links, Icon rechts (immer sichtbar) */
