@@ -474,6 +474,14 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 /* Zuweisungs-Popup (Runde 41): nur die Bubbles nebeneinander, so schmal wie nötig */
 .pmenu.pick{display:flex;align-items:center;gap:10px;padding:10px;min-width:0}
 .pmenu.manage{min-width:150px}
+/* RUNDE 97: Papier-Rueckfrage (Basis = .pmenu) — Title, Note, zwei Knöpfe */
+.pmenu.qpop{width:236px;padding:10px 12px}
+.qtitle{font-weight:650}
+.qnote{font-size:.78rem;color:var(--muted);margin-top:4px;line-height:1.35}
+.qbtns{display:flex;gap:8px;margin-top:10px}
+.qbtns button{font:inherit;font-size:.8rem;padding:5px 12px;border-radius:6px;cursor:pointer;
+  border:1px solid #8d8478;background:var(--bg);color:var(--ink)}
+.qbtns .qyes{background:var(--band);color:var(--card)}
 .pmenu .phint{display:block;color:var(--muted);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 4px 6px}
 .prow{display:flex;align-items:center;gap:8px;padding:4px;border-radius:8px}
 .prow:hover{background:var(--bg)}
@@ -960,18 +968,36 @@ function applyStep(u,dir){
     });
   }else if(u.kind==='who'){
     const val=redo?u.now:u.was;
-    const tk=TASKS.find(function(x){return x.id===u.id;});if(tk)tk.who=val;
-    return sbUpsert('tasks',{id:u.id,who:val}).then(function(){renderTasks();});
+    const tk=TASKS.find(function(x){return x.id===u.id;});if(tk)tk.who=val||null;
+    return sbUpsert('tasks',{id:u.id,who:val||null}).then(function(){renderTasks();});
   }else if(u.kind==='person-add'){
-    if(redo)return sbUpsert('people',u.row).then(function(){PEOPLE.push(Object.assign({},u.row));renderTasks();});
+    if(redo)return sbUpsert('people',u.row).then(function(){const p=Object.assign({},u.row);PEOPLE.push(p);pmenuRowInsert(p);renderTasks();});
     if(usedCount(u.id))return Promise.reject(new Error('person-in-use'));
-    return sbDelete('people',u.id).then(function(){PEOPLE=PEOPLE.filter(function(p){return p.id!==u.id;});renderTasks();});
+    return sbDelete('people',u.id).then(function(){PEOPLE=PEOPLE.filter(function(p){return p.id!==u.id;});pmenuRowRemove(u.id);renderTasks();});
   }else if(u.kind==='person-del'){
     if(redo){
       if(usedCount(u.row.id))return Promise.reject(new Error('person-in-use'));
-      return sbDelete('people',u.row.id).then(function(){PEOPLE=PEOPLE.filter(function(p){return p.id!==u.row.id;});renderTasks();});
+      return sbDelete('people',u.row.id).then(function(){PEOPLE=PEOPLE.filter(function(p){return p.id!==u.row.id;});pmenuRowRemove(u.row.id);renderTasks();});
     }
-    return sbUpsert('people',u.row).then(function(){PEOPLE.push(Object.assign({},u.row));renderTasks();});
+    return sbUpsert('people',u.row).then(function(){const p=Object.assign({},u.row);PEOPLE.push(p);pmenuRowInsert(p);renderTasks();});
+  }else if(u.kind==='person-del-used'){
+    // RUNDE 97: loescht eine genutzte Person — Tasks bleiben, wer-Feld leer; ↶ stellt Person
+    // UND alle Zuweisungen wieder her, ↷ loescht erneut (Tasks wieder ohne Person)
+    if(redo){
+      return Promise.all(u.tasks.map(function(t){return sbUpsert('tasks',{id:t.id,who:null});})
+        .concat([sbDelete('people',u.row.id)])).then(function(){
+        u.tasks.forEach(function(t){const tk=TASKS.find(function(x){return x.id===t.id;});if(tk)tk.who=null;});
+        PEOPLE=PEOPLE.filter(function(x){return x.id!==u.row.id;});
+        pmenuRowRemove(u.row.id);renderTasks();
+      });
+    }
+    return sbUpsert('people',u.row).then(function(){
+      PEOPLE.push(Object.assign({},u.row));
+      return Promise.all(u.tasks.map(function(t){return sbUpsert('tasks',{id:t.id,who:t.who});}));
+    }).then(function(){
+      u.tasks.forEach(function(t){const tk=TASKS.find(function(x){return x.id===t.id;});if(tk)tk.who=t.who;});
+      pmenuRowInsert(Object.assign({},u.row));renderTasks();
+    });
   }else if(u.kind==='person-mod'){
     const target=redo?u.rowAfter:u.row;
     return sbUpsert('people',target).then(function(){const p=personById(target.id);if(p)Object.assign(p,target);renderTasks();});
@@ -1083,6 +1109,10 @@ function refocusAllowed(){
 function activeUI(){
   const a=document.activeElement;
   if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable))return {kind:'field',el:a};
+  // RUNDE 97: die Rueckfrage-Popper (qpop) ist die aktive UI, solange sie offen ist —
+  // Tipps DARAUF sind normale Bedienungen, Tipps daneben brechen nur sie ab (Menue bleibt offen)
+  const q=document.querySelector('.qpop');
+  if(q)return {kind:'pop',el:q};
   const p=document.querySelector('.pmenu,.calpop,.swatches');
   if(p)return {kind:'pop',el:p};
   return null;
@@ -1096,7 +1126,8 @@ function closeUI(u){
     if(u.el.closest&&u.el.closest('.pmenu'))closePMenu();
     return;
   }
-  if(u.el.classList.contains('pmenu'))closePMenu();
+  if(u.el.classList.contains('qpop'))closeQPop(); // RUNDE 97: erst die Rueckfrage (Klasse pmenu+qpop)
+  else if(u.el.classList.contains('pmenu'))closePMenu();
   else if(u.el.classList.contains('calpop'))calClose();
   else if(u.el.classList.contains('swatches'))closePop();
 }
@@ -1185,10 +1216,10 @@ function personById(id){return PEOPLE.find(function(p){return p.id===id;})||null
 function initialOf(p){const i=(p.initial||'').trim();return i||autoInitial(p.name,p.id);}
 function autoInitial(name,exceptId){
   const n=(name||'').trim();if(!n)return '?';
-  let a=n.charAt(0).toUpperCase();
-  const taken=PEOPLE.filter(function(p){return p.id!==exceptId;}).map(function(p){return (p.initial||'').trim().toUpperCase()||autoInitial(p.name,p.id);});
-  if(taken.indexOf(a)>=0&&n.length>1)a=n.slice(0,2).toUpperCase();
-  return a;
+  // RUNDE 97: immer genau der erste Buchstabe. Die alte Kollisions-Regel („zwei Buchstaben,
+  // wenn der erste schon vergeben ist") erzeugte „TE" fuer „Test" — der Nutzer will das nicht;
+  // gleiche Anfangsbuchstaben sind gewollt (zu unterscheiden ueber den Namen im Menue).
+  return n.charAt(0).toUpperCase();
 }
 function usedCount(id){return TASKS.filter(function(t){return t.who===id;}).length;}
 // Runde 42: optische Zentrierung der Initialen — CSS zentriert die Schrift-Laufweite (inkl. Innenabstand),
@@ -1268,7 +1299,44 @@ function nextPerson(cur){
 }
 let PMENU=null;
 function closePMenu(){if(PMENU){PMENU.remove();PMENU=null;}}
-document.addEventListener('click',function(e){if(PMENU&&!PMENU.contains(e.target))closePMenu();});
+document.addEventListener('click',function(e){ // RUNDE 97: Tipps in die Rueckfrage-Popper (haengt oft
+  // ueber dem Menues-Rand) duerfen das Nutzer-Menue nicht schliessen
+  if(PMENU&&!PMENU.contains(e.target)&&!(QPOP&&QPOP.contains(e.target)))closePMenu();});
+// RUNDE 97: kleine Papier-Rueckfrage (Popper am Anker, Knöpfe loeschen/abbrechen) — wird wie die
+// anderen Popper in den Abbruch-Waechter eingebunden (Drauentipp oder Esc = abbrechen, sonst nichts).
+let QPOP=null;
+function closeQPop(){if(QPOP){QPOP.remove();QPOP=null;}}
+function askConfirm(anchor,title,note,onYes){
+  closeQPop();
+  const box=document.createElement('div');box.className='pmenu qpop';
+  const t=document.createElement('div');t.className='qtitle';t.textContent=title;
+  const s=document.createElement('div');s.className='qnote';s.textContent=note;
+  const bt=document.createElement('div');bt.className='qbtns';
+  const yes=document.createElement('button');yes.className='qyes';yes.textContent='Löschen';
+  const no=document.createElement('button');no.className='qno';no.textContent='Behalten';
+  yes.onclick=function(e){e.stopPropagation();closeQPop();onYes();};
+  no.onclick=function(e){e.stopPropagation();closeQPop();};
+  bt.append(yes,no);box.append(t,s,bt);
+  placeMenu(box,anchor);
+  QPOP=box;
+}
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&QPOP)closeQPop();});
+// RUNDE 97: Loeschen/Undo wirkt in das OFFENE Nutzer-Menue hinein — Zeile raus / an alter
+// Ord-Stelle wieder rein; das Menue selbst wird nie neu aufgebaut oder geschlossen.
+function pmenuRowRemove(pid){
+  if(!PMENU)return;
+  const rw=PMENU.querySelector('.prow[data-pid="'+pid+'"]');
+  if(rw)rw.remove();
+}
+function pmenuRowInsert(p){
+  if(!PMENU)return;
+  const add=PMENU.querySelector('.padd');if(!add)return; // Zuweisungs-Pop-up hat keine Pflegezeile
+  let ref=null;
+  PMENU.querySelectorAll('.prow').forEach(function(r){
+    if(!ref&&parseInt(r.dataset.ord||'0',10)>(p.ord||0))ref=r;
+  });
+  PMENU.insertBefore(personRow(p,null),ref||add);
+}
 function placeMenu(menu,anchor){
   menu.style.visibility='hidden';document.body.appendChild(menu);
   const r=anchor.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
@@ -1277,7 +1345,7 @@ function placeMenu(menu,anchor){
   menu.style.visibility='';
 }
 function personMenu(anchor,onPick){
-  closePop();closePMenu();
+  closePop();closePMenu();closeQPop(); // RUNDE 97: eine offene Rueckfrage passt nicht zu einem neuen Menue
   const menu=document.createElement('div');menu.className='pmenu';
   if(onPick)menu.classList.add('pick');else menu.classList.add('manage');
   if(!onPick){
@@ -1319,6 +1387,7 @@ function personMenu(anchor,onPick){
 }
 function personRow(p,onPick){
   const row=document.createElement('div');row.className='prow';
+  row.dataset.pid=p.id;row.dataset.ord=p.ord||0; // RUNDE 97: Undo haengt Zeilen an dieser Stelle wieder ein
   const chip=document.createElement('i');chip.style.cursor='pointer';paintChip(chip,p);
   row.appendChild(chip);
   if(onPick){  // Zuweisungs-Popup: nur die Bubble — Klick weist zu
@@ -1336,21 +1405,41 @@ function personRow(p,onPick){
   nm.onclick=function(e){e.stopPropagation();editName();};
   del.onclick=function(e){
     e.stopPropagation();
+    // RUNDE 97: vor Rueckfrage/Loeschen darf kein Schreibfeld mehr „aktive UI" sein — ein Tap
+    // aufs ✕ nimmt in echten Browsern den Fokus (Commit laeuft dabei wie ueblich); hier
+    // explizit, damit der Abbruch-Waechter spaeter die Klicks in den Popper nicht verschluckt.
+    const ae=document.activeElement;
+    if(ae&&ae.blur&&ae!==document.body&&ae!==del)ae.blur();
     const n=usedCount(p.id);
-    if(n){ // RUNDE 96: Rueckmeldung unten mittig statt nur Tooltip — auf dem Handy war der Block
-      // unsichtbar („Loschen geht nicht, registriert nicht")
-      del.title='in '+n+' Task(s) verwendet — zuerst umweisen';
-      fstatus('Person „'+(p.name||'?')+'" steckt in '+n+' Task(s) — zuerst umweisen, dann löschen');
+    if(n){ // RUNDE 97: genutzte Person — echte RUECKFRAGE im Papier-Popper am ✕ (Handy: der
+      // reine Hinweis aus R96 beantwortete die Frage nicht; jetzt kann man wirklich loeschen)
+      askConfirm(del,'Person „'+(p.name||'?')+'" löschen?',
+        'Sie steckt in '+n+' Task(s) — die Aufgaben bleiben, nur die Zuweisung wird leer.',
+        function(){doDelete();});
       return;}
+    doDelete();
+  };
+  function doDelete(){
+    // RUNDE 97: Loeschen laesst das Nutzer-Menue OFFEN (wie beim Farbton) — die Zeile
+    // verschwindet in place, Erfolgsmeldung unten mittig. Genutzte Tasks werden auf
+    // „ohne Person" gesetzt (wer-Feld leer; die Zeile zeigt dann die leere helle Blase).
     const before={id:p.id,name:p.name,initial:p.initial,color:p.color,ord:p.ord||0,hidden:false};
+    const tids=TASKS.filter(function(t){return t.who===p.id;}).map(function(t){return {id:t.id,who:t.who};});
     sbDelete('people',p.id).then(function(){
+      if(!tids.length)return null;
+      return Promise.all(tids.map(function(t){return sbUpsert('tasks',{id:t.id,who:null});}));
+    }).then(function(){
       PEOPLE=PEOPLE.filter(function(x){return x.id!==p.id;});
-      setUndo({kind:'person-del',row:before,label:'Person „'+p.name+'" löschen'});
-      renderTasks();closePMenu();
+      tids.forEach(function(t){const tk=TASKS.find(function(x){return x.id===t.id;});if(tk)tk.who=null;});
+      setUndo({kind:tids.length?'person-del-used':'person-del',row:before,tasks:tids,
+        label:'Person „'+p.name+'" löschen'});
+      row.remove();                       // Menue bleibt offen — nur die Zeile ist weg
+      renderTasks();
+      fstatus('Person „'+(p.name||'?')+'" gelöscht — ↶ stellt sie wieder her');
     }).catch(function(){ // RUNDE 96: Fehler nicht schlucken — Hinweis unten mittig
       fstatus('Löschen von „'+(p.name||'?')+'" fehlgeschlagen — keine Verbindung?');
     });
-  };
+  }
   function editName(){
     nm.contentEditable='true';nm.focus();
     try{const s=document.getSelection();s.selectAllChildren(nm);}catch(err){}
@@ -1385,10 +1474,8 @@ function personRow(p,onPick){
         .catch(function(){p.color=before.color;paintTone();paintChip(chip,p);});
       dots.remove();row._dots=null;
     }
-    const w=document.createElement('button');w.className='sw sw-white';w.title='Weiss';
-    if(!p.color)w.classList.add('sel');
-    w.onclick=function(ev){ev.stopPropagation();setColor(null);};
-    dots.appendChild(w);
+    // RUNDE 97: kein Weisser Kreis mehr in der Personen-Farbauswahl — „ohne Ton" ist bereits die
+    // neutrale Blase, und das weisse Aussehen gehoert jetzt der Nicht-Zuweisung (leere Blase).
     COLORKEYS.forEach(function(c){
       const s=document.createElement('button');s.className='sw sw-'+c;if(p.color===c)s.classList.add('sel');s.title='Farbton '+c;
       s.onclick=function(ev){ev.stopPropagation();setColor(c);};
@@ -1733,13 +1820,19 @@ function applyDrop(li,kind,target){
 
 // ===== Dynamische Tages-Tasks (Supabase: tasks) =====
 let TASKS=[];
+function paintNoWho(chip){
+  // RUNDE 97: ohne Person = leere helle Blase ohne Buchstaben (vorher: stiller Rueckfall auf
+  // Daniel bzw. ein „?"). Blase bleibt klickbar — Tipp oeffnet die Personenauswahl.
+  chip.className='who';chip.removeAttribute('data-tone');chip.textContent='';
+  chip.title='Ohne Person — Tippen zum Zuweisen';
+}
 function setWho(li,w){
   const chip=li.querySelector('i.who');
   if(!chip)return;
   const p=personById(w);
   if(p)paintChip(chip,p);
-  else{chip.className='who';chip.textContent='?';chip.title='Keine Person — Klick öffnet die Personenpflege';}
-  li.dataset.who=w;
+  else paintNoWho(chip);
+  li.dataset.who=w||'';
 }
 function taskDelButton(tk){
   const del=document.createElement('button');del.className='lbtn del';del.title='Task endgültig löschen';
@@ -1765,7 +1858,7 @@ function taskRow(tk,doneBlock){
   li.append(hnd,cb,lbl);
   initDrag(li,hnd,'task');
   const ctrls=document.createElement('span');ctrls.className='ctrls';
-  li.dataset.who=personById(tk.who)?tk.who:'D';
+  li.dataset.who=personById(tk.who)?tk.who:''; // RUNDE 97: keine Person bleibt leer (kein Daniel-Rueckfall)
   // verschieben: nur bei vergangenen, offenen Tasks
   if(!doneBlock&&tk.past){
     const mv=document.createElement('button');mv.className='lbtn';mv.textContent='↦';mv.title='Nach hinten verschieben';
@@ -1792,18 +1885,18 @@ function taskRow(tk,doneBlock){
   // und erscheint wieder, wenn der Task ueber das Kaestchen reaktiviert wird.
   if(!doneBlock){
     const who=document.createElement('i');
-    const wp=personById(li.dataset.who)||personById('D')||PEOPLE[0];
-    if(wp)paintChip(who,wp);
+    const wp=personById(li.dataset.who); // RUNDE 97: ohne Person zeichnet paintNoWho die leere helle Blase
+    if(wp)paintChip(who,wp);else paintNoWho(who);
     // Runde 80: bei genau zwei sichtbaren Personen (PEOPLE traegt keine hidden) ist der normale
     // Klick der Direkt-Wechsel — der Tooltip nennt dann die Aktion, nicht das Pop-up.
-    if(PEOPLE.length===2)who.title=((personById(li.dataset.who)||wp).name||'?')+' — Klick: weiter schalten';
+    if(PEOPLE.length===2&&wp)who.title=((personById(li.dataset.who)||wp).name||'?')+' — Klick: weiter schalten';
     who.onclick=function(e){
       e.stopPropagation();
       function assign(pid){
         const was=li.dataset.who;
         if(!pid||pid===was)return;
         const old=personById(was);
-        setUndo({kind:'who',id:tk.id,was:was,now:pid,label:'Zuweisung „'+(old?old.name:was)+'" → „'+(personById(pid)?personById(pid).name:pid)+'"'});
+        setUndo({kind:'who',id:tk.id,was:was,now:pid,label:'Zuweisung „'+(was?(old?old.name:was):'—')+'" → „'+(personById(pid)?personById(pid).name:pid)+'"'});
         setWho(li,pid);tk.who=pid;
         // neu rendern: nach anderen Aktionen (z.B. Farbton) koennen die Zeilen neu aufgebaut sein
         sbUpsert('tasks',{id:tk.id,who:pid}).then(function(){renderTasks();}).catch(function(){});
@@ -3151,7 +3244,7 @@ function rtSyncArea(a){
 }
 function rtBusy(){
   if(document.querySelector('.lpdrag'))return true;            // Kachel wird gerade gezogen
-  if(document.querySelector('.swatches,.pmenu,.calpop'))return true; // Farb-Popup, Personen-Menue oder Kalender (R74) offen
+  if(document.querySelector('.swatches,.pmenu,.calpop,.qpop'))return true; // Farb-Popup, Personen-Menue, Kalender (R74) oder Rueckfrage (R97) offen
   const a=document.activeElement;
   // Entwurfszeile: nur blockieren, wenn wirklich schon etwas getippt ist — ein leerer fokussierter
   // Entwurf darf den Nachzug nicht aufhalten (Esc leert das Feld, laesst aber den Fokus stehen).
