@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#6e6c69">
 <title>Familienplaner</title>
 <style>
-:root{--radius:10px;--band:#6e6c69;--bandline:#3f3e3c;--bg:#f2f0ea;--card:#fbf7f0;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
+:root{--radius:10px;--band:#6e6c69;--bandline:#3f3e3c;--bg:#f2f0ea;--barsurface:#e9e3d8;--card:#fbf7f0;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
 /* ein dezentes Grau (Runde 42): Entwurfszeilen-Platzhalter + Erledigt-Block nutzen denselben Wert */
 --faint:#b6ada2;
 /* Papierkorn (Runde 28): feines Inline-SVG-Rauschen, feste 3% — keine externe Datei */
@@ -30,33 +30,18 @@
    die Bahn in ALLE Tabs (auch wenn die Seite kurz ist), damit TAGE/LISTEN/INFOS identische Breite haben */
 html{scrollbar-gutter:stable;overflow-y:scroll}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
-/* Kopf (Runde 20): gleich breite Kachele wie die Karten darunter, moderne Systemsans, nur Titel + Subline */
-header{padding:0;margin:0 0 4px}
-/* Kopf invertiert (Runde 30-32, Runde 33): Aufbau wie ein selektierter Tab — feine Aussenlinie (box-shadow),
-   3px Off-White-Ring als Abstand, innen Graphit; kein reines Weiss */
-header .band{border:3px solid var(--card);border-radius:var(--radius);background:var(--band);color:var(--card);padding:16px 20px;box-shadow:0 0 0 1px var(--bandline)}
-header h1{margin:0;font-weight:650;font-size:1.5rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
-header h1 .k0{color:var(--h1sky)}header h1 .k1{color:var(--h1rose)}header h1 .k2{color:var(--h1violet)}header h1 .k3{color:var(--h1mint)} /* Runde 63: jeder Buchstabe ein Logo-Ton, Zyklus himmel->rosen->violett->mint (Tiefenreihenfolge im Logo) */
-header p{margin:5px 0 0;color:var(--card);opacity:.75;font-size:.7rem;font-weight:500;letter-spacing:.16em;text-transform:uppercase;text-align:center}
-.wrap{max-width:860px;margin:0 auto;padding:16px}
+/* Kopf entfallen (Runde 70): kein Titel-Band mehr — die Leiste ist der neue Seitenanfang */
+.wrap{max-width:860px;margin:0 auto;padding:12px 16px 16px}
 .banner{background:#f7f5f0;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;font-size:.88rem;margin:14px 0}
-/* Leiste (Runde 25/28): Tabs links, Aktionen rechtsbuendig, klebt beim Scrollen oben —
-   innen 16px oben / 8px unten Luft (Runde 37: 8px, damit die 1px-Aussenlinie der Tabs/Buttons
-   innerhalb der Leiste liegt und nie vom Fade uebermalt wird; Runde 68: oben auf 16px — geklebt
-   sitzen die Icons damit genauso weit vom Bildschirmrand wie der Kopf-Balken am Seitenanfang
-   (wrap-Polster 16px); dafuer aussen oben 22px -> 14px, statisch bleibt Kopf->Icons exakt 30px),
-   aussen 12px Abstand zur ersten Karte.
-   Darunter: 24px opake Papierzone, dann 24px weicher Fade (Runde 37: wieder laenger als Runde 36) */
-.tabs{position:sticky;top:0;z-index:30;background-color:var(--bg);background-image:var(--paper);
-background-attachment:fixed;background-size:160px;padding:16px 0 8px;margin:14px 0 12px;
-display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.tabs::after{content:'';position:absolute;left:0;right:0;top:100%;height:48px;pointer-events:none;
-background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;
-opacity:0;transition:opacity .15s;
--webkit-mask-image:linear-gradient(#000 0,#000 24px,transparent 48px);
-        mask-image:linear-gradient(#000 0,#000 24px,transparent 48px)}
-/* Fade nur wenn die Leiste wirklich klebt — sonst steht er unnoetig ueber der ersten Kachel (Runde 30) */
-.tabs.stuck::after{opacity:1}
+/* Leiste (Runde 25/28; umbau Runde 70): Vollbreite-Streifen am Seitenanfang (ausserhalb .wrap),
+   Flaeche --barsurface — eine Stufe dunkler als der Papier-Hintergrund, deutlich heller als das
+   entfallene Kopf-Band. Kein Fade mehr: gerade 1px-Unterkante, Inhalte schieben beim Scrollen
+   darunter durch. Innen 16px oben UND unten (gleicher Abstand zum Bildschirmrand wie zur Kante),
+   Inhalt zentriert auf Kartenbreite (.barinner = 860 border-box + 16px Polster = 828 wie .wrap) */
+.tabs{position:sticky;top:0;z-index:30;background-color:var(--barsurface);background-image:var(--paper);
+background-attachment:fixed;background-size:160px;padding:16px 0;margin:0;
+border-bottom:1px solid var(--line)}
+.barinner{max-width:860px;margin:0 auto;padding:0 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tabpills{display:flex;gap:8px;flex-wrap:wrap}
 /* Tabs wie die Farb-Kreise (Runde 32): feine dunkle Aussenlinie (box-shadow), Off-White-Ring als Abstand (Border),
    innen die Flaeche — ausgwählt in Kopf-Graphit (--band), sonst papierweiss; Schichtdicken in beiden Zustaenden gleich.
@@ -70,6 +55,10 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .tabpills button.on{background:var(--band);color:var(--card);border-color:var(--card)}
 /* Aktionen rechts: gleiche Zurueckhaltung wie der Karten-Caret, einfarbig grau */
 .baricons{margin-left:auto;display:flex;gap:8px;align-items:center}
+/* Runde 70: auf Mobile zweizeilig — Tabs oben, Aktions-Icons eigene Zeile, linksbuendig;
+   Reihenfolge der Icons: ▾ (alle ein-/ausklappen) ↶ ↷ Person Kalender — die tab-abhaengigen
+   (Person/Kalender) hinten, damit beim Tab-Wechsel der vordere Teil der Gruppe nicht springt */
+@media (max-width:640px){.baricons{margin-left:0;flex-basis:100%}}
 /* Aktions-Buttons wie die unausgewaehlten Tabs (Runde 34): Aussenlinie + Off-White-Ring + Off-White-Flaeche */
 .bbtn{width:32px;height:32px;padding:0;background:var(--card);color:var(--muted);
 border:2px solid var(--card);border-radius:var(--radius);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
@@ -297,7 +286,11 @@ li.task,li.it,li.donetog{gap:10px} /* Runde 50: einheitlicher Spaltenabstand (Gr
   font-size:.8rem;line-height:1;color:var(--faint);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .handle:hover{color:var(--ink)}
 li.dragging{opacity:.35}
-.info.dragging{opacity:.9;transform:scale(1.02);box-shadow:0 8px 20px rgba(0,0,0,.18);cursor:grabbing}
+/* Runde 70: gezogene Kachel — Lift + 2px-Akzent-Ring als Outline; sie wird im Drag
+   position:fixed am Zeiger begleitet (JS), ihre Flussstelle übernimmt .dragph (unsichtbarer
+   Platzhalter, wandert mit der Einfügestelle und FLIP mit) */
+.info.dragging{opacity:.95;transform:scale(1.02);box-shadow:0 0 0 2px var(--accent),0 8px 20px rgba(0,0,0,.18);cursor:grabbing}
+.dragph{border:none;background:transparent;pointer-events:none}
 /* Runde 46: während des Langdrucks keine Textauswahl (Kacheln ziehen wie bei Google Keep) */
 .info.lpdrag{user-select:none;-webkit-user-select:none}
 /* .dropline-v entfallen (Runde 60): Kachel-Drag zeigt die Live-Position der Kachel selbst, kein Marker */
@@ -336,28 +329,24 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 </style>
 </head>
 <body>
-<div class="wrap">
-<header>
-<div class="band">
-<h1 aria-label="Familienplaner"><span class="k0">F</span><span class="k1">A</span><span class="k2">M</span><span class="k3">I</span><span class="k0">L</span><span class="k1">I</span><span class="k2">E</span><span class="k3">N</span><span class="k0">P</span><span class="k1">L</span><span class="k2">A</span><span class="k3">N</span><span class="k0">E</span><span class="k1">R</span></h1>
-<p id="stand">Stand: 15.12.2026</p>
-</div>
-</header>
-
 <nav class="tabs" id="tabs">
+<div class="barinner">
 <div class="tabpills">
 <button data-tab="days" class="on">Tage</button>
 <button data-tab="lists">Listen</button>
 <button data-tab="extras">Infos</button>
 </div>
 <div class="baricons">
-<button id="people" class="bbtn" title="Personen der Zuweisung"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M5 20.5a7 7 0 0 1 14 0"/></svg></button>
-<button id="toggle-past" class="bbtn" title="Vergangene Tage ein-/ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg></button>
+<button id="collapse-all" class="bbtn" title="Alle Karten einklappen"><svg class="car" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg></button>
 <button id="undo" class="bbtn dis" title="Nichts rückgängig zu machen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5 4 9 8.5 13.5"/><path d="M4 9h10.5a4.5 4.5 0 0 1 4.5 4.5v6"/></svg></button>
 <button id="redo" class="bbtn dis" title="Nichts wiederherzustellen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 20 9 15.5 13.5"/><path d="M20 9H9.5A4.5 4.5 0 0 0 5 13.5v6"/></svg></button>
-<button id="collapse-all" class="bbtn" title="Alle Karten einklappen"><svg class="car" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg></button>
+<button id="people" class="bbtn" title="Personen der Zuweisung"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M5 20.5a7 7 0 0 1 14 0"/></svg></button>
+<button id="toggle-past" class="bbtn" title="Vergangene Tage ein-/ausblenden"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg></button>
+</div>
 </div>
 </nav>
+<div class="wrap">
+
 
 <div class="tabpanel on" id="tab-days">
 
@@ -379,7 +368,7 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 
 <div class="day" data-date="2026-12-21"><h3>Mo, 21.12.</h3></div>
 
-<div class="day" data-date="2026-12-22"><h3>Di, 22.12. — ABREISE</h3></div>
+<div class="day" data-date="2026-12-22"><h3>Di, 22.12.</h3></div>
 
 <div class="day" data-date="2026-12-23"><h3>Mi, 23.12.</h3></div>
 
@@ -393,7 +382,7 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 
 <div class="day" data-date="2026-12-31" data-end="2027-01-01"><h3>Do 31.12. / Fr 1.1.</h3></div>
 
-<div class="day" data-date="2027-01-02"><h3>Sa, 2.1.2027 — RÜCKKEHR</h3></div>
+<div class="day" data-date="2027-01-02"><h3>Sa, 2.1.2027</h3></div>
 
 </div>
 
@@ -1413,6 +1402,7 @@ function longPressCardDrag(card,sel,apply){
     const id=e.pointerId,sx=e.clientX,sy=e.clientY,touch=e.pointerType==='touch';
     let lx=sx,ly=sy;
     let active=false,timer=null,cancelled=false,flipOld=null;
+    let ph=null,gx=0,gy=0; // Runde 70: Platzhalter im Fluss + greifpunktgenaue Karten-Begleitung
     let rects=null,byEl=null;        // Nachbar-Geometrie in Dokumentkoordinaten (Cache, Runde 61)
     let lastMove=null,lastSide=null; // Anti-Pendel-Sperre (LP_GUARD)
     const wrap=card.parentNode; // Raster der Kachel (packlist / infolist)
@@ -1438,7 +1428,22 @@ function longPressCardDrag(card,sel,apply){
     }
     timer=setTimeout(function(){
       if(cancelled)return;
-      active=true;card.classList.add('dragging');
+      active=true;
+      // Runde 70 (Pointer-Follow wie Keep): die gezogene Karte verlaesst den Fluss — ein
+      // unsichtbarer Platzhalter (.dragph) haelt die Flussstelle und wandert mit der
+      // Einfuegestelle mit, die Karte selbst wird fixed und folgt exakt dem Zeiger
+      const r=card.getBoundingClientRect();
+      ph=document.createElement('div');ph.className='dragph';
+      const cs=getComputedStyle(card);
+      ph.style.width=r.width+'px';ph.style.height=r.height+'px';
+      ph.style.margin='0 0 '+cs.marginBottom+' 0';
+      wrap.insertBefore(ph,card);
+      card.style.boxSizing='border-box';card.style.position='fixed';
+      card.style.left=r.left+'px';card.style.top=r.top+'px';
+      card.style.width=r.width+'px';card.style.height=r.height+'px';
+      card.style.margin='0';card.style.zIndex='60';
+      gx=lx-r.left;gy=ly-r.top;
+      card.classList.add('dragging');
       buildRects();
       // Runde 61: beim Aufnehmen wird NICHT einsortiert — erst ab der ersten Zeigerbewegung,
       // sonst springt die Kachel beim Greifen sofort einen Slot weit
@@ -1457,15 +1462,16 @@ function longPressCardDrag(card,sel,apply){
       // Tote Zone (Runde 61): liegt die eigene Kachel bereits direkt vor/hinter diesem Nachbarn,
       // wechselt die Einsortierung erst ausserhalb von LP_HYST px um die Mitte — in diesem Band
       // haengt der Zeiger, dort darf nichts hin- und herspringen
-      const cur=ref.el.previousElementSibling===card?true:ref.el.nextElementSibling===card?false:null;
+      const cur=ref.el.previousElementSibling===ph?true:ref.el.nextElementSibling===ph?false:null;
       if(cur===before)return; // liegt schon genau dort — nichts tun
       if(cur!==null&&Math.abs(y-mid)<=LP_HYST)return; // tote Zone: Seite wechselt nicht
       // Anti-Pendel (Runde 61): derselbe Nachbar, andere Seite — erst ab LP_GUARD px Zeigerweg
       if(lastMove&&lastMove.el===ref.el&&lastSide!==before&&
          Math.hypot(x-lastMove.x,y-lastMove.y)<LP_GUARD)return;
       flipCapture();
-      if(before)wrap.insertBefore(card,ref.el);
-      else wrap.insertBefore(card,ref.el.nextSibling); // null = ans Ende
+      // Runde 70: einsortiert wird der Platzhalter — die sichtbare Karte bleibt am Zeiger
+      if(before)wrap.insertBefore(ph,ref.el);
+      else wrap.insertBefore(ph,ref.el.nextSibling); // null = ans Ende
       lastMove={el:ref.el,x:x,y:y};lastSide=before;
       flipPlay();
     }
@@ -1475,13 +1481,13 @@ function longPressCardDrag(card,sel,apply){
     // Trefferzonen stehen ruhig, während die Kacheln sichtbar nachgleiten
     function flipCapture(){
       flipOld=new Map();
-      wrap.querySelectorAll(sel).forEach(function(el){
+      wrap.querySelectorAll(sel+',.dragph').forEach(function(el){
         const r=el.getBoundingClientRect();flipOld.set(el,{x:r.left,y:r.top});
       });
     }
     function flipPlay(){
       if(!flipOld)return;
-      wrap.querySelectorAll(sel).forEach(function(el){
+      wrap.querySelectorAll(sel+',.dragph').forEach(function(el){
         const r=el.getBoundingClientRect();
         const q=byEl&&byEl.get(el);if(q)Object.assign(q,rectOf(el)); // Cache = neue Endposition
         if(el===card)return; // die ziehende Karte bleibt angehoben (CSS .dragging)
@@ -1508,12 +1514,21 @@ function longPressCardDrag(card,sel,apply){
         if(Math.abs(lx-sx)<LP_SLOP&&Math.abs(ly-sy)<LP_SLOP)return;
         cancelled=true;clearTimeout(timer);return; // Touch: frueh bewegt = normaler Scroll
       }
+      card.style.left=(lx-gx)+'px';card.style.top=(ly-gy)+'px'; // Karte folgt dem Zeiger (Runde 70)
       place(lx+window.scrollX,ly+window.scrollY); // Dokumentkoordinaten — Cache bleibt gueltig
       if(ly<70)window.scrollBy(0,-14);
       else if(ly>window.innerHeight-70)window.scrollBy(0,14);
     }
+    function endDrag(){ // Runde 70: Karte zurueck in den Fluss an die Stelle des Platzhalters
+      if(!active||!ph)return;
+      card.style.position=card.style.left=card.style.top=card.style.width='';
+      card.style.height=card.style.margin=card.style.zIndex=card.style.boxSizing='';
+      if(ph.parentNode){wrap.insertBefore(card,ph);ph.remove();}
+      ph=null;
+    }
     function cleanup(){
       clearTimeout(timer);
+      endDrag();
       window.removeEventListener('pointermove',move);
       window.removeEventListener('pointerup',up);
       window.removeEventListener('pointercancel',up);

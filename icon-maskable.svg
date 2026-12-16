@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- Familienplaner-Icon, maskable-Variante (Runde 67): randlos fuer Android-Launcher (Pixel).
-     Ganze Flaeche in Off-White, kein Kartenrand, keine Transparenz — Launcher fuellen die Kachel
+     Ganze Flaeche in himmelblau #8cb0d4 (Runde 70; vorher Off-White), kein Kartenrand, keine Transparenz — Launcher fuellen die Kachel
      sonst nur zu ~2/3 und das Icon wirkt klein in der Mitte. Figuren gegenueber icon.svg auf 0.85
      zur Bildmitte geschrumpft, damit alle vier Koepfe komplett innerhalb der Launcher-Safe-Zone
      (Kreis r=168 um 256/256) bleiben — Daniel am knappsten: 152 < 168. Koerper laufen bis y=600
@@ -9,12 +9,12 @@
   <defs>
     <clipPath id="full"><rect x="0" y="0" width="512" height="512"/></clipPath>
   </defs>
-  <rect width="512" height="512" fill="#fbf7f0"/>
+  <rect width="512" height="512" fill="#8cb0d4"/>
   <g clip-path="url(#full)">
    <g transform="translate(38.4 38.4) scale(0.85)">
-    <!-- Daniel (hinten links, der grosse Kopf) -->
-    <circle cx="180" cy="160" r="56" fill="#8cb0d4"/>
-    <path d="M92 600 L92 298 A88 88 0 0 1 268 298 L268 600 Z" fill="#8cb0d4"/>
+    <!-- Daniel (hinten links, der grosse Kopf; Runde 70: amber statt himmel) -->
+    <circle cx="180" cy="160" r="56" fill="#cfae63"/>
+    <path d="M92 600 L92 298 A88 88 0 0 1 268 298 L268 600 Z" fill="#cfae63"/>
     <!-- Tina (hinten rechts, etwas tiefer) -->
     <circle cx="336" cy="178" r="52" fill="#d6a392"/>
     <path d="M256 600 L256 304 A80 80 0 0 1 416 304 L416 600 Z" fill="#d6a392"/>

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- Familienplaner-Icon (Runde 42, Crop Runde 44, Proportionen Runde 46, Mitte Runde 47, Freddie Runde 48):
-       vier Koepfe in den Familien-Toenen. hinten: Daniel (himmel, gross) + Tina (rosen);
+       vier Koepfe in den Familien-Toenen. hinten: Daniel (amber, gross) + Tina (rosen); Runde 70: Hintergrund himmelblau #8cb0d4 statt Off-White, Daniel amber #cfae63 (= Palette-Ton samber);
        vorn in der MITTE: Alfie (violett) + Freddie (mint, jetzt grosser und etwas weiter rechts).
        Die Kinder ueberlagern sich (Koerper) und verdecken die Stelle, wo sich die Koerper
        der Eltern kreuzen. Die Koerper laufen ueber die Unterkante hinaus und werden an der
@@ -8,11 +8,11 @@
   <defs>
     <clipPath id="card"><rect x="32" y="32" width="448" height="448" rx="112"/></clipPath>
   </defs>
-  <rect x="32" y="32" width="448" height="448" rx="112" fill="#fbf7f0"/>
+  <rect x="32" y="32" width="448" height="448" rx="112" fill="#8cb0d4"/>
   <g clip-path="url(#card)">
     <!-- Daniel (hinten links, der grosse Kopf) -->
-    <circle cx="180" cy="160" r="56" fill="#8cb0d4"/>
-    <path d="M92 520 L92 298 A88 88 0 0 1 268 298 L268 520 Z" fill="#8cb0d4"/>
+    <circle cx="180" cy="160" r="56" fill="#cfae63"/>
+    <path d="M92 520 L92 298 A88 88 0 0 1 268 298 L268 520 Z" fill="#cfae63"/>
     <!-- Tina (hinten rechts, etwas tiefer) -->
     <circle cx="336" cy="178" r="52" fill="#d6a392"/>
     <path d="M256 520 L256 304 A80 80 0 0 1 416 304 L416 520 Z" fill="#d6a392"/>
