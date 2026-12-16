@@ -890,8 +890,12 @@ function chipNudge(txt){
     const inkMidY=(H-lhDom)/2+baseFromTop+(inkTop-inkBot)/2; // Tinten-Mitte in Bubble-Koordinaten
     dy=H/2-inkMidY;
   }
-  const r2=v=>Math.max(-2,Math.min(2,Math.round(v*4)/4));
-  CHIP_NUDGE[key]={dx:r2(dx),dy:r2(dy)};
+  // Runde 80: zusaetzlich zum Messwert ein globaler Feinversatz (Nutzer: Buchstabe wirkt in der
+  // Bubble noch zu weit links/unten). Messlogik unveraendert — nur aufs Ergebnis kommt der Offset;
+  // die Klemme wuchs dafuer von +/-2 auf +/-3. Nachjustieren: nur diese zwei Konstanten aendern.
+  const CHIP_ADJ_DX=1.5,CHIP_ADJ_DY=-1;
+  const r2=v=>Math.max(-3,Math.min(3,Math.round(v*4)/4));
+  CHIP_NUDGE[key]={dx:r2(dx+CHIP_ADJ_DX),dy:r2(dy+CHIP_ADJ_DY)};
   return CHIP_NUDGE[key];
 }
 function paintChip(chip,p){
@@ -1233,6 +1237,9 @@ function taskRow(tk,doneBlock){
     const who=document.createElement('i');
     const wp=personById(li.dataset.who)||personById('D')||PEOPLE[0];
     if(wp)paintChip(who,wp);
+    // Runde 80: bei genau zwei sichtbaren Personen (PEOPLE traegt keine hidden) ist der normale
+    // Klick der Direkt-Wechsel — der Tooltip nennt dann die Aktion, nicht das Pop-up.
+    if(PEOPLE.length===2)who.title=((personById(li.dataset.who)||wp).name||'?')+' — Klick: weiter schalten';
     who.onclick=function(e){
       e.stopPropagation();
       function assign(pid){
@@ -1244,8 +1251,10 @@ function taskRow(tk,doneBlock){
         // neu rendern: nach anderen Aktionen (z.B. Farbton) koennen die Zeilen neu aufgebaut sein
         sbUpsert('tasks',{id:tk.id,who:pid}).then(function(){renderTasks();}).catch(function(){});
       }
-      // Umschalt+Klick = schnell weiter schalten, normaler Klick = Menü
-      if(e.shiftKey)assign(nextPerson(li.dataset.who));
+      // Umschalt+Klick = schnell weiter schalten; normaler Klick = Menue —
+      // RUNDE 80: bei genau zwei Personen fuehrt auch der normale Klick direkt weiter (kein Pop-up),
+      // erst ab drei Personen oeffnet das Pop-up die Bubble-Auswahl.
+      if(e.shiftKey||PEOPLE.length<=2)assign(nextPerson(li.dataset.who));
       else personMenu(who,assign);
     };
     ctrls.append(who);
