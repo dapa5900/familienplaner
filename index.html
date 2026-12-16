@@ -40,11 +40,10 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;b
    Inhalt zentriert auf Kartenbreite (.barinner = 860 border-box + 16px Polster = 828 wie .wrap) */
 .tabs{position:sticky;top:0;z-index:30;background-color:var(--barsurface);background-image:var(--paper);
 background-attachment:fixed;background-size:160px;padding:16px 0;margin:0;
-border-bottom:1px solid var(--line);transition:box-shadow .15s ease}
-/* Runde 71: ganz dezenter Schatten unter der Leiste — erst wenn Inhalte unter die gerade
-   Unterkante scrollen (Klasse .stuck wird beim Scrollen gesetzt). 3px Versatz, 8px weich,
-   7% Tinte: kaum sichtbar, aber das Gefuehl, dass die Leiste einen Tick hoeher liegt */
-.tabs.stuck{box-shadow:0 3px 8px rgba(43,40,35,.07)}
+border-bottom:1px solid var(--line);box-shadow:0 3px 10px rgba(43,40,35,.16)}
+/* Runde 72: der Schatten unter der Leiste ist DAUERHAFT (Runde 71 schaltete ihn erst beim
+   Scrollen — nach Nutzerwunsch immer sichtbar) und eine Stufe kräftiger: 3px Versatz,
+   10px weich, 16 % Tinte — die Leiste liegt sichtbar einen Tick über dem Papier */
 .barinner{max-width:860px;margin:0 auto;padding:0 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tabpills{display:flex;gap:8px;flex-wrap:wrap}
 /* Tabs wie die Farb-Kreise (Runde 32): feine dunkle Aussenlinie (box-shadow), Off-White-Ring als Abstand (Border),
@@ -124,12 +123,14 @@ li.done .cb{border-color:#c9c2b9;position:relative}
 li.done .cb::after{content:'';position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid var(--faint);border-width:0 2px 2px 0;transform:rotate(45deg)}
 li.done span.tx{text-decoration:line-through;color:var(--faint)}
 i.who{cursor:pointer}
-/* Runde 54: LISTEN zurück auf feste 3 Spalten — Spalte 1 linksbündig, Spalte 3 rechtsbündig
-   zu den Vollbreite-Kacheln der anderen Tabs, Mittelsäule exakt zentriert (Grid füllt die ganze Breite) */
-.packlist{column-count:3;column-gap:9px} /* Runde 56: 9px — 3x270+2x9=828 exakt, Spalte 3 endet kantengleich (Pixel-Rundung behoben) */
-@media (max-width:640px){.packlist{column-count:2}}
-@media (max-width:430px){.packlist{column-count:1}} /* Runde 69: auf Wunsch zurueckgebaut — 2 Spalten auf Phone-Breite zerhacken die Karten; 1 Spalte bis 430 px (Stand wie vor Runde 66) */
-.packlist .info{margin-bottom:10px;break-inside:avoid;-webkit-column-break-inside:avoid}
+/* Runde 72: PACKLISTEN zeilenweise (links→rechts) — das alte CSS-Mehrspalten-Full hat Spalte
+   fuer Spalte gefuellt (Kachel 2 direkt unter Kachel 1, Nutzer-Erwartung war rechts daneben).
+   Neu: drei Flex-Container (.packcol), JS verteilt die Kacheln round-robin: Position 1,2,3 =
+   Reihe 1, 4,5,6 = Reihe 2 usw. Spalten-Gap 9px: 3x270+2x9=828 — Spalte 1/3 enden kantengleich
+   zu den Vollbreite-Kacheln, Mittelsaeule mittig (Fluchten wie Runde 56, nur neu ausgerechnet) */
+.packlist{display:flex;gap:9px;align-items:flex-start}
+.packcol{flex:1;min-width:0}
+.packlist .info{margin-bottom:10px}
 .packlist h4{margin:0 0 6px;font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em} /* Runde 48: Kopf-Größe wie .day h3; Runde 54: 1,1rem + Versalien */
 /* Runde 52: kein Padding-/Rand-Override mehr — Punktzeilen erben die Basis-li-Regel
    (padding 4px 0 + dezente Linientrennung) und haben damit exakt denselben
@@ -183,7 +184,7 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
    Packraster waehrend des Drags auf eine Spalte — Einfuegestelle eindeutig wie im Infos-Tab */
 .info.dragfold ul,.info.dragfold .infotext{display:none}
 .info.dragfold{padding-bottom:8px}
-.packlist.dragfoldgrid{column-count:1}
+.packlist.dragfoldgrid{display:block} /* Runde 72: Flex-Ausserstes aus — alle Kacheln fließen einspaltig (sie liegen beim Drag in Spalte 1) */
 /* Erledigt-Umschaltzeile (Runde 43): sitzt am Ende der offenen Liste unter der Entwurfszeile —
    Kästchen exakt in der Kästchen-Spalte der Zeilen (gleiche Größe), die Anzahl bündig zur Textkante;
    Klick auf Zeile (Kästchen oder Zahl) klappt die erledigten Punkte darunter auf/zu */
@@ -249,8 +250,11 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
    (der Schalter selbst bleibt in der DB, die Tasks des Tages bleiben unangetastet) */
 .day.hiddenday{display:none}
 /* Mit Ton: weisser Ring um die Farbflaeche + 1px feine dunkle Aussenlinie (wie in den Popup-Kreisen) */
-.lbtn.cbtn[data-tone]{border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.lbtn.cbtn[data-tone]:hover{border-color:var(--card);box-shadow:0 0 0 1px rgba(0,0,0,.38)}
+/* Runde 33: mit Ton = heller Ring um die Farbflaeche + 1px feine dunkle Aussenlinie.
+   RUNDE 72: der Ring (border) ist nicht mehr Off-White, sondern der volle Kachelton wie die
+   offenen Abhak-Kaestchen (Runde 61) -- ueber das vom Karten-Element vererbte --cbs. */
+.lbtn.cbtn[data-tone]{border-color:var(--cbs,#8d8478);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.lbtn.cbtn[data-tone]:hover{border-color:var(--cbs,#8d8478);box-shadow:0 0 0 1px rgba(0,0,0,.38)}
 .lbtn.cbtn[data-tone="rose"]{background:linear-gradient(90deg,var(--srose) 0 50%,var(--crose) 50% 100%)}
 .lbtn.cbtn[data-tone="amber"]{background:linear-gradient(90deg,var(--samber) 0 50%,var(--camber) 50% 100%)}
 .lbtn.cbtn[data-tone="lime"]{background:linear-gradient(90deg,var(--slime) 0 50%,var(--clime) 50% 100%)}
@@ -319,6 +323,11 @@ li.dragging{opacity:.35}
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
 .listdraft input.draftinput::placeholder,.daydraft input.draftinput::placeholder{color:var(--faint)}
 .listdraft input.draftinput:focus,.daydraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
+/* Runde 72: Datums-Waehler in der Tages-Entwurfskarte — sieht aus wie die Entwurfszeilen */
+.daydraft input[type="date"]{width:auto;max-width:170px;flex:none}
+/* Runde 72: kurz Akzent-Ring auf einer frisch angelegten/angesprungenen Tageskarte */
+@keyframes newflash{from{box-shadow:0 0 0 2px var(--accent)}to{box-shadow:0 0 0 2px rgba(74,68,60,0)}}
+.day.newflash{animation:newflash 1.2s ease-out}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
 /* Nutzer-Menue (Runde 24, umbenannt Runde 41): Popover unter der Wer-Bubble bzw. unter dem Leisten-Icon */
 .pmenu{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
@@ -366,7 +375,7 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 
 
 <div class="tabpanel on" id="tab-days">
-<!-- Runde 71: die Tageskarten kommen aus der Tabelle daynotes (title/ord/end_key/color/hidden) —
+<!-- Runde 71/72: die Tageskarten kommen aus der Tabelle daynotes (title/ord/color/hidden) —
      kein statischer Block mehr; unten haengt die Entwurfskarte "＋ Neuer Tag" -->
 </div>
 
@@ -419,18 +428,8 @@ document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
 });
 applyTab();
 
-// ===== Klebezustand der Leiste (Runde 30; seit Runde 71 mit Schatten-Trigger) =====
-// Die Leiste ist der erste Inhalt (natural top = 0): rect.top<=0.5 allein waere AUCH ohne
-// Scrollen wahr. Der dezente Schatten soll aber erst greifen, wenn Inhalte unter die
-// Unterkante schieben — also zusaetzlich scrollY>0 verlangen.
-(function(){
-  const tabsEl=document.getElementById('tabs');
-  function updSticky(){tabsEl.classList.toggle('stuck',scrollY>0&&tabsEl.getBoundingClientRect().top<=0.5);}
-  addEventListener('scroll',updSticky,{passive:true});
-  addEventListener('resize',updSticky);
-  addEventListener('load',updSticky);
-  updSticky();
-})();
+// Runde 72: der Sticky-Hook (Runden 30/71, Klasse .stuck) ist entfallen — der Schatten
+// unter der Leiste sitzt jetzt statisch am Element, schaltet sich nicht mehr ein/aus.
 
 // ===== Karten ein-/ausklappen (Tages- + Packkarten, pro Geraet gemerkt) =====
 let COLLAPSED=[];
@@ -540,6 +539,15 @@ function renderUndo(){
   br.classList.toggle('dis',!nr);
   br.title=nr?'Wiederholen ('+nr+' verfügbar): '+REDO_STACK[nr-1].label:'Nichts wiederherzustellen';
 }
+// Runde 72: "Tag anlegen" mit Datum meldet die mit-umnummerierten ord des Tages-Tab —
+// ordsTo waehlt pro Richtung die neuen (redo) oder bisherigen (undo) Werte, applyDayOrds
+// schreibt sie in die DB und auf die DAYS-Eintraege
+function ordsTo(u,toNew){return (u.ords||[]).map(function(o){return {day_key:o.day_key,ord:toNew?o.nw:o.prev};});}
+function applyDayOrds(u,pairs){
+  pairs.forEach(function(p){const d=DAYS.find(function(x){return x.day_key===p.day_key;});if(d)d.ord=p.ord;});
+  if(!pairs.length)return Promise.resolve();
+  return Promise.all(pairs.map(function(p){return sbUpsert('daynotes',{day_key:p.day_key,ord:p.ord},'day_key');}));
+}
 // ein Schritt, beide Richtungen: dir='undo' stellt den Vorher-Zustand her, dir='redo' den Nachher-Zustand
 function applyStep(u,dir){
   const redo=(dir==='redo');
@@ -590,16 +598,20 @@ function applyStep(u,dir){
       else if(u.table==='lists')PL_LISTS.push(Object.assign({},u.row));
       else if(u.table==='daynotes')DAYS.push(Object.assign({},u.row));
       else PL_ITEMS.push(Object.assign({},u.row));
+      if(u.ords)return applyDayOrds(u,ordsTo(u,true)).then(function(){renderFor(u.table);});
       renderFor(u.table);
     });
     if(u.table==='daynotes'){
       // Runde 71: Undo "Tag anlegen" — Tag plus seine (inzwischen evtl. angelegten) Tasks
-      // loeschen; Redo stellt nur den Tag wieder her (Tasks bleiben geloescht)
-      return Promise.all([sbDeleteWhere('daynotes','day_key',u.id),sbDeleteWhere('tasks','day_key',u.id)]).then(function(){
-        DAYS=DAYS.filter(function(d){return d.day_key!==u.id;});
-        TASKS=TASKS.filter(function(t){return t.day_key!==u.id;});
-        renderDays();
-      });
+      // loeschen; Redo stellt nur den Tag wieder her (Tasks bleiben geloescht).
+      // Runde 72: zusaetzlich die ord-Renormierung rueckgaengig machen (u.ords)
+      return Promise.all([sbDeleteWhere('daynotes','day_key',u.id),sbDeleteWhere('tasks','day_key',u.id)])
+        .then(function(){
+          DAYS=DAYS.filter(function(d){return d.day_key!==u.id;});
+          TASKS=TASKS.filter(function(t){return t.day_key!==u.id;});
+          if(u.ords)return applyDayOrds(u,ordsTo(u,false)).then(function(){renderDays();});
+          renderDays();
+        });
     }
     return sbDelete(u.table,u.id).then(function(){dropRow(u.table,u.id);});
   }else if(u.kind==='done'){
@@ -1292,6 +1304,26 @@ loadTasks();
 const plWrap=document.getElementById('packlist');
 const plStatus=document.getElementById('packlist-status');
 let PL_LISTS=[],PL_ITEMS=[],SHOWDONEL={};
+// ===== Runde 72: Packraster zeilenweise (links→rechts) =====
+// Drei Flex-Spalten (.packcol); die logische Reihenfolge (lists.ord) wird round-robin
+// verteilt: Position 1,2,3 sitzen in Reihe 1 (Spalten 1–3), 4,5,6 in Reihe 2 usw.
+// Spaltenzahl wie gewohnt: ab 641 px = 3, 431–640 px = 2, bis 430 px = 1.
+function packColsCount(){
+  if(window.matchMedia('(min-width:641px)').matches)return 3;
+  return window.matchMedia('(min-width:431px)').matches?2:1;
+}
+function packColDivs(wrap){return [].slice.call(wrap.querySelectorAll(':scope > .packcol'));}
+// logische Sequenz aus den Spalten rekonstruieren (zeilenweise verzahnen) — für Commit + Drag
+function packSeq(wrap){
+  const cols=packColDivs(wrap).map(function(c){return [].slice.call(c.children);});
+  const seq=[];for(let r=0;;r++){let any=false;cols.forEach(function(c){if(c[r]){seq.push(c[r]);any=true;}});if(!any)break;}
+  return seq;
+}
+// alle Kacheln (aktuelle DOM-Sequenz) round-robin in die Spalten verteilen
+function packFlow(wrap){
+  const cols=packColDivs(wrap);if(cols.length<2)return;
+  packSeq(wrap).forEach(function(el,i){cols[i%cols.length].appendChild(el);});
+}
 function loadPack(){
   Promise.all([sbGet('lists?select=*&order=ord.asc'),sbGet('items?select=*&order=ord.asc')])
     .then(function(rows){PL_LISTS=rows[0];PL_ITEMS=rows[1];plStatus.textContent='';renderPack();})
@@ -1299,13 +1331,20 @@ function loadPack(){
 }
 function renderPack(){
   plWrap.innerHTML='';
-  PL_LISTS.filter(function(l){return !l.hidden;}).forEach(function(l){plWrap.appendChild(packCard(l));});
+  const n=packColsCount(),cols=[];
+  for(let i=0;i<n;i++){const c=document.createElement('div');c.className='packcol';plWrap.appendChild(c);cols.push(c);}
+  const cards=PL_LISTS.filter(function(l){return !l.hidden;}).map(function(l){return packCard(l);});
   const nd=newListDraft();
-  plWrap.appendChild(nd);
+  cards.concat([nd]).forEach(function(el,i){cols[i%n].appendChild(el);}); // round-robin = links→rechts
   // Fokus erst nach dem Einhaengen setzen (vorher wirkt focus() nicht)
   if(PENDINGFOCUS==='__newlist'){nd.querySelector('input').focus();PENDINGFOCUS=null;}
   applyCollapsed();
 }
+// Breakpoint-Wechsel (Tablet drehen, Fenster breiter/schmaeler): Spaltenzahl neu bauen
+['(min-width:641px)','(min-width:431px)'].forEach(function(q){
+  const mq=window.matchMedia(q);
+  if(mq.addEventListener)mq.addEventListener('change',renderPack);else mq.addListener(renderPack);
+});
 // Entwurfskarte "Neue Liste" am Ende des Rasters (Keep-Stil wie die Entwurfszeilen)
 function newListDraft(){
   const card=document.createElement('div');card.className='info listdraft';
@@ -1404,7 +1443,7 @@ function longPressCardDrag(card,sel,apply){
     let ph=null,gx=0,gy=0; // Runde 70: Platzhalter im Fluss + greifpunktgenaue Karten-Begleitung
     let rects=null,byEl=null;        // Nachbar-Geometrie in Dokumentkoordinaten (Cache, Runde 61)
     let lastMove=null,lastSide=null; // Anti-Pendel-Sperre (LP_GUARD)
-    const wrap=card.parentNode; // Raster der Kachel (packlist / infolist)
+    const wrap=card.closest('.packlist,.infolist')||card.parentNode; /* Raster-Container (Runde 72: Packkarten liegen in .packcol-Spalten) */
     card.classList.add('lpdrag');
     function mdown(ev){ // Kopier-/Auswahl-Modus waehrend des Haltens gar nicht erst entstehen lassen
       if(ev.target.closest('[contenteditable="true"],button,input,textarea'))return;
@@ -1438,6 +1477,10 @@ function longPressCardDrag(card,sel,apply){
       flipCapture();
       wrap.classList.add('dragfoldgrid');
       wrap.querySelectorAll(sel).forEach(function(el){el.classList.add('dragfold');});
+      // Runde 72: beim Packraster gehoert einspaltig machen zum Umzug — alle Kacheln
+      // (inkl. Entwurfskarte) in logischer Sequenz in Spalte 1 sammeln, Rest bleibt leer
+      const flowHost=wrap.classList.contains('packlist')?wrap.querySelector(':scope > .packcol'):wrap;
+      if(flowHost!==wrap)packSeq(wrap).forEach(function(el){flowHost.appendChild(el);});
       // Runde 70 (Pointer-Follow wie Keep): die gezogene Karte verlaesst den Fluss — ein
       // unsichtbarer Platzhalter (.dragph) haelt die Flussstelle und wandert mit der
       // Einfuegestelle mit, die Karte selbst wird fixed und folgt exakt dem Zeiger
@@ -1447,7 +1490,7 @@ function longPressCardDrag(card,sel,apply){
       const cs=getComputedStyle(card);
       ph.style.width=r.width+'px';ph.style.height=r.height+'px';
       ph.style.margin='0 0 '+cs.marginBottom+' 0';
-      wrap.insertBefore(ph,card);
+      flowHost.insertBefore(ph,card);
       card.style.boxSizing='border-box';card.style.position='fixed';
       card.style.width=r.width+'px';card.style.height=r.height+'px';
       card.style.margin='0';card.style.zIndex='60';
@@ -1480,9 +1523,10 @@ function longPressCardDrag(card,sel,apply){
       if(lastMove&&lastMove.el===ref.el&&lastSide!==before&&
          Math.hypot(x-lastMove.x,y-lastMove.y)<LP_GUARD)return;
       flipCapture();
-      // Runde 70: einsortiert wird der Platzhalter — die sichtbare Karte bleibt am Zeiger
-      if(before)wrap.insertBefore(ph,ref.el);
-      else wrap.insertBefore(ph,ref.el.nextSibling); // null = ans Ende
+      // Runde 70: einsortiert wird der Platzhalter — die sichtbare Karte bleibt am Zeiger.
+      // Runde 72: Einfuegen immer am Eltern des Referenzkindes (Packkarten liegen in Spalten)
+      if(before)ref.el.parentNode.insertBefore(ph,ref.el);
+      else ref.el.parentNode.insertBefore(ph,ref.el.nextSibling); // null = ans Spaltenende
       lastMove={el:ref.el,x:x,y:y};lastSide=before;
       flipPlay();
     }
@@ -1538,10 +1582,13 @@ function longPressCardDrag(card,sel,apply){
       flipCapture();
       card.style.position=card.style.left=card.style.top=card.style.width='';
       card.style.height=card.style.margin=card.style.zIndex=card.style.boxSizing='';
-      if(ph.parentNode){wrap.insertBefore(card,ph);ph.remove();}
+      if(ph.parentNode){ph.parentNode.insertBefore(card,ph);ph.remove();}
       ph=null;
       wrap.classList.remove('dragfoldgrid');
       wrap.querySelectorAll(sel).forEach(function(el){el.classList.remove('dragfold');});
+      // Runde 72: Packraster zurueck — die lineare Drag-Sequenz wird round-robin in die
+      // Mehrspalten-Verteilung geflochten (1,2,3 = Reihe 1 ...); FLIP gleitet weich
+      if(wrap.classList.contains('packlist'))packFlow(wrap);
       flipPlay();
     }
     function cleanup(){
@@ -1577,8 +1624,11 @@ function initListLongPress(card){
 // Runde 60: Der Drag hat die Karte live einsortiert — beim Loslassen nur die geänderten
 // ord-Werte speichern und einen Undo-Schritt ("reorder") mit Vorher/Nachher ablegen
 function commitListOrder(card){
-  const wrap=card.parentNode;
-  const ids=[...wrap.querySelectorAll('.info[data-list]')].map(function(c){return c.dataset.list;});
+  // Runde 72: die Karten liegen in .packcol-Spalten — die logische Reihenfolge wird
+  // zeilenweise aus den Spalten verzahnt (packSeq); das ist genau die Sequenz, die der
+  // Drag in der einspaltigen Vorschau gebaut hat (endDrag hat sie round-robin zurückgeflochten)
+  const wrap=card.closest('.packlist');
+  const ids=packSeq(wrap).filter(function(c){return c.dataset.list;}).map(function(c){return c.dataset.list;});
   const reordered=ids.map(function(i){return PL_LISTS.find(function(l){return l.id===i;});}).filter(Boolean);
   const lists=reordered.concat(PL_LISTS.filter(function(l){return reordered.indexOf(l)<0;}));
   const changed=[];
@@ -1742,51 +1792,86 @@ function dayDelButton(div,key){
   return del;
 }
 
-// ===== Tageskarten (Supabase: daynotes) — RUNDE 71: die Tage sind jetzt dynamisch =====
-// daynotes traegt den ganzen Tag: title (Kopf „Di, 22.12."), ord (Reihenfolge), end_key
-// (Mehrtags-Kacheln wie 24.–26.12., sonst NULL), color, hidden. Die Seite rendert alle Tages-
-// karten daraus; am Ende haengt die Entwurfskarte „＋ Neuer Tag" (ID d<Zeitstempel>, Enter
-// legt an, ↶ nimmt Tag inkl. seiner Tasks zurueck). Inhalte pflegt Hermes als Tasks (day_key).
+// ===== Tageskarten (Supabase: daynotes) — RUNDE 71 dynamisch, RUNDE 72 einzeln + Datums-Picker =====
+// daynotes traegt den ganzen Tag: title (Kopf „Di, 22.12."), ord (Reihenfolge), color, hidden.
+// end_key ist entfallen — jede Karte ist genau EIN Tag; alte Mehrtags-Karten wurden aufgespalten
+// und leere Tage geloescht (Nutzerentscheid). Die Entwurfskarte „＋ Neuer Tag" fragt jetzt ein
+// DATUM ab (input type=date): der Tag bekommt day_key = ISO-Datum, der Titel wird automatisch im
+// Seitenformat gebildet, und alle ord werden nach Datum neu durchnummeriert — der Tag fuelgt sich
+// an der richtigen Stelle ein. ↶ nimmt Tag inkl. seiner Tasks zurueck und stellt die alte ord-
+// Ordnung wieder her. Inhalte pflegt Hermes als Tasks (day_key = ISO des Tages).
 let DAYCOLORS={},DAYS=[],DAYFOCUS=null;
+const WDAY=['So','Mo','Di','Mi','Do','Fr','Sa'];
+// Titel aus ISO-Datum im Seitenformat: „Do, 1.1." — Jahr nur, wenn nicht aktuelles Jahr („Sa, 2.1.2027")
+function dayTitleFrom(iso){
+  const p=iso.split('-'),y=+p[0],m=+p[1],d=+p[2];
+  const wd=WDAY[new Date(y,m-1,d).getDay()];
+  const yCur=TODAY.slice(0,4);
+  return wd+', '+(String(y)!==yCur ? d+'.'+m+'.'+y : d+'.'+m+'.');
+}
 function dayCard(d){
   const div=document.createElement('div');div.className='day';div.dataset.date=d.day_key;
-  if(d.end_key)div.dataset.end=d.end_key;
   if(d.color)div.dataset.color=d.color;
   if(d.hidden)div.classList.add('hiddenday');
   const h3=document.createElement('h3');h3.textContent=d.title||d.day_key;
   div.appendChild(h3);
-  const start=d.day_key,end=d.end_key||d.day_key;
-  // Manuell angelegte Tage (ID d<Zeitstempel>) vergleichen als String gegen TODAY (ISO) — 'd…' >
-  // '2026-…', sie bleiben damit immer "Zukunft" (weder past noch today)
-  if(end<TODAY)div.classList.add('past');
-  else if(start<=TODAY&&end>=TODAY)div.classList.add('today');
+  // Manuell angelegte Alt-Tage (ID d<Zeitstempel>) vergleichen als String gegen TODAY (ISO) — 'd…' >
+  // '2026-…', sie bleiben damit immer "Zukunft" (weder past noch today); echte ISO-Tage zaehlen normal
+  if(d.day_key<TODAY)div.classList.add('past');
+  else if(d.day_key===TODAY)div.classList.add('today');
   return div;
 }
-// Entwurfskarte „＋ Neuer Tag" am Ende der Tagesliste (Keep-Stil wie Listen/Kacheln)
+function flashNew(el){ // kurz sichtbarer Akzent-Ring auf der frischen/angesprungenen Karte
+  el.classList.remove('newflash');void el.offsetWidth;el.classList.add('newflash');
+  setTimeout(function(){el.classList.remove('newflash');},1400);
+}
+// Entwurfskarte „＋ Neuer Tag" am Ende der Tagesliste — Runde 72: Datums-Waehler statt Tippen
 function dayDraftCard(){
   const card=document.createElement('div');card.className='day daydraft';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
-  const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neuer Tag';
+  const inp=document.createElement('input');inp.type='date';inp.className='draftinput';
+  inp.lang='de'; // Anzeige dd.MM.yyyy unabhaengig von der Browser-Sprache
+  inp.title='Datum wählen — der Tag wird angelegt und nach Datum einsortiert';
   card.append(pl,inp);
   card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
   function commit(){
-    const v=inp.value.trim();
-    if(!v)return;
+    const v=inp.value;
     inp.value='';
-    let maxord=0;DAYS.forEach(function(d){if(d.ord>maxord)maxord=d.ord;});
-    const row={day_key:newId('d'),title:v,ord:maxord+1,end_key:null,color:null,hidden:false};
-    // optimistisch: Karte sofort da, DB im Hintergrund; ↶ loescht spaeter Tag + seine Tasks
+    if(!v)return;
+    if(DAYS.some(function(d){return d.day_key===v;})){ // Tag existiert schon — hinrollen statt doppelt anlegen
+      const el=document.querySelector('#tab-days .day[data-date="'+v+'"]');
+      if(el){el.classList.remove('hiddenday');el.scrollIntoView({block:'center',behavior:'smooth'});flashNew(el);}
+      return;
+    }
+    const row={day_key:v,title:dayTitleFrom(v),ord:0,color:null,hidden:false};
+    // alle Tage (alt + neu) nach day_key sortieren — ISO vor d<Zeitstempel> — und ord 1..N vergeben;
+    // geaenderte ord werden mitgenommen, ↶ stellt sie exakt wieder her
+    const sorted=DAYS.concat([row]).sort(function(a,b){return a.day_key<b.day_key?-1:a.day_key>b.day_key?1:0;});
+    const ords=[];
+    sorted.forEach(function(d,i){
+      const nw=i+1;
+      if(d===row){row.ord=nw;return;}
+      if(d.ord!==nw){ords.push({day_key:d.day_key,prev:d.ord,nw:nw});d.ord=nw;}
+    });
     DAYS.push(row);
-    setUndo({kind:'create',table:'daynotes',id:row.day_key,row:row,label:'Tag „'+v.slice(0,40)+'" anlegen'});
-    DAYFOCUS='new';renderDays();
-    sbUpsert('daynotes',row,'day_key').catch(function(){
-      DAYS=DAYS.filter(function(x){return x.day_key!==row.day_key;});renderDays();});
+    // optimistisch: Karte sofort da, DB im Hintergrund; ↶ loescht spaeter Tag + seine Tasks + ord-Renormierung
+    setUndo({kind:'create',table:'daynotes',id:v,row:row,ords:ords,label:'Tag „'+row.title+'" anlegen'});
+    renderDays();
+    const el=document.querySelector('#tab-days .day[data-date="'+v+'"]');
+    if(el){el.scrollIntoView({block:'center',behavior:'smooth'});flashNew(el);}
+    sbUpsert('daynotes',row,'day_key')
+      .then(function(){return Promise.all(ords.map(function(o){return sbUpsert('daynotes',{day_key:o.day_key,ord:o.nw},'day_key');}));})
+      .catch(function(){
+        DAYS=DAYS.filter(function(x){return x.day_key!==v;});
+        ords.forEach(function(o){const d=DAYS.find(function(x){return x.day_key===o.day_key;});if(d)d.ord=o.prev;});
+        renderDays();
+      });
   }
+  inp.addEventListener('change',commit);        // natuerlicher Picker: Datum antippen = anlegen
   inp.addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();commit();}
     else if(e.key==='Escape'){inp.value='';}
   });
-  inp.addEventListener('blur',commit);
   return card;
 }
 function renderDays(){
@@ -1797,12 +1882,11 @@ function renderDays(){
     .forEach(function(d){wrap.appendChild(dayCard(d));});
   const dft=dayDraftCard();
   wrap.appendChild(dft);
-  if(DAYFOCUS==='new'){dft.querySelector('input').focus();DAYFOCUS=null;}
   renderTasks();    // Koepfe + Task-Zeilen in die Tageskarten bauen
   applyCollapsed();
 }
 function loadDays(){ /* Runde 64-Muster: benannt + atomisch — der Live-Nachzug sieht nie einen halbvollen Zustand */
-  sbGet('daynotes?select=day_key,title,ord,end_key,color,hidden')
+  sbGet('daynotes?select=day_key,title,ord,color,hidden')
     .then(function(rows){
       DAYS=rows||[];
       const c={},h={};
