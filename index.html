@@ -316,31 +316,44 @@ li.dragging{opacity:.35}
 /* .dropline-v entfallen (Runde 60): Kachel-Drag zeigt die Live-Position der Kachel selbst, kein Marker */
 /* Entwurfskarte für neue Listen (am Ende des Rasters) — Runde 71: derselbe Aufbau für
    „＋ Neuer Tag" am Ende der Tagesliste (.day.daydraft) */
-.info.listdraft,.day.daydraft{display:flex;align-items:center;gap:10px;padding:10px 13px;cursor:text} /* Runde 50: Plus in der Griffe-Spalte des neuen Rasters */
+.info.listdraft,.day.daydraft{display:flex;align-items:center;gap:10px;padding:10px 13px;cursor:text} /* Runde 50: Plus in der Griffe-Spalte des neuen Rasters; Tageskarte R74: cursor:pointer (unten) */
 .listdraft .draftplus,.daydraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
   font-size:.95rem;font-weight:600;line-height:1;color:var(--faint)}
-.listdraft input.draftinput,.daydraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
+.listdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
-.listdraft input.draftinput::placeholder,.daydraft input.draftinput::placeholder{color:var(--faint)}
-.listdraft input.draftinput:focus,.daydraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
-/* Runde 72: Datums-Waehler in der Tages-Entwurfskarte — sieht aus wie die Entwurfszeilen */
-.daydraft input[type="date"]{width:auto;max-width:170px;flex:none}
-/* Runde 73: das Feld ans Papeterie-Design — leere Segmente (tt.mm.jjjj) im Einheits-Grau
-   --faint wie alle Platzhalter, Fokus auf Tinte; das Kalender-Icon als dezentes graues
-   Linien-Icon (Hover/Fokus heller). Das Popup selbst ist browser-nativ und nicht faerbbar.
-   Chrome zeigt im leeren Datum-Feld immer sein locales mm/dd/yyyy — das passt nicht zum
-   Blatt. Loesung: leeres Feld (required + invalid) blendet die/native-Segmente aus, dahinter
-   sitzt unsere eigene Prompt „tt.mm.jjjj"; tippt der Nutzer komplett, erscheinen die Segmente
-   wieder (und der change-Handler legt sofort an). */
-.daydraft input[type="date"]::-webkit-datetime-edit{color:var(--faint)}
-.daydraft input[type="date"]:focus::-webkit-datetime-edit{color:var(--ink)}
-.daydraft input[type="date"]:invalid::-webkit-datetime-edit{opacity:0}
-.daydraft input[type="date"]::-webkit-calendar-picker-indicator{opacity:.45;cursor:pointer}
-.daydraft input[type="date"]:hover::-webkit-calendar-picker-indicator,
-.daydraft input[type="date"]:focus::-webkit-calendar-picker-indicator{opacity:.8}
-.daydraft .datewrap{position:relative;display:inline-flex;align-items:center;flex:none}
-.daydraft .dateprompt{position:absolute;left:5px;right:22px;top:0;display:flex;align-items:center;height:100%;
-   color:var(--faint);pointer-events:none;user-select:none}
+.listdraft input.draftinput::placeholder{color:var(--faint)}
+.listdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
+/* Runde 74: Tages-Entwurfskarte ohne Schreibfeld — nur Plus, Platzhalter-Text und ein
+   Caret-Kaestchen exakt wie in den Kartenkoepfen; der Klick oeffnet unseren eigenen
+   Kalender (.calpop, Papeterie-Optik, unten). Das native date-Eingabefeld ist entfallen. */
+.day.daydraft{cursor:pointer}
+.daydraft .draftlabel{flex:1;color:var(--faint)}
+.calbtn{flex:none;width:16px;height:16px;border:1.5px solid #8d8478;border-radius:4px;background:var(--card);
+  display:inline-flex;align-items:center;justify-content:center;color:var(--muted)} /* Kasten identisch den Kopf-Caret-Kaesten (R57/58) */
+.calbtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* ===== Runde 74: eigener Kalender-Popper statt Browser-Popup (nur Feld+Icon waren themebar) =====
+   Aufbau wie .pmenu (Flaeche --card, 1px #8d8478, Radius --radius), Monatsraster Montag zuerst,
+   Kopf mit Linien-Chevrons, „Heute" als Sprung; Klick auf einen Tag legt sofort an */
+.calpop{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
+  padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.16);width:238px;user-select:none}
+.calhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.calhead b{flex:1;text-align:center;font-weight:650;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
+.calnav,.calday,.calf button{border:none;background:transparent;font:inherit;color:var(--ink);cursor:pointer;padding:0}
+.calnav{flex:none;width:16px;height:16px;border:1.5px solid #8d8478;border-radius:4px;background:var(--card);
+  display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.calnav:hover{color:var(--ink)}
+.calnav svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.calw{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;font-size:.64rem;color:var(--faint);text-align:center;
+  letter-spacing:.06em;margin-bottom:3px}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.calday{height:28px;border-radius:6px;font-size:.86rem;display:flex;align-items:center;justify-content:center}
+.calday:hover{background:var(--bg)}
+.calday.empty{cursor:default}
+.calday.empty:hover{background:transparent}
+.calday.tody{box-shadow:0 0 0 1px var(--faint)} /* heute = dezenter Ring wie an der heutigen Tageskarte */
+.calf{display:flex;justify-content:center;margin-top:8px;border-top:1px dashed #eee7dd;padding-top:7px}
+.calf button{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding:2px 10px;border-radius:6px}
+.calf button:hover{color:var(--ink);background:var(--bg)}
 /* Runde 72: kurz Akzent-Ring auf einer frisch angelegten/angesprungenen Tageskarte */
 @keyframes newflash{from{box-shadow:0 0 0 2px var(--accent)}to{box-shadow:0 0 0 2px rgba(74,68,60,0)}}
 .day.newflash{animation:newflash 1.2s ease-out}
@@ -440,9 +453,6 @@ document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
     if(b.dataset.tab===TAB)return;
     TAB=b.dataset.tab;localStorage.setItem('familienplaner-tab',TAB);
     applyTab();window.scrollTo(0,0);
-    // Runde 73: im unsichtbaren Raster waren die Hoehen nicht messbar — beim Wechsel in den
-    // Listen-Tab wird nachbalanciert (packRebalance prueft selbst, ob es was zu tun gibt)
-    if(TAB==='lists')packRebalance();
   };
 });
 applyTab();
@@ -491,7 +501,7 @@ function applyCollapsed(){
     b.title=zu?'Alle Karten ausklappen':'Alle Karten einklappen';
   }
 }
-function saveCollapsed(){localStorage.setItem('familienplaner-collapsed',JSON.stringify(COLLAPSED));applyCollapsed();packRebalance();} // Runde 73: nach dem Klappen balanciert das Packraster sanft neu
+function saveCollapsed(){localStorage.setItem('familienplaner-collapsed',JSON.stringify(COLLAPSED));applyCollapsed();}
 function toggleCollapsed(key){
   const i=COLLAPSED.indexOf(key);
   if(i>=0)COLLAPSED.splice(i,1);else COLLAPSED.push(key);
@@ -1323,98 +1333,25 @@ loadTasks();
 const plWrap=document.getElementById('packlist');
 const plStatus=document.getElementById('packlist-status');
 let PL_LISTS=[],PL_ITEMS=[],SHOWDONEL={};
-// ===== Runde 72: Packraster zeilenweise; RUNDE 73: hoehenbalancierte Abschnitte =====
-// Drei Flex-Spalten (.packcol). Die logische Reihenfolge (lists.ord) bleibt die pflegbare
-// Drag-Reihenfolge; verteilt wird sie in ZUSAMMENHAENGENDEN Abschnitten, deren Hoehen moeglichst
-// gleich sind (Min-Max-Partition): die lange Liste bekommt die Spalte mit dem meisten Platz,
-// die Seite wird kuerzer, und unter kurzen Karten bleiben keine Restloecher. Die erste Karte
-// steht immer oben links, die ersten Karten fuellen die obere Reihe links→rechts. Bei
-// Karten <= Spaltenzahl: eine pro Spalte (wie R72). Spaltenzahl: ab 641 px = 3, 431–640 = 2, sonst 1.
+// ===== Runde 72: Packraster zeilenweise (links→rechts) — R73-Hoehenbalance zurueckgebaut =====
+// Drei Flex-Spalten (.packcol); die logische Reihenfolge (lists.ord) wird round-robin
+// verteilt: Position 1,2,3 sitzen in Reihe 1 (Spalten 1–3), 4,5,6 in Reihe 2 usw.
+// Spaltenzahl wie gewohnt: ab 641 px = 3, 431–640 px = 2, bis 430 px = 1.
 function packColsCount(){
   if(window.matchMedia('(min-width:641px)').matches)return 3;
   return window.matchMedia('(min-width:431px)').matches?2:1;
 }
 function packColDivs(wrap){return [].slice.call(wrap.querySelectorAll(':scope > .packcol'));}
-// logische Sequenz aus den Spalten: bei Abschnitt-Verteilung ist das die DOM-Folge Spalte fuer
-// Spalte (Spalte 1 von oben nach unten, dann Spalte 2, ...) — fuers Commit + die Drag-Faltung
+// logische Sequenz aus den Spalten rekonstruieren (zeilenweise verzahnen) — für Commit + Drag
 function packSeq(wrap){
-  const seq=[];packColDivs(wrap).forEach(function(c){[].slice.call(c.children).forEach(function(el){seq.push(el);});});
+  const cols=packColDivs(wrap).map(function(c){return [].slice.call(c.children);});
+  const seq=[];for(let r=0;;r++){let any=false;cols.forEach(function(c){if(c[r]){seq.push(c[r]);any=true;}});if(!any)break;}
   return seq;
 }
-// Kartenhoehen h[] auf n Spalten verteilen: minimiert die hoehste Spalte (Branch & Bound).
-// Anordnung bleibt erhalten: die Karten einer Spalte folgen ihrer logischen Reihenfolge, die
-// Spalten selbst sortieren nach ihrer ersten Karte (links = friueste). Das laesst z.B. eine
-// lange Liste oben in eine eigene Spalte starten, statt sie hinter eine kurze zu haengen.
-// Bei mehr als 11 Karten wird gerundet verteilt (m ist hier aber winzig: Listen + Entwurfskarte).
-function packPartition(h,n){
-  const m=h.length;
-  if(m<=n){const one=[];for(let k=0;k<n;k++)one.push(k<m?[k]:[]);return one;}
-  if(m>11){const rr=[];for(let k=0;k<n;k++)rr.push([]);h.forEach(function(x,i){rr[i%n].push(i);});return rr;}
-  let best=null,bestMax=Infinity;
-  const bins=[];for(let k=0;k<n;k++)bins.push({sum:0,idx:[]});
-  function rec(i,curMax){
-    if(curMax>=bestMax)return;                       // pruning
-    if(i===m){
-      const mx=Math.max.apply(null,bins.map(function(b){return b.sum;}));
-      if(mx<bestMax){bestMax=mx;best=bins.map(function(b){return b.idx.slice();});}
-      return;
-    }
-    for(let k=0;k<n;k++){
-      const b=bins[k],wasEmpty=b.idx.length===0,ns=b.sum+h[i];
-      b.sum=ns;b.idx.push(i);
-      rec(i+1,Math.max(curMax,ns));
-      b.idx.pop();b.sum=ns-h[i];
-      if(wasEmpty)break;                             // leere Spalten sind austauschbar — nur die erste probieren
-    }
-  }
-  rec(0,0);
-  if(!best){const rr=[];for(let k=0;k<n;k++)rr.push([]);h.forEach(function(x,i){rr[i%n].push(i);});return rr;}
-  best.sort(function(a,b){return (a[0]===undefined?1/0:a[0])-(b[0]===undefined?1/0:b[0]);});
-  return best;
-}
-// Elementhoehen inkl. Kartenabstand (margin-bottom 10px, Runde 50) — erzwungen ein Layout
-function packHeights(els){
-  return els.map(function(el){const mb=parseFloat(getComputedStyle(el).marginBottom);return el.offsetHeight+(isNaN(mb)?0:mb);});
-}
-// die aktuelle DOM-Sequenz (eine Spalte oder verstreut) hoehenbalanciert in die Spalten flechten
-// (seq = logische Reihenfolge; ohne Angabe die DOM-Folge — beim Drag ist die eh die einspaltige Folge)
-function packFlow(wrap,seq){
+// alle Kacheln (aktuelle DOM-Sequenz) round-robin in die Spalten verteilen
+function packFlow(wrap){
   const cols=packColDivs(wrap);if(cols.length<2)return;
-  const els=seq||packSeq(wrap);
-  packPartition(packHeights(els),cols.length).forEach(function(b,k){
-    b.forEach(function(idx){cols[k].appendChild(els[idx]);});
-  });
-}
-// RUNDE 73: bei der Balancierung ist die DOM-Folge (Spalte fuer Spalte) NICHT mehr die logische
-// Reihenfolge — die logische folgt lists.ord (PL_LISTS), die Entwurfskarte steht am Ende
-function packLogicalSeq(wrap){
-  const els=PL_LISTS.filter(function(l){return !l.hidden;})
-    .map(function(l){return wrap.querySelector('.info[data-list="'+l.id+'"]');}).filter(Boolean);
-  const dr=wrap.querySelector('.listdraft');
-  if(dr)els.push(dr);
-  return els;
-}
-// die Sequenz, die der letzte Pack-Drag in der einspaltigen Vorschau gebaut hat — der Commit
-// liest sie, weil das Raster danach schon wieder balanciert (DOM-Folge != logische Folge) ist
-let LASTPACKSEQ=null;
-// RUNDE 73: sanftes Neu-Balancieren (nach Klappwechsel / Tab-Wechsel) mit Mini-FLIP wie beim Drag;
-// im unsichtbaren Raster ist nichts messbar — dann einfach nichts tun (beim Tab-Wechsel wird nachgeholt)
-function packRebalance(){
-  if(!plWrap||plWrap.offsetParent===null)return;
-  const els=[].slice.call(plWrap.querySelectorAll('.packcol > *'));
-  if(els.length<2)return;
-  const before=els.map(function(el){return el.getBoundingClientRect();});
-  packFlow(plWrap,packLogicalSeq(plWrap));
-  els.forEach(function(el,i){
-    const a=before[i],b=el.getBoundingClientRect();
-    const dx=a.left-b.left,dy=a.top-b.top;
-    if(!dx&&!dy)return;
-    el.style.transition='none';el.style.transform='translate('+dx+'px,'+dy+'px)';
-    requestAnimationFrame(function(){
-      el.style.transition='transform .14s ease';el.style.transform='';
-      setTimeout(function(){el.style.transition='';},220);
-    });
-  });
+  packSeq(wrap).forEach(function(el,i){cols[i%cols.length].appendChild(el);});
 }
 function loadPack(){
   Promise.all([sbGet('lists?select=*&order=ord.asc'),sbGet('items?select=*&order=ord.asc')])
@@ -1426,23 +1363,10 @@ function renderPack(){
   const n=packColsCount(),cols=[];
   for(let i=0;i<n;i++){const c=document.createElement('div');c.className='packcol';plWrap.appendChild(c);cols.push(c);}
   const cards=PL_LISTS.filter(function(l){return !l.hidden;}).map(function(l){return packCard(l);});
-  const nd=newListDraft();
-  const els=cards.concat([nd]);
-  // Runde 73: erst alle in Spalte 1 haengen (ein Layout-Pass), Klapp-Zustaende setzen, dann
-  // Hoehen messen und hoehenbalanciert verteilen. Ist das Raster gerade unsichtbar (anderer
-  // Tab), nichts messbar — dann bleibt R72-Round-Robin, und beim Wechsel in den Listen-Tab
-  // balanciert packRebalance nach.
-  els.forEach(function(el){cols[0].appendChild(el);});
-  applyCollapsed(); // vor dem Messen — die Balance rechnet mit den echten (geklappten) Hoehen
-  if(n>1&&plWrap.offsetParent!==null){
-    packPartition(packHeights(els),n).forEach(function(b,k){
-      b.forEach(function(idx){cols[k].appendChild(els[idx]);});
-    });
-  }else{
-    els.forEach(function(el,i){cols[i%n].appendChild(el);});
-  }
+  cards.concat([newListDraft()]).forEach(function(el,i){cols[i%n].appendChild(el);}); // round-robin = links→rechts
   // Fokus erst nach dem Einhaengen setzen (vorher wirkt focus() nicht)
-  if(PENDINGFOCUS==='__newlist'){nd.querySelector('input').focus();PENDINGFOCUS=null;}
+  if(PENDINGFOCUS==='__newlist'){plWrap.querySelector('.listdraft input').focus();PENDINGFOCUS=null;}
+  applyCollapsed();
 }
 // Breakpoint-Wechsel (Tablet drehen, Fenster breiter/schmaeler): Spaltenzahl neu bauen
 ['(min-width:641px)','(min-width:431px)'].forEach(function(q){
@@ -1584,7 +1508,7 @@ function longPressCardDrag(card,sel,apply){
       // Runde 72: beim Packraster gehoert einspaltig machen zum Umzug — alle Kacheln
       // (inkl. Entwurfskarte) in logischer Sequenz in Spalte 1 sammeln, Rest bleibt leer
       const flowHost=wrap.classList.contains('packlist')?wrap.querySelector(':scope > .packcol'):wrap;
-      if(flowHost!==wrap)(wrap.classList.contains('packlist')?packLogicalSeq(wrap):packSeq(wrap)).forEach(function(el){flowHost.appendChild(el);});
+      if(flowHost!==wrap)packSeq(wrap).forEach(function(el){flowHost.appendChild(el);});
       // Runde 70 (Pointer-Follow wie Keep): die gezogene Karte verlaesst den Fluss — ein
       // unsichtbarer Platzhalter (.dragph) haelt die Flussstelle und wandert mit der
       // Einfuegestelle mit, die Karte selbst wird fixed und folgt exakt dem Zeiger
@@ -1690,10 +1614,9 @@ function longPressCardDrag(card,sel,apply){
       ph=null;
       wrap.classList.remove('dragfoldgrid');
       wrap.querySelectorAll(sel).forEach(function(el){el.classList.remove('dragfold');});
-      // Runde 72/73: Packraster zurueck — die lineare Drag-Sequenz wird hoehenbalanciert in
-      // die Spalten geflochten; FLIP gleitet weich. Vorher die lineare Sequenz merken: der
-      // Commit braucht sie, die balancierte DOM-Folge ist nicht mehr die logische Reihenfolge
-      if(wrap.classList.contains('packlist')){LASTPACKSEQ=packSeq(wrap);packFlow(wrap,LASTPACKSEQ);}
+      // Runde 72: Packraster zurueck — die lineare Drag-Sequenz wird round-robin in die
+      // Mehrspalten-Verteilung geflochten (1,2,3 = Reihe 1 ...); FLIP gleitet weich
+      if(wrap.classList.contains('packlist'))packFlow(wrap);
       flipPlay();
     }
     function cleanup(){
@@ -1729,12 +1652,11 @@ function initListLongPress(card){
 // Runde 60: Der Drag hat die Karte live einsortiert — beim Loslassen nur die geänderten
 // ord-Werte speichern und einen Undo-Schritt ("reorder") mit Vorher/Nachher ablegen
 function commitListOrder(card){
-  // Runde 72/73: die Karten liegen hoehenbalanciert in .packcol-Spalten — die DOM-Folge ist
-  // nicht mehr die logische Reihenfolge. Der Commit liest deshalb die lineare Sequenz des
-  // Drags (LASTPACKSEQ, von endDrag vor dem Zurueckflechten gemerkt)
+  // Runde 72: die Karten liegen in .packcol-Spalten — die logische Reihenfolge wird
+  // zeilenweise aus den Spalten verzahnt (packSeq); das ist genau die Sequenz, die der
+  // Drag in der einspaltigen Vorschau gebaut hat (endDrag hat sie round-robin zurückgeflochten)
   const wrap=card.closest('.packlist');
-  const seq=LASTPACKSEQ||packSeq(wrap);LASTPACKSEQ=null;
-  const ids=seq.filter(function(c){return c.dataset.list;}).map(function(c){return c.dataset.list;});
+  const ids=packSeq(wrap).filter(function(c){return c.dataset.list;}).map(function(c){return c.dataset.list;});
   const reordered=ids.map(function(i){return PL_LISTS.find(function(l){return l.id===i;});}).filter(Boolean);
   const lists=reordered.concat(PL_LISTS.filter(function(l){return reordered.indexOf(l)<0;}));
   const changed=[];
@@ -1931,64 +1853,108 @@ function flashNew(el){ // kurz sichtbarer Akzent-Ring auf der frischen/angesprun
   el.classList.remove('newflash');void el.offsetWidth;el.classList.add('newflash');
   setTimeout(function(){el.classList.remove('newflash');},1400);
 }
-// Entwurfskarte „＋ Neuer Tag" am Ende der Tagesliste — Runde 72: Datums-Waehler statt Tippen
+// Entwurfskarte „＋ Neuer Tag" am Ende der Tagesliste — Runde 74: kein Schreibfeld mehr.
+// Die ganze Karte (Plus, Platzhalter, Caret-Kaestchen) oeffnet unseren eigenen Kalender;
+// Klick auf einen Tag legt sofort an (alter Commit-Flow: ISO-Key, Titel, ord-Renormierung, ↶).
 function dayDraftCard(){
   const card=document.createElement('div');card.className='day daydraft';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
-  const inp=document.createElement('input');inp.type='date';inp.className='draftinput';
-  inp.required=true; // leeres Feld = :invalid -> die falschen locales Segmente (mm/dd/yyyy) sind CSS-seitig unsichtbar
-  inp.lang='de'; // Anzeige dd.MM.yyyy unabhaengig von der Browser-Sprache
-  inp.title='Datum wählen — der Tag wird angelegt und nach Datum einsortiert';
-  // Unsere Platzhalter-Prompt hinter dem (leeren) Feld — siehe CSS .dateprompt
-  const w=document.createElement('span');w.className='datewrap';
-  const pr=document.createElement('span');pr.className='dateprompt';pr.textContent='tt.mm.jjjj';
-  w.append(pr,inp);
-  card.append(pl,w);
-  card.addEventListener('mousedown',function(e){if(e.target!==inp)e.preventDefault();});
-  // Runde 73: Klick irgendwo auf die Entwurfskarte oeffnet direkt den Kalender (kein Tippen)
-  card.addEventListener('click',function(e){
-    if(e.target===inp)return;
-    try{inp.showPicker();}catch(err){inp.focus();}
-  });
-  function commit(){
-    const v=inp.value;
-    inp.value='';
-    if(!v)return;
-    if(DAYS.some(function(d){return d.day_key===v;})){ // Tag existiert schon — hinrollen statt doppelt anlegen
-      const el=document.querySelector('#tab-days .day[data-date="'+v+'"]');
-      if(el){el.classList.remove('hiddenday');el.scrollIntoView({block:'center',behavior:'smooth'});flashNew(el);}
-      return;
-    }
-    const row={day_key:v,title:dayTitleFrom(v),ord:0,color:null,hidden:false};
-    // alle Tage (alt + neu) nach day_key sortieren — ISO vor d<Zeitstempel> — und ord 1..N vergeben;
-    // geaenderte ord werden mitgenommen, ↶ stellt sie exakt wieder her
-    const sorted=DAYS.concat([row]).sort(function(a,b){return a.day_key<b.day_key?-1:a.day_key>b.day_key?1:0;});
-    const ords=[];
-    sorted.forEach(function(d,i){
-      const nw=i+1;
-      if(d===row){row.ord=nw;return;}
-      if(d.ord!==nw){ords.push({day_key:d.day_key,prev:d.ord,nw:nw});d.ord=nw;}
-    });
-    DAYS.push(row);
-    // optimistisch: Karte sofort da, DB im Hintergrund; ↶ loescht spaeter Tag + seine Tasks + ord-Renormierung
-    setUndo({kind:'create',table:'daynotes',id:v,row:row,ords:ords,label:'Tag „'+row.title+'" anlegen'});
-    renderDays();
-    const el=document.querySelector('#tab-days .day[data-date="'+v+'"]');
-    if(el){el.scrollIntoView({block:'center',behavior:'smooth'});flashNew(el);}
-    sbUpsert('daynotes',row,'day_key')
-      .then(function(){return Promise.all(ords.map(function(o){return sbUpsert('daynotes',{day_key:o.day_key,ord:o.nw},'day_key');}));})
-      .catch(function(){
-        DAYS=DAYS.filter(function(x){return x.day_key!==v;});
-        ords.forEach(function(o){const d=DAYS.find(function(x){return x.day_key===o.day_key;});if(d)d.ord=o.prev;});
-        renderDays();
-      });
-  }
-  inp.addEventListener('change',commit);        // natuerlicher Picker: Datum antippen = anlegen
-  inp.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();commit();}
-    else if(e.key==='Escape'){inp.value='';}
-  });
+  const lb=document.createElement('span');lb.className='draftlabel';lb.textContent='Neuer Tag';
+  const bt=document.createElement('span');bt.className='calbtn';bt.title='Datum wählen — der Tag wird angelegt und nach Datum einsortiert';
+  bt.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg>'; // Chevron wie die Kopf-Carets
+  card.append(pl,lb,bt);
+  card.addEventListener('click',function(){openCalPop(card,bt,addDayByDate);});
   return card;
+}
+// Tag zu ISO-Datum anlegen (oder zur vorhandenen Karte rollen) — wie R72, nur ohne input-Feld
+function addDayByDate(v){
+  if(!v)return;
+  if(DAYS.some(function(d){return d.day_key===v;})){ // Tag existiert schon — hinrollen statt doppelt anlegen
+    const el=document.querySelector('#tab-days .day[data-date="'+v+'"]');
+    if(el){el.classList.remove('hiddenday');el.scrollIntoView({block:'center',behavior:'smooth'});flashNew(el);}
+    return;
+  }
+  const row={day_key:v,title:dayTitleFrom(v),ord:0,color:null,hidden:false};
+  // alle Tage (alt + neu) nach day_key sortieren — ISO vor d<Zeitstempel> — und ord 1..N vergeben;
+  // geaenderte ord werden mitgenommen, ↶ stellt sie exakt wieder her
+  const sorted=DAYS.concat([row]).sort(function(a,b){return a.day_key<b.day_key?-1:a.day_key>b.day_key?1:0;});
+  const ords=[];
+  sorted.forEach(function(d,i){
+    const nw=i+1;
+    if(d===row){row.ord=nw;return;}
+    if(d.ord!==nw){ords.push({day_key:d.day_key,prev:d.ord,nw:nw});d.ord=nw;}
+  });
+  DAYS.push(row);
+  // optimistisch: Karte sofort da, DB im Hintergrund; ↶ loescht spaeter Tag + seine Tasks + ord-Renormierung
+  setUndo({kind:'create',table:'daynotes',id:v,row:row,ords:ords,label:'Tag „'+row.title+'" anlegen'});
+  renderDays();
+  const el=document.querySelector('#tab-days .day[data-date="'+v+'"]');
+  if(el){el.scrollIntoView({block:'center',behavior:'smooth'});flashNew(el);}
+  sbUpsert('daynotes',row,'day_key')
+    .then(function(){return Promise.all(ords.map(function(o){return sbUpsert('daynotes',{day_key:o.day_key,ord:o.nw},'day_key');}));})
+    .catch(function(){
+      DAYS=DAYS.filter(function(x){return x.day_key!==v;});
+      ords.forEach(function(o){const d=DAYS.find(function(x){return x.day_key===o.day_key;});if(d)d.ord=o.prev;});
+      renderDays();
+    });
+}
+// ===== Runde 74: eigener Kalender-Popper (das Browser-Datumpopup ist nicht einfärbbar) =====
+// Monatsraster in Blatt-Optik (Aufbau/Farben wie .pmenu, Chevron-Kaestchen wie die Kopf-Icons),
+// Montag zuerst. Klick auf einen Tag = anlegen; Klick daneben oder Esc = schliessen;
+// „Heute" springt zum aktuellen Monat. Startet immer im Monat von heute.
+function isoOf(dt){
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+}
+let CAL_POP=null;
+function calClose(){
+  if(!CAL_POP)return;
+  CAL_POP.remove();CAL_POP=null;
+  document.removeEventListener('mousedown',calAway,true);
+  document.removeEventListener('keydown',calEsc,true);
+}
+function calAway(e){if(CAL_POP&&!CAL_POP.contains(e.target))calClose();}
+function calEsc(e){if(e.key==='Escape')calClose();}
+const CAL_MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function openCalPop(card,anchor,pick){
+  calClose();
+  const now=new Date();
+  let y=now.getFullYear(),m=now.getMonth();
+  const pop=document.createElement('div');pop.className='calpop';
+  document.body.appendChild(pop);CAL_POP=pop;
+  function place(){
+    const r=anchor.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
+    let left=Math.max(8,Math.min(r.left,window.innerWidth-w-8));
+    let top=r.bottom+6;
+    if(top+h>window.innerHeight-8)top=Math.max(8,r.top-h-6); // kein Platz nach unten -> ueber der Karte
+    pop.style.left=left+'px';pop.style.top=top+'px';
+  }
+  function paint(){
+    const pad=(new Date(y,m,1).getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),tiso=isoOf(new Date());
+    let cells='';
+    for(let i=0;i<pad;i++)cells+='<span class="calday empty"></span>';
+    for(let d=1;d<=dim;d++){
+      const iso=isoOf(new Date(y,m,d));
+      cells+='<button class="calday'+(iso===tiso?' tody':'')+'" data-iso="'+iso+'">'+d+'</button>';
+    }
+    pop.innerHTML='<div class="calhead">'
+      +'<span class="calnav" data-nav="-1" title="Voriger Monat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></span>'
+      +'<b>'+CAL_MONTHS[m]+' '+y+'</b>'
+      +'<span class="calnav" data-nav="1" title="Nächster Monat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></span></div>'
+      +'<div class="calw"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>'
+      +'<div class="calgrid">'+cells+'</div>'
+      +'<div class="calf"><button data-act="heute">Heute</button></div>';
+    place();
+  }
+  pop.addEventListener('click',function(e){
+    const nav=e.target.closest('.calnav');
+    if(nav){const nd=new Date(y,m+(+nav.dataset.nav),1);y=nd.getFullYear();m=nd.getMonth();paint();return;}
+    if(e.target.closest('[data-act="heute"]')){const t=new Date();y=t.getFullYear();m=t.getMonth();paint();return;}
+    const d=e.target.closest('.calday');
+    if(d&&!d.classList.contains('empty')){const iso=d.dataset.iso;calClose();pick(iso);}
+  });
+  paint();
+  document.addEventListener('mousedown',calAway,true);
+  document.addEventListener('keydown',calEsc,true);
 }
 function renderDays(){
   const wrap=document.getElementById('tab-days');
@@ -2200,7 +2166,7 @@ function rtSyncArea(a){
 }
 function rtBusy(){
   if(document.querySelector('.lpdrag'))return true;            // Kachel wird gerade gezogen
-  if(document.querySelector('.swatches,.pmenu'))return true;   // Farb-Popup oder Personen-Menue offen
+  if(document.querySelector('.swatches,.pmenu,.calpop'))return true; // Farb-Popup, Personen-Menue oder Kalender (R74) offen
   const a=document.activeElement;
   // Entwurfszeile: nur blockieren, wenn wirklich schon etwas getippt ist — ein leerer fokussierter
   // Entwurf darf den Nachzug nicht aufhalten (Esc leert das Feld, laesst aber den Fokus stehen).
