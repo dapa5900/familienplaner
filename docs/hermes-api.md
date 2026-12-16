@@ -2,6 +2,7 @@
 
 Projekt: `S:\OneDrive - ProSiebenSat.1 Media SE\FileExchange\VibeCoding\familienplaner`
 Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direkt in Supabase schreibt (statt nur `data/todo.md` zu pflegen und die Seite neu generieren zu lassen).
+**Inhaltliche Spielregeln** (was sinnvoll geplant/verteilt wird, mitlernende Korrekturen): `docs/hermes-content.md` — vor jeder Planungs-Arbeit lesen und pflegen.
 
 ## Zugang
 
@@ -27,7 +28,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 | `items` | `id text pk, list_id text, qty int, label text, done bool, ord int, hidden bool` | Punkte in (Pack-)Listen; `qty` ungenutzt — Mengen stehen im Text |
 | `lists` | `id text pk, title text, kind text, ord int, hidden bool` | Listen selbst: Titel, Reihenfolge, sichtbar/versteckt |
 | `tasks` | `id text pk, day_key text, label text, who text, done bool, ord int, hidden bool` | Tages-Tasks (LIVE seit 14.12., migriert von den tN) |
-| `daynotes` | `day_key text pk, info text, color text, hidden bool` | **seit Runde 51 nur noch Farbton + Ausblenden:** die Info-/Timing-Zeile ist auf der Seite entfallen, `info` wird nicht mehr gelesen (Bestand bleibt als Backup). Tages-Inhalte pflegt Hermes als `tasks`. `day_key` = `data-date` der Karte (bei Mehrtageskarten der erste Tag). `hidden=true` blendet die Tageskarte aus (weicher Schnitt — die Tasks des Tages bleiben unverändert); die Seite bietet das ueber das `✕` im Kartenkopf an, Zurueckholen laeuft dort nur ueber `↶`/`↷` (der Stapel ist clientseitig) — dauerhaft also per Upsert `hidden=false` |
+| `daynotes` | `day_key text pk, info text, color text, hidden bool, title text, ord int, end_key text` | **seit Runde 71 traegt die Tabelle den ganzen Tag, seit Runde 72 ist jede Karte genau EIN Tag:** `title` = Kopf der Tageskarte (nur Wochentag + Datum, z. B. „Di, 22.12." — keine Zusatz-Striche wie „— ABREISE"), `ord` = Reihenfolge (fortlaufend nach Datum), `end_key` ist entfallen (nur Altbestand, immer NULL — Mehrtagskarten wurden aufgespalten, taglose Tage geloescht; der Tagebestand aendert sich laufend per Datums-Picker auf der Seite — deshalb immer erst per GET den aktuellen Bestand + `ord` lesen). Die Seite rendert alle Tageskarten daraus; die Entwurfskarte „＋ Neuer Tag" legt Tage per **Datumswaehler** an (`day_key` = ISO-Datum, Titel automatisch, alle `ord` werden nach Datum neu durchnummeriert). Hermes haelt dieselbe Konvention: neue Tage mit `day_key` = ISO-Datum anlegen und `ord` passend einordnen (nicht oben anhaengen). `info` wird nicht mehr gelesen (Backup seit Runde 51), Tages-Inhalte pflegt Hermes als `tasks`. `hidden=true` blendet die Tageskarte aus (weicher Schnitt — die Tasks des Tages bleiben unverändert); die Seite bietet das ueber das `✕` im Kartenkopf an, Zurueckholen laeuft dort nur ueber `↶`/`↷` (der Stapel ist clientseitig) — dauerhaft also per Upsert `hidden=false` |
 | `accom` | `id text pk, label text, ord int, hidden bool` | **Legacy-Backup seit Runde 40** — die Seite liest nicht mehr; Inhalte stecken in `cards` |
 | `infonotes` | `id text pk, label text, ord int, hidden bool` | **Legacy-Backup seit Runde 40** — die Seite liest nicht mehr; Inhalte stecken in `cards` |
 | `cards` | `id text pk, title text, info text, color text, ord int, hidden bool` | Infos-Kacheln im Infos-Tab (seit Runde 41: Titel + EIN Textblock `info`, Zeilenumbruch `\n` = Stichpunkt; eine ebene Liste, keine Zwischenüberschriften; auf der Seite editierbar + ziehbar). Umzugsbestand `ac1/ac2/inf1..inf4`, neue Kacheln `'c' + Date.now()` |
@@ -60,11 +61,51 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 
 1. Erst GET (no-store), dann schreiben — bestehende `ord`/`hidden`-Werte respektieren.
 2. Neues Item ans Listenende: `ord` = (max `ord` der Liste) + 1.
-3. Wer-Zuweisung (`todos.who`, `tasks.who`): genau ein Wert, nur `D` oder `T`.
+3. Wer-Zuweisung (`tasks.who`): genau ein Wert, und nur ein `id`, der aktuell in `people` (nicht hidden) existiert — sonst zeigt die Seite „?". Personen nie erfinden, erst `people` lesen.
 4. Abhaken = `done=true` (die Seite räumt erledigte Punkte/Tasks ans Ende und zeigt sie nur auf das ✓ am Kartenkopf; dort holt das ✓ pro Zeile sie mit `done=false` zurück). Löschen = `DELETE` (endgültig, die Seite fragt nicht nach). `lists.hidden=true` setzt die UI nicht mehr — nur per API, und unaufgeräumte leere Listen besser vermeiden.
 5. Umsortieren: `ord`-Werte per Upsert neu setzen. Die Seite sortiert per Drag & Drop (Griff ✥) und nummeriert `ord` dann fortlaufend ab 1 neu; beim Task-Drag ändert sich `day_key`, beim Punkt-Drag zwischen Listen `list_id`. Hermes hält sich an dieselbe Fortlaufend-Nummerierung.
 6. Texte: Deutsch; Maps-Links nur in Task-Labels, Linktext = Familien-Ortsname (AGENTS.md-Konvention).
 7. Neue Listen (z. B. Wochenliste, neue Reise): einfach `lists`-Zeile + `items`-Zeilen mit passendem `list_id` anlegen — kein SQL, kein Code nötig.
+
+## Sichere Arbeit (Guardrails, seit Runde 81)
+
+1. **Hartes `DELETE` nur auf ausdrücklichen, einzeln genannten Auftrag** („lösch Punkt X"). Bei
+   mehrdeutigen Chat-Aufträgen („räum mal auf") erst nachfragen. Tage weich ausblenden geht immer:
+   `daynotes.hidden=true`.
+2. **Massenaktionen (> ~5 Zeilen schreiben/löschen):** vorher den letzten Schnappschuss prüfen
+   (`GET backups?order=at.desc&limit=1`) und ggf. selbst einen manuellen Snapshot anlegen
+   (gleiche Schritte wie unten im Restore-Kapitel: GET jede Tabelle → POST nach `backups`).
+3. **Tabellen `backups`, `keepalive` und `backup_*` sind tabu** (nie schreiben, nie löschen).
+4. Nur die Inhaltstabellen aus der Tabelle oben beschreiben; **DDL ist tabu** (Tabellen/Spalten
+   ändert nur der Nutzer bzw. OpenCode per SQL).
+5. Bestandsänderungen erst GET, dann Upsert mit `on_conflict` (partial Upserts sind sicher —
+   nicht genannte Spalten bleiben unverändert); `ord` nie raten, sondern aus `max(ord)+1` bzw.
+   aktueller Tagesliste ableiten.
+6. Nach Bulk-Aktionen zur Kontrolle erneut GETen und die betroffenen IDs im Chat nennen.
+
+## Wiederherstellung (Restore-Rezept, seit Runde 81)
+
+Der Workflow **keepalive** (GitHub Actions, täglich 06:23 UTC + manuell auslösbar) schreibt pro Lauf
+einen Schnappschuss der 6 Inhaltstabellen in `backups` (`id` = `JJJJ-MM-TT_HHMM_<tabelle>`,
+`rows` = JSON-Array aller Zeilen). Aufbewahrung 14 Tage.
+
+- **Letzten Stand einer Tabelle finden:**
+  `GET /rest/v1/backups?tbl=eq.tasks&order=at.desc&limit=1&select=id,at,rows`
+- **Zurückschreiben** (Upsert aller Zeilen des Backups — überschreibt den Current, NICHT gelöschte
+  Zeilen kommen zurück):
+  ```bash
+  curl -s "https://myecfezqculekkiovsyb.supabase.co/rest/v1/backups?tbl=eq.tasks&order=at.desc&limit=1&select=rows" \
+    -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" -H "cache-control: no-store" \
+  | jq -r '.[0].rows' \
+  | curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/tasks?on_conflict=id" \
+      -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" -H "Content-Type: application/json" \
+      -H "Prefer: resolution=merge-duplicates,return=minimal" -d @-
+  ```
+- Der Restore ist **additiv**: In der Tabelle vorhandene, aber im Backup nicht enthaltene Zeilen
+  (nach dem Backup neu angelegt) bleiben erhalten — zum harten Zurücksetzen müsste man sie
+  einzeln löschen (nur nach ausdrücklicher Nutzer-Anweisung).
+- Ganzer Tag wiederherstellen = Restore von `daynotes` **und** `tasks` (und ggf. `items`,
+  `lists`, `cards`, `people` analog).
 
 ## Beispiel-Aufrufe (curl)
 
@@ -106,6 +147,13 @@ curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/daynotes?on_confl
   -H "Content-Type: application/json" \
   -H "Prefer: resolution=merge-duplicates,return=minimal" \
   -d '{"day_key":"2026-12-20","hidden":true}'
+
+#Neuen Tag anlegen (RUNDE 72: day_key = ISO-Datum, Titel im Seitenformat, ord nach Datum einordnen und hoehere ord nachziehen)
+curl -X POST "https://myecfezqculekkiovsyb.supabase.co/rest/v1/daynotes?on_conflict=day_key" \
+  -H "apikey: $SB_KEY" -H "Authorization: Bearer $SB_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Prefer: resolution=merge-duplicates,return=minimal" \
+  -d '[{"day_key":"2026-12-24","title":"Do, 24.12.","ord":12,"hidden":false},{"day_key":"2026-12-27","title":"So, 27.12.","ord":13,"hidden":false}]'
 
 #Unterkunfts-/Info-Kachel anlegen/aendern (Infos-Tab, Runde 41; Titel = Stadt/Kurzname, Details in info, \n = neue Zeile)
 curl -X POST ".../rest/v1/cards?on_conflict=id" -H ... \

@@ -1,27 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- Familienplaner-Icon (Runde 42, Crop Runde 44, Proportionen Runde 46, Mitte Runde 47, Freddie Runde 48):
-       vier Koepfe in den Familien-Toenen. hinten: Daniel (himmel, gross) + Tina (rosen);
+       vier Koepfe in den Familien-Toenen. hinten: Daniel (amber, gross) + Tina (rosen); Runde 70: Hintergrund himmelblau 8cb0d4 statt Off-White, Daniel amber cfae63 (= Palette-Ton samber);
        vorn in der MITTE: Alfie (violett) + Freddie (mint, jetzt grosser und etwas weiter rechts).
        Die Kinder ueberlagern sich (Koerper) und verdecken die Stelle, wo sich die Koerper
        der Eltern kreuzen. Die Koerper laufen ueber die Unterkante hinaus und werden an der
-       Umrandung beschnitten. -->
+       Umrandung beschnitten. Runde 71: duenne weisse Kontur um jede Figur — Pro Figur zwei
+       PASSES: erst Union in Off-White fbf7f0 plus 5px-Rand (sichtbar bleiben ~2.5px), dann
+       dieselben Formen in der Figurenfarbe ohne Rand. So hat jede Silhouette einen gleich-
+       maessigen weissen Ring ohne Innen-Nahte zwischen Kopf und Koerper, und die vorderen
+       Figuren schneiden ihren Ring sichtbar in die hinteren. -->
   <defs>
     <clipPath id="card"><rect x="32" y="32" width="448" height="448" rx="112"/></clipPath>
   </defs>
-  <rect x="32" y="32" width="448" height="448" rx="112" fill="#fbf7f0"/>
+  <rect x="32" y="32" width="448" height="448" rx="112" fill="#8cb0d4"/>
   <g clip-path="url(#card)">
     <!-- Daniel (hinten links, der grosse Kopf) -->
-    <circle cx="180" cy="160" r="56" fill="#8cb0d4"/>
-    <path d="M92 520 L92 298 A88 88 0 0 1 268 298 L268 520 Z" fill="#8cb0d4"/>
+    <g stroke="#fbf7f0" stroke-width="5" fill="#fbf7f0">
+      <circle cx="180" cy="160" r="56"/>
+      <path d="M92 520 L92 298 A88 88 0 0 1 268 298 L268 520 Z"/>
+    </g>
+    <g fill="#cfae63">
+      <circle cx="180" cy="160" r="56"/>
+      <path d="M92 520 L92 298 A88 88 0 0 1 268 298 L268 520 Z"/>
+    </g>
     <!-- Tina (hinten rechts, etwas tiefer) -->
-    <circle cx="336" cy="178" r="52" fill="#d6a392"/>
-    <path d="M256 520 L256 304 A80 80 0 0 1 416 304 L416 520 Z" fill="#d6a392"/>
+    <g stroke="#fbf7f0" stroke-width="5" fill="#fbf7f0">
+      <circle cx="336" cy="178" r="52"/>
+      <path d="M256 520 L256 304 A80 80 0 0 1 416 304 L416 520 Z"/>
+    </g>
+    <g fill="#d6a392">
+      <circle cx="336" cy="178" r="52"/>
+      <path d="M256 520 L256 304 A80 80 0 0 1 416 304 L416 520 Z"/>
+    </g>
     <!-- Freddie (vorn mitte-rechts, mint; Runde 48: grosser und etwas weiter rechts) -->
-    <circle cx="286" cy="286" r="37" fill="#87bda1"/>
-    <path d="M228 520 L228 376 A58 58 0 0 1 344 376 L344 520 Z" fill="#87bda1"/>
+    <g stroke="#fbf7f0" stroke-width="5" fill="#fbf7f0">
+      <circle cx="286" cy="286" r="37"/>
+      <path d="M228 520 L228 376 A58 58 0 0 1 344 376 L344 520 Z"/>
+    </g>
+    <g fill="#87bda1">
+      <circle cx="286" cy="286" r="37"/>
+      <path d="M228 520 L228 376 A58 58 0 0 1 344 376 L344 520 Z"/>
+    </g>
     <!-- Alfie (vorn mitte-links, ueberlagert Freddie leicht) -->
-    <circle cx="210" cy="310" r="38" fill="#ab93c8"/>
-    <path d="M150 520 L150 402 A60 60 0 0 1 270 402 L270 520 Z" fill="#ab93c8"/>
+    <g stroke="#fbf7f0" stroke-width="5" fill="#fbf7f0">
+      <circle cx="210" cy="310" r="38"/>
+      <path d="M150 520 L150 402 A60 60 0 0 1 270 402 L270 520 Z"/>
+    </g>
+    <g fill="#ab93c8">
+      <circle cx="210" cy="310" r="38"/>
+      <path d="M150 520 L150 402 A60 60 0 0 1 270 402 L270 520 Z"/>
+    </g>
   </g>
   <rect x="32" y="32" width="448" height="448" rx="112" fill="none" stroke="#dcd6cc" stroke-width="8"/>
 </svg>

@@ -1,29 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- Familienplaner-Icon, maskable-Variante (Runde 67): randlos fuer Android-Launcher (Pixel).
-     Ganze Flaeche in Off-White, kein Kartenrand, keine Transparenz — Launcher fuellen die Kachel
+     Ganze Flaeche in himmelblau 8cb0d4 (Runde 70; vorher Off-White), kein Kartenrand, keine Transparenz — Launcher fuellen die Kachel
      sonst nur zu ~2/3 und das Icon wirkt klein in der Mitte. Figuren gegenueber icon.svg auf 0.85
      zur Bildmitte geschrumpft, damit alle vier Koepfe komplett innerhalb der Launcher-Safe-Zone
      (Kreis r=168 um 256/256) bleiben — Daniel am knappsten: 152 < 168. Koerper laufen bis y=600
-     (nach Skalierung 548 > 512) und werden an der Unterkante beschnitten. Vorlage icon.svg bleibt
-     unveraendert; gerendert daraus: icon-maskable-192.png, icon-maskable-512.png. -->
+     (nach Skalierung 548 > 512) und werden an der Unterkante beschnitten.
+     Runde 71: weisse Figuren-Konturen wie in icon.svg — zwei PASSES pro Figur (Union in
+     Off-White fbf7f0 plus 6px-Rand, dann Figurenfarbe ohne Rand); 6px mal 0.85 Skalierung
+     = ~2.5px sichtbarer Ring, identisch zur Nicht-maskable-Variante. -->
   <defs>
     <clipPath id="full"><rect x="0" y="0" width="512" height="512"/></clipPath>
   </defs>
-  <rect width="512" height="512" fill="#fbf7f0"/>
+  <rect width="512" height="512" fill="#8cb0d4"/>
   <g clip-path="url(#full)">
    <g transform="translate(38.4 38.4) scale(0.85)">
-    <!-- Daniel (hinten links, der grosse Kopf) -->
-    <circle cx="180" cy="160" r="56" fill="#8cb0d4"/>
-    <path d="M92 600 L92 298 A88 88 0 0 1 268 298 L268 600 Z" fill="#8cb0d4"/>
+    <!-- Daniel (hinten links, der grosse Kopf; Runde 70: amber statt himmel) -->
+    <g stroke="#fbf7f0" stroke-width="6" fill="#fbf7f0">
+      <circle cx="180" cy="160" r="56"/>
+      <path d="M92 600 L92 298 A88 88 0 0 1 268 298 L268 600 Z"/>
+    </g>
+    <g fill="#cfae63">
+      <circle cx="180" cy="160" r="56"/>
+      <path d="M92 600 L92 298 A88 88 0 0 1 268 298 L268 600 Z"/>
+    </g>
     <!-- Tina (hinten rechts, etwas tiefer) -->
-    <circle cx="336" cy="178" r="52" fill="#d6a392"/>
-    <path d="M256 600 L256 304 A80 80 0 0 1 416 304 L416 600 Z" fill="#d6a392"/>
+    <g stroke="#fbf7f0" stroke-width="6" fill="#fbf7f0">
+      <circle cx="336" cy="178" r="52"/>
+      <path d="M256 600 L256 304 A80 80 0 0 1 416 304 L416 600 Z"/>
+    </g>
+    <g fill="#d6a392">
+      <circle cx="336" cy="178" r="52"/>
+      <path d="M256 600 L256 304 A80 80 0 0 1 416 304 L416 600 Z"/>
+    </g>
     <!-- Freddie (vorn mitte-rechts, mint) -->
-    <circle cx="286" cy="286" r="37" fill="#87bda1"/>
-    <path d="M228 600 L228 376 A58 58 0 0 1 344 376 L344 600 Z" fill="#87bda1"/>
+    <g stroke="#fbf7f0" stroke-width="6" fill="#fbf7f0">
+      <circle cx="286" cy="286" r="37"/>
+      <path d="M228 600 L228 376 A58 58 0 0 1 344 376 L344 600 Z"/>
+    </g>
+    <g fill="#87bda1">
+      <circle cx="286" cy="286" r="37"/>
+      <path d="M228 600 L228 376 A58 58 0 0 1 344 376 L344 600 Z"/>
+    </g>
     <!-- Alfie (vorn mitte-links, ueberlagert Freddie leicht) -->
-    <circle cx="210" cy="310" r="38" fill="#ab93c8"/>
-    <path d="M150 600 L150 402 A60 60 0 0 1 270 402 L270 600 Z" fill="#ab93c8"/>
+    <g stroke="#fbf7f0" stroke-width="6" fill="#fbf7f0">
+      <circle cx="210" cy="310" r="38"/>
+      <path d="M150 600 L150 402 A60 60 0 0 1 270 402 L270 600 Z"/>
+    </g>
+    <g fill="#ab93c8">
+      <circle cx="210" cy="310" r="38"/>
+      <path d="M150 600 L150 402 A60 60 0 0 1 270 402 L270 600 Z"/>
+    </g>
    </g>
   </g>
 </svg>

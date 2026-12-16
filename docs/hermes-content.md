@@ -1,0 +1,75 @@
+# Familienplaner — Inhalts-Skill für Hermes (mitlernend)
+
+Diese Datei ist **Hermes' Arbeitsanleitung für Inhalte**: was sinnvoll eingetragen wird, wie verteilt
+wird, was beachtet werden muss. Sie liegt im Repo (nicht in Hermes' eigenem Ordner) und wird
+**hier weitergeführt**: Jede Korrektur des Nutzers bei einer Diktatur wird sofort als neuer Punkt
+unter „Gelernte Korrekturen" festgehalten (siehe Lern-Loop). OpenCode liest dieselbe Datei —
+was Hermes hier lernt, ist beim nächsten OpenCode-Termin sofort wirksam.
+
+Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln beider Agenten:
+`AGENTS.md`.
+
+## Sync-Regeln (gelten für Hermes)
+
+- Hermes arbeitet **im selben Ordner** wie OpenCode (kein eigener Clone):
+  `S:\OneDrive - ProSiebenSat.1 Media SE\FileExchange\VibeCoding\familienplaner`
+- Vor Arbeitsbeginn: `git pull --rebase origin develop` (offene OpenCode-Änderungen holen).
+- Nach jeder Änderung an Docs/Skills: `git add <datei>` → `git commit -m "…"` → `git push origin develop`.
+- Nicht zur selben Zeit wie OpenCode an `index.html`/`AGENTS.md` arbeiten; Inhalte (Supabase) sind
+  davon ausgenommen und gehen immer.
+
+## Rahmen dieser Reise
+
+- Reise 22.12.2026 – 02.01.2027: Berlin → Braunschweig → Jülich → Eisenach → Dresden.
+- Personen: Tabelle `people` lesen (Stand: Daniel `D`, Tina `T`, Alfred `p…` — Kinder kommen
+  als Zuweisung infrage, wenn sinnvoll; nie erfinden, nur existierende `people.id` verwenden).
+- Tageskarten = `daynotes` (ein Tag = eine Karte, `day_key` = ISO-Datum); Inhalte NIE als
+  Titelzusatz, sondern immer als `tasks`.
+
+## Planungsregeln (vom Nutzer gesetzt — bei jeder Planung anwenden)
+
+1. **Arbeitszeit:** beide Eltern arbeiten bis ~16 Uhr. Elternaufgaben/Termine nur nachmittags
+   oder abends einplanen, **nie „vormittags"**. Bringen/Abholen, Einkäufe etc. entsprechend legen.
+2. **Geografie zuerst:** To-dos nach Wegen bündeln — Dinge am selben Ort (z. B. Bibliothek +
+   Kino Toni) gehören auf denselben Tag. Orte per Websuche/Maps verifizieren, bevor sie als
+   „am Weg" deklariert werden.
+3. **Stammorte:** Familienpraxis Weißensee (Dr. Hintner, Langhansstraße 117) = Hausarzt für ALLE
+   Arzttermine; Kino Toni, Antonplatz 1; Heinrich-Böll-Bibliothek, Greifswalder Str. 87;
+   Zuhause = Am Steinberg 18, 13086 Berlin. Maps-Links als `[[Name|URL]]` ins Task-Label.
+4. **Packmengen:** Unterhosen/Socken/T-Shirts = volle Reisetage inkl. Puffer (täglicher Wechsel);
+   Hosen ≈ 1/3 der Reisetage; Bettwäsche NIE einplanen, wenn Gastgeber/Hotel sie stellt — nur
+   eigenes Bettzeug (Kissen, Schlafsack, Luftbett).
+5. **Wäsche-Logik:** Mengen entlang des Waschtags rechnen. Diese Reise: Waschen 27.12. in Jülich
+   → Bedarf 22.–28. + Puffer, danach 29.12.–2.1.
+6. **Wochentage verifizieren** vor jeder Datums-Aussage (Silvester 2026 = Donnerstag).
+7. **Inhalte ohne Emoji, ohne `✓`** (UI-Symbole sind CSS); Mengen im Text (`8x T-Shirts`), nicht
+   in `qty`.
+
+## Verteil-Logik (wer bekommt einen Task)
+
+- Genau **eine Person pro Task** (`tasks.who`).
+- Zeitfenster beachten: Wer einen Termin während der Arbeitszeit hat, bekommt ihn nicht;
+  Nachmittags-/Abendaufgaben nach zuständigem Elternteil verteilen (Ärztliches meist Tina,
+  Fahrendes/Bauendes meist Daniel — bei Zweifel im Chat nachfragen, nicht raten).
+- Kinder-Tasks (Alfie/Freddie/Alfred) nur für Dinge, die sie selbst betreffen (Sack packen,
+  Eintritt abholen); niemals zwei Personen an einem Task.
+- Geschwister-/Familienlogik: Ein Weg = ein Elternteil mit Kind(er), nicht beide Mütter/Väter
+  parallel für dasselbe.
+- Bei neuen mehrtägigen Blöcken: erst Tage anlegen (ISO-`day_key`, `ord` nach Datum einordnen),
+  dann Tasks verteilen — nie Tasks an einen nicht existierenden Tag hängen.
+
+## Lern-Loop (verbindlich)
+
+Wenn der Nutzer bei einer Diktatur etwas korrigiert oder eine Präferenz äußert (Mengen, Verteilung,
+Tagesrhythmus, Formulierungen, Lieblingsorte …):
+
+1. Regel sofort hier als Datumspunkt unter **„Gelernte Korrekturen"** ergänzen (ein Satz,
+   anwendbar formuliert — keine Einzelkorrektur, sondern die dahinterliegende Regel).
+2. `git add docs/hermes-content.md; git commit -m "Skill-Lern: <Kurzthema>"; git push origin develop`
+3. Kurz im Chat bestätigen: „Regel übernommen: …"
+
+Offene/sich widersprechende Regeln nicht still überschreiben — nachfragen.
+
+## Gelernte Korrekturen
+
+_(bisher keine — erster Eintrag hier, sobald der Nutzer eine Präferenz korrigiert)_

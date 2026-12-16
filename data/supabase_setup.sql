@@ -349,3 +349,52 @@ end $$;
 -- Projekt trotzdem). select-Recht fuer anon wie ueblich.
 create table if not exists public.keepalive (id int primary key default 1, note text, ran_at timestamptz);
 grant select on public.keepalive to anon;
+
+-- RUNDE 71: die Tageskarten sind dynamisch — daynotes traegt den ganzen Tag:
+-- title (Kopf, nur Wochentag + Datum), ord (Reihenfolge). Die Seite rendert alle Tage aus
+-- dieser Tabelle; die Entwurfskarte "＋ Neuer Tag" legt Tage per DATUMSWAEHLER an
+-- (RUNDE 72: day_key = ISO-Datum, Titel automatisch, ord wird nach Datum neu durchnummeriert).
+-- Undo "Tag anlegen" loescht Tag + seine Tasks => anon braucht delete.
+alter table public.daynotes
+  add column if not exists title text,
+  add column if not exists ord int,
+  add column if not exists end_key text;  -- RUNDE 72 entfallen (nur noch Altbestand, NULL)
+grant select, insert, update, delete on public.daynotes to anon;
+
+-- RUNDE 72: keine Mehrtags-Kacheln mehr — jede Karte ist genau ein Tag. Die bisherigen
+-- Sammelkarten 24.–26.12., 27.–28.12. und 31.12./1.1. wurden getrennt; alle Tage OHNE Task
+-- wurden geloescht (Nutzerentscheid: leere Tage kommen bei Bedarf per Datums-Picker zurueck,
+-- z.B. 24., 25., 26., 28., 31.12. und 1.1.). Bestehende Tasks blieben an ihrem bisherigen Tag.
+update public.daynotes set end_key = null where end_key is not null;
+insert into public.daynotes (day_key, title, ord) values
+  ('2026-12-13','So, 13.12.',1),
+  ('2026-12-14','Mo, 14.12.',2),
+  ('2026-12-15','Di, 15.12.',3),
+  ('2026-12-16','Mi, 16.12.',4),
+  ('2026-12-17','Do, 17.12.',5),
+  ('2026-12-18','Fr, 18.12.',6),
+  ('2026-12-19','Sa, 19.12.',7),
+  ('2026-12-20','So, 20.12.',8),
+  ('2026-12-21','Mo, 21.12.',9),
+  ('2026-12-22','Di, 22.12.',10),
+  ('2026-12-23','Mi, 23.12.',11),
+  ('2026-12-27','So, 27.12.',12),
+  ('2026-12-29','Di, 29.12.',13),
+  ('2026-12-30','Mi, 30.12.',14),
+  ('2026-12-31','Do, 31.12.',15),  -- vom Nutzer per Datums-Picker angelegt (16.12.)
+  ('2027-01-02','Sa, 2.1.2027',16)
+on conflict (day_key) do update
+  set title = excluded.title, ord = excluded.ord;
+
+-- RUNDE 81: Fangnetz 'backups' — der Keepalive-Workflow (Actions) schreibt taeglich pro Tabelle
+-- einen JSON-Schnappschuss (id = JJJJ-MM-TT_HHMM_tabelle, auf conflict ueberschreibt gleich-minute),
+-- Schnappuesse aelter 14 Tage rueumt der Workflow selbst per DELETE auf.
+-- Wiederherstellung: Rezept in docs/hermes-api.md. Grants: nur SELECT/INSERT/UPDATE/DELETE fuer anon.
+create table if not exists public.backups(
+  id text primary key,
+  tbl text not null,
+  rows jsonb not null,
+  at timestamptz not null default now()
+);
+create index if not exists backups_at_idx on public.backups(at);
+grant select, insert, update, delete on public.backups to anon;
