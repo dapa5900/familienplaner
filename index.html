@@ -1102,8 +1102,15 @@ function closeUI(u){
 }
 document.addEventListener('pointerdown',function(e){
   const u=activeUI();
-  if(!u||u.el.contains(e.target)){ABORT=null;return;} // innerhalb der aktiven UI: ganz normal
-  ABORT={kind:u.kind,el:u.el,t:Date.now()};
+  if(!u){ABORT=null;return;}
+  // RUNDE 95: steckt das aktive Schreibfeld in einem offenen Popper (Personen-Menue), gilt die
+  // „innerhalb"-Grenze fuer den GANZEN Popper, nicht nur fuer das Feld. Vorher: jeder Tipp auf
+  // Bubble/Name/✕ im Menue lag „ausserhalb des Feldes" => als Abbruch-Klick verschluckt und das
+  // Menues wurde wegen der Sonderregel (Namensfeld im Personen-Menue) gleich geschlossen — auf
+  // dem Handy genau der Fall „Nutzer anlegen, dann Farbton/Loeschen — Menue geht einfach zu".
+  const box=(u.el.closest&&u.el.closest('.pmenu,.calpop,.swatches'))||u.el;
+  if(box.contains(e.target)){ABORT=null;return;} // innerhalb der aktiven UI: ganz normal
+  ABORT={kind:u.kind,el:u.el,box:box,t:Date.now()};
   // RUNDE 83: der Abdruck selbst soll GAR nichts auslösen — preventDefault am pointerdown
   // verhindert Fokus ins Schreibfeld („Neuer Task“ wurde mitauserwählt), Textauswahl,
   // Tap-Highlight und :active-Blinken der Headline darunter. Die Wächter-Klasse hält 350 ms
@@ -1116,7 +1123,7 @@ document.addEventListener('click',function(e){
   if(!ABORT)return;
   const a=ABORT;ABORT=null;
   if(Date.now()-a.t>1500)return;           // Rest einer abgebrochenen Geste — nicht verschlucken
-  if(a.el.contains(e.target))return;       // Sicherheit: Klick liegt doch innerhalb
+  if(a.box.contains(e.target))return;      // Sicherheit: Klick liegt doch innerhalb (RUNDE 95: ganzer Popper)
   closeUI(a);
   try{const s=getSelection();if(s)s.removeAllRanges();}catch(err){}  // RUNDE 83: kein Auswahl-Rest
   e.stopPropagation();e.preventDefault();  // derselbe Tipp löst sonst das nächste Element aus
@@ -1295,7 +1302,11 @@ function personMenu(anchor,onPick){
     sbUpsert('people',{id:p.id,name:p.name,initial:p.initial,color:null,ord:ord,hidden:false})
       .then(function(){renderTasks();}).catch(function(){
         PEOPLE=PEOPLE.filter(function(x){return x.id!==p.id;});renderTasks();});
-    refreshMenu(anchor,onPick);
+    // RUNDE 95: die neue Zeile wird IN PLACE vor die Entwurfszeile gehaengt statt das Menue
+    // neu aufzubauen — beim Blur-Commit (Name getippt, dann sofort Bubble/✕ getroffen) blieb
+    // sonst das angetippte Element mitten in der Geste erhalten/verloren. Menue + Fokus bleiben,
+    // wo sie sind; das Namensfeld wird nach dem Anlegen NICHT mehr zwangsweise fokussiert.
+    menu.insertBefore(personRow(p,onPick),add);
   }
   inp.onkeydown=function(e){
     if(e.key==='Enter'){e.preventDefault();commit();}
@@ -1306,7 +1317,6 @@ function personMenu(anchor,onPick){
   PMENU=menu;
   if(!onPick)inp.focus();
 }
-function refreshMenu(anchor,onPick){closePMenu();personMenu(anchor,onPick);}
 function personRow(p,onPick){
   const row=document.createElement('div');row.className='prow';
   const chip=document.createElement('i');chip.style.cursor='pointer';paintChip(chip,p);
@@ -2231,6 +2241,14 @@ function longPressCardDrag(card,sel,apply,sepSel){
       // Runde 72: Einfuegen immer am Eltern des Referenzkindes (Packkarten liegen in Spalten)
       if(before)ref.el.parentNode.insertBefore(ph,ref.el);
       else ref.el.parentNode.insertBefore(ph,ref.el.nextSibling); // null = ans Spaltenende
+      // RUNDE 95: Entwurfskarten („Neues Gericht" / „Neue Liste") stehen immer fest am Gruppenende —
+      // sitzt der Platzhalter direkt hinter einer Entwurfskarte, wird er vor sie zurueckgeklemmt.
+      // Der Fall entsteht in ESSEN beim Einsortieren „vor dem Tageskopf des Folgetags" (der Platz
+      // liegt hinter der Entwurfskarte des Vortags): die Zone bedeutet jetzt automatisch „letzter
+      // Platz des Vortags, UEBER der Entwurfskarte" — ein Gericht ruehrt nie unter „Neues Gericht".
+      const pprev=ph.previousElementSibling;
+      if(pprev&&(pprev.classList.contains('mealdraft')||pprev.classList.contains('listdraft')))
+        pprev.parentNode.insertBefore(ph,pprev);
       lastMove={el:ref.el,x:x,y:y};lastSide=before;
       flipPlay();
       posGhost();                            // RUNDE 83: nach dem Umbruch am Zeiger festhalten
