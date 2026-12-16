@@ -358,6 +358,18 @@ li.dragging{opacity:.35}
 /* Runde 72: kurz Akzent-Ring auf einer frisch angelegten/angesprungenen Tageskarte */
 @keyframes newflash{from{box-shadow:0 0 0 2px var(--accent)}to{box-shadow:0 0 0 2px rgba(74,68,60,0)}}
 .day.newflash{animation:newflash 1.2s ease-out}
+/* RUNDE 82 (82a): Wisch-Feedback — das neue Panel gleitet von der Seite herein, aus der
+   gewischt wurde; während des Wischens folgt das aktive Panel gedämpft dem Finger (JS). */
+@keyframes tabinr{from{transform:translateX(36px);opacity:.35}to{transform:none;opacity:1}}
+@keyframes tabinl{from{transform:translateX(-36px);opacity:.35}to{transform:none;opacity:1}}
+.tabpanel.tin-r{animation:tabinr .18s ease}
+.tabpanel.tin-l{animation:tabinl .18s ease}
+/* RUNDE 82: kurzer Statushinweis unten mittig (z.B. „Tag existiert schon", „nichts rückgängig")
+   — Blatt-Optik wie die Popper, selbstverschwindend, Klick-durchlässig */
+.fstatus{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;
+  background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);padding:7px 12px;
+  font-size:.82rem;color:var(--ink);box-shadow:0 6px 18px rgba(43,40,35,.16);
+  pointer-events:none;transition:opacity .35s}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
 /* Nutzer-Menue (Runde 24, umbenannt Runde 41): Popover unter der Wer-Bubble bzw. unter dem Leisten-Icon */
 .pmenu{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
@@ -475,19 +487,43 @@ document.addEventListener('touchstart',function(e){
   const t=e.touches[0];
   swp={x:t.clientX,y:t.clientY,t:Date.now()};
 },{passive:true});
+// RUNDE 82 (82a): Wisch-Feedback — das aktive Panel folgt gedämpft (40 %, max ±40 px) dem
+// Finger, sobald die Bewegung horizontal dominiert. Erreicht der Wisch die Schwelle, wird
+// umgeschaltet und das neue Panel gleitet von der Gegenseite herein (CSS tabinr/tabinl);
+// darunter federt das Panel per Transition zurück. Kein preventDefault — Scrollen bleibt heil.
+function swpPanel(){return document.querySelector('.tabpanel.on');}
+function panelRelease(p){
+  if(!p||!p.style.transform)return;
+  p.style.transition='transform .16s ease';p.style.transform='';
+  setTimeout(function(){p.style.transition='';},220);
+}
+document.addEventListener('touchmove',function(e){
+  if(!swp)return;
+  const t=e.touches&&e.touches[0];if(!t)return;
+  const dx=t.clientX-swp.x,dy=t.clientY-swp.y;
+  if(Math.abs(dx)<=Math.abs(dy)*1.2)return;                          // (noch) keine horizontale Dominanz
+  const p=swpPanel();
+  if(p)p.style.transform='translateX('+Math.max(-40,Math.min(40,dx*0.4))+'px)';
+},{passive:true});
 document.addEventListener('touchend',function(e){
   if(!swp)return;
-  const t=e.changedTouches&&e.changedTouches[0];if(!t){swp=null;return;}
+  const t=e.changedTouches&&e.changedTouches[0];if(!t){panelRelease(swpPanel());swp=null;return;}
   const dx=t.clientX-swp.x,dy=t.clientY-swp.y,dur=Date.now()-swp.t;
+  const p=swpPanel();
   swp=null;
-  if(dur>SWIPE_MS)return;                                            // Kachel-Drag (>= LP_MS): kein Wisch
-  if(Math.abs(dx)<SWIPE_DX||Math.abs(dx)<SWIPE_RATIO*Math.abs(dy))return;
+  if(dur>SWIPE_MS){panelRelease(p);return;}                          // Kachel-Drag (>= LP_MS): kein Wisch
+  if(Math.abs(dx)<SWIPE_DX||Math.abs(dx)<SWIPE_RATIO*Math.abs(dy)){panelRelease(p);return;}
   const i=TABS.indexOf(TAB)+(dx<0?1:-1);
-  if(i<0||i>=TABS.length)return;                                     // an den Enden: nichts
+  if(i<0||i>=TABS.length){panelRelease(p);return;}                   // an den Enden: nichts
+  if(p)p.style.transform='';
   TAB=TABS[i];localStorage.setItem('familienplaner-tab',TAB);
   applyTab();window.scrollTo(0,0);
+  const inn=document.getElementById('tab-'+TAB);
+  if(inn){inn.classList.remove('tin-l','tin-r');void inn.offsetWidth;
+    inn.classList.add(dx<0?'tin-r':'tin-l');                          // neue Panel kommt aus Wischrichtung
+    setTimeout(function(){inn.classList.remove('tin-l','tin-r');},300);}
 },{passive:true});
-document.addEventListener('touchcancel',function(){swp=null;},{passive:true});
+document.addEventListener('touchcancel',function(){panelRelease(swpPanel());swp=null;},{passive:true});
 
 // Runde 72: der Sticky-Hook (Runden 30/71, Klasse .stuck) ist entfallen — der Schatten
 // unter der Leiste sitzt jetzt statisch am Element, schaltet sich nicht mehr ein/aus.
@@ -582,26 +618,36 @@ function sbDeleteWhere(table,col,id){
 // Rueckgaengig/Wiederholen (Runde 26): zwei Stapel mit je bis zu 10 Schritten — ein Knopf in der
 // Leiste springt zwischen ↶ und ↷. Jeder Schritt merkt beide Richtungen (was/now bzw. row/rowAfter).
 // Eine neue Aktion verwirft den Wiederhol-Stapel.
-// Runde 78: beide Stapel liegen in sessionStorage DES TABS — ein Reload (auch PWA-Neustart
-// per Aktualisieren) loescht sie nicht mehr; ein Tab-Schließen leert sie (sessionStorage-Lebensdauer).
-// Pro Tab gilt ein eigener Stapel — ein anderes Geraet sieht unsere Schritte nie.
-// Einträge können älter sein als der aktuelle DB-Stand (anderes Gerät hat inzwischen geändert) —
-// die Schritte sind idempotent gebaut (Upsert/DELETE), Undo wirkt dann auf den letzten eigenen Stand.
-const UNDO_MAX=10;
+// RUNDE 82: die Stapel liegen jetzt in localStorage DES GERÄTS — sie überleben damit auch das
+// Schließen des Tabs bzw. einen PWA-Kaltstart auf dem Handy (R78-Regel „Tab zu = leer" bewusst
+// aufgehoben). Sicherheit: jeder Schritt trägt seinen Zeitstempel (at) und verwirft beim Laden
+// alles Ältere als 7 Tage; der Altbestand aus dem sessionStorage (R78) wird einmal übernommen.
+// Weiter gilt: pro Browser-Gerät ein Stapel — andere Geräte sehen unsere Schritte nie, und
+// Schritte sind idempotent gebaut (Upsert/DELETE), auch wenn ein anderes Gerät inzwischen änderte.
+const UNDO_MAX=10,UNDO_AGE=7*24*3600*1000;
 const UKEY='familienplaner-undo', RKEY='familienplaner-redo';
 function saveUndo(){
-  try{sessionStorage.setItem(UKEY,JSON.stringify(UNDO_STACK));sessionStorage.setItem(RKEY,JSON.stringify(REDO_STACK));}catch(e){}
+  try{localStorage.setItem(UKEY,JSON.stringify(UNDO_STACK));localStorage.setItem(RKEY,JSON.stringify(REDO_STACK));}catch(e){}
 }
+function undoFresh(x){return x&&typeof x.kind==='string'&&x.at&&Date.now()-x.at<UNDO_AGE;}
 function loadUndo(){
-  try{
-    const u=JSON.parse(sessionStorage.getItem(UKEY)||'[]'),r=JSON.parse(sessionStorage.getItem(RKEY)||'[]');
-    if(Array.isArray(u))UNDO_STACK=u.filter(function(x){return x&&typeof x.kind==='string';}).slice(-UNDO_MAX);
-    if(Array.isArray(r))REDO_STACK=r.filter(function(x){return x&&typeof x.kind==='string';}).slice(-UNDO_MAX);
-  }catch(e){}
+  let u=[],r=[];
+  try{u=JSON.parse(localStorage.getItem(UKEY)||'[]');r=JSON.parse(localStorage.getItem(RKEY)||'[]');}catch(e){}
+  if(!u.length&&!r.length){ // einmalige Migration: offener Stapel aus dem alten sessionStorage (R78)
+    try{
+      const su=JSON.parse(sessionStorage.getItem(UKEY)||'[]'),sr=JSON.parse(sessionStorage.getItem(RKEY)||'[]');
+      const now=Date.now();
+      if(Array.isArray(su))u=su.map(function(x){if(x&&!x.at)x.at=now;return x;});
+      if(Array.isArray(sr))r=sr.map(function(x){if(x&&!x.at)x.at=now;return x;});
+    }catch(e){}
+  }
+  if(Array.isArray(u))UNDO_STACK=u.filter(undoFresh).slice(-UNDO_MAX);
+  if(Array.isArray(r))REDO_STACK=r.filter(undoFresh).slice(-UNDO_MAX);
 }
 let UNDO_STACK=[],REDO_STACK=[],APPLYING=false;
 loadUndo();renderUndo();
 function setUndo(entry){
+  entry.at=Date.now(); // R82: Zeitstempel für die 7-Tage-Verfallsgrenze
   UNDO_STACK.push(entry);
   if(UNDO_STACK.length>UNDO_MAX)UNDO_STACK.shift();
   REDO_STACK.length=0;
@@ -631,6 +677,25 @@ function applyDayOrds(u,pairs){
 function applyStep(u,dir){
   const redo=(dir==='redo');
   if(u.kind==='delete'){
+    if(u.table==='daynotes'){
+      // RUNDE 82: Tag-✕ löscht hart — redo löscht Tag + seine Tasks erneut,
+      // undo stellt den Tag und alle Tasks (u.tasks) samt ihrer ord wieder her
+      if(redo){
+        return Promise.all([sbDeleteWhere('daynotes','day_key',u.row.day_key),
+                            sbDeleteWhere('tasks','day_key',u.row.day_key)]).then(function(){
+          DAYS=DAYS.filter(function(d){return d.day_key!==u.row.day_key;});
+          TASKS=TASKS.filter(function(t){return t.day_key!==u.row.day_key;});
+          renderDays();
+        });
+      }
+      const saves=[sbUpsert('daynotes',u.row,'day_key')]
+        .concat((u.tasks||[]).map(function(t){return sbUpsert('tasks',t);}));
+      return Promise.all(saves).then(function(){
+        DAYS.push(Object.assign({},u.row));
+        (u.tasks||[]).forEach(function(t){TASKS.push(Object.assign({},t));});
+        renderDays();
+      });
+    }
     if(redo){
       const dels=[sbDelete(u.table,u.row.id)];
       if(u.table==='lists')dels.push(sbDeleteWhere('items','list_id',u.row.id));
@@ -764,10 +829,26 @@ function renderFor(table){
   else if(table==='daynotes')renderDays();
   else renderPack();
 }
+// RUNDE 82: kurzer, selbstverschwindender Hinweis unten mittig (Tab-unabhängig sichtbar) —
+// z.B. warum ↶ nichts getan hat oder dass ein Tag schon existiert
+let FSTAT=null;
+function fstatus(msg){
+  if(FSTAT){FSTAT.remove();FSTAT=null;}
+  const d=document.createElement('div');d.className='fstatus';d.textContent=msg;
+  document.body.appendChild(d);FSTAT=d;
+  setTimeout(function(){
+    if(FSTAT!==d)return;
+    d.style.opacity='0';
+    setTimeout(function(){if(FSTAT===d){d.remove();FSTAT=null;}},350);
+  },2200);
+}
 function doStep(redo){
   if(APPLYING)return;
   const stack=redo?REDO_STACK:UNDO_STACK;
-  if(!stack.length)return;
+  if(!stack.length){ // R82: nicht stumm bleiben — der Stapel ist z.B. nach 10 Folgeaktionen leer
+    fstatus(redo?'Nichts wiederherzustellen':'Nichts rückgängig zu machen — der Stapel ist leer');
+    return;
+  }
   const u=stack[stack.length-1];
   APPLYING=true;
   applyStep(u,redo?'redo':'undo').then(function(){
@@ -784,6 +865,48 @@ function doStep(redo){
 function newId(prefix){return prefix+Date.now();}
 // Runde 71: daynotes hat keinen id-PK — der Konflikt-Column heisst dort day_key
 function conflictCol(t){return t==='daynotes'?'day_key':'id';}
+
+// ===== RUNDE 82 (82b): „Rausklicken = nur abbrechen" =====
+// Wer gerade etwas bedient — ein fokussiertes Schreibfeld/contenteditable ODER ein offener
+// Popper (.pmenu Personen, .calpop Kalender, .swatches Farbe) — dessen erster Klick DANEBEN
+// beendet genau das und nichts sonst: er speichert/blurrt bzw. schließt den Popper, und der
+// Klick wird in der Capture-Phase verschluckt, damit das Element darunter nicht getroffen wird.
+// Der zweite Klick ist wieder ein normaler Klick. Esc und Klicks INNERHALB der UIs verhalten
+// sich wie bisher. Merker ABORT entsteht bei pointerdown und gilt nur für denselben Gesture
+// (Zeitgrenze 1,5 s — eine abgebrochene Scroll-Geste hinterlässt nichts).
+let ABORT=null;
+function activeUI(){
+  const a=document.activeElement;
+  if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable))return {kind:'field',el:a};
+  const p=document.querySelector('.pmenu,.calpop,.swatches');
+  if(p)return {kind:'pop',el:p};
+  return null;
+}
+function closeUI(u){
+  if(!u)return;
+  if(u.kind==='field'){
+    try{u.el.blur();}catch(e){}                            // blur löst die bestehenden Commit-Handler aus
+    // im Personen-Menü steckt das Namensfeld selbst — Commit läuft, dann muss auch das Menü zu
+    if(u.el.closest&&u.el.closest('.pmenu'))closePMenu();
+    return;
+  }
+  if(u.el.classList.contains('pmenu'))closePMenu();
+  else if(u.el.classList.contains('calpop'))calClose();
+  else if(u.el.classList.contains('swatches'))closePop();
+}
+document.addEventListener('pointerdown',function(e){
+  const u=activeUI();
+  if(!u||u.el.contains(e.target)){ABORT=null;return;} // innerhalb der aktiven UI: ganz normal
+  ABORT={kind:u.kind,el:u.el,t:Date.now()};
+},true);
+document.addEventListener('click',function(e){
+  if(!ABORT)return;
+  const a=ABORT;ABORT=null;
+  if(Date.now()-a.t>1500)return;           // Rest einer abgebrochenen Geste — nicht verschlucken
+  if(a.el.contains(e.target))return;       // Sicherheit: Klick liegt doch innerhalb
+  closeUI(a);
+  e.stopPropagation();e.preventDefault();  // derselbe Tipp löst sonst das nächste Element aus
+},true);
 
 // ===== Farbtoene pro Kachel (Spalte color; Kreis rechts oben zeigt den Ton, Popup mit Weiss + 6 Toenen) =====
 const COLORKEYS=['rose','amber','lime','mint','sky','violet'];
@@ -894,8 +1017,14 @@ function chipNudge(txt){
   // Bubble noch zu weit links/unten). Messlogik unveraendert — nur aufs Ergebnis kommt der Offset;
   // die Klemme wuchs dafuer von +/-2 auf +/-3. Nachjustieren: nur diese zwei Konstanten aendern.
   const CHIP_ADJ_DX=0.75,CHIP_ADJ_DY=-0.5; // R80-Nachjust: Haelfte des Erstantwurfs (1,5/-1) zurueck
+  // RUNDE 82 (82e): Handys rastern Schriften und subpixelige Versaetze anders als Desktops
+  // (Geraete-Pixel-Dichte, andere Systemfonts) — der am Desktop abgenommene Feinversatz wirkt
+  // dort verschoben. Touch-Geräte bekommen deshalb einen eigenen Satz; Nachjustieren = nur
+  // diese beiden Werte. Start laut Nutzergegencheck: ~1 px links, ~1 px tiefer als Desktop.
+  const TOUCH=window.matchMedia&&window.matchMedia('(pointer:coarse)').matches;
+  const ADJ_DX=TOUCH?-0.25:CHIP_ADJ_DX,ADJ_DY=TOUCH?0.5:CHIP_ADJ_DY;
   const r2=v=>Math.max(-3,Math.min(3,Math.round(v*4)/4));
-  CHIP_NUDGE[key]={dx:r2(dx+CHIP_ADJ_DX),dy:r2(dy+CHIP_ADJ_DY)};
+  CHIP_NUDGE[key]={dx:r2(dx+ADJ_DX),dy:r2(dy+ADJ_DY)};
   return CHIP_NUDGE[key];
 }
 function paintChip(chip,p){
@@ -1151,6 +1280,7 @@ function applyDrop(li,kind,target){
   if(kind==='task'){
     const day=target.container,key=day.dataset.date;
     const tk=TASKS.find(function(t){return t.id===id;});
+    const src=tk?tk.day_key:null; // R82 (82f): Quell- und Ziel-Tag auf „alle erledigt" pruefen
     if(tk){tk.day_key=key;tk.past=(day.dataset.end||key)<TODAY;}
     order.forEach(function(row,i){
       const t=TASKS.find(function(x){return x.id===row.dataset.id;});
@@ -1158,6 +1288,7 @@ function applyDrop(li,kind,target){
       if(t.ord!==i+1){t.ord=i+1;sbUpsert('tasks',{id:t.id,ord:i+1}).catch(function(){});}
     });
     if(tk)sbUpsert('tasks',{id:id,day_key:key,ord:newIndex}).catch(function(){});
+    if(tk){autoHideDayIfDone(key);if(src&&src!==key)autoHideDayIfDone(src);}
     renderTasks();
   } else {
     const listId=target.container.dataset.list;
@@ -1193,6 +1324,7 @@ function taskDelButton(tk){
     sbDelete('tasks',tk.id).then(function(){
       TASKS=TASKS.filter(function(x){return x.id!==tk.id;});
       setUndo({kind:'delete',table:'tasks',row:copy,label:'Task „'+copy.label.slice(0,40)+'" löschen'});
+      autoHideDayIfDone(copy.day_key); // R82 (82f): war es der letzte offene Task, verschwindet der Tag
       renderTasks();
     }).catch(function(){});
   };
@@ -1267,7 +1399,9 @@ function taskRow(tk,doneBlock){
     const ziel=!tk.done;
     setUndo({kind:'done',table:'tasks',id:tk.id,was:tk.done,now:ziel,label:'Task „'+tk.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
     tk.done=ziel;
-    sbUpsert('tasks',{id:tk.id,done:ziel}).then(renderTasks).catch(function(){tk.done=!ziel;renderTasks();});
+    // RUNDE 82 (82f): nach dem Abhaken pruefen, ob der Tag damit vollstaendig erledigt ist
+    sbUpsert('tasks',{id:tk.id,done:ziel}).then(function(){autoHideDayIfDone(tk.day_key);renderTasks();})
+      .catch(function(){tk.done=!ziel;renderTasks();});
   });
   // Klick auf den Text = Editor (Rohformat inkl. [[..|..]]-Markup); Enter speichert, Esc bricht ab
   openTaskEditor(lbl,tk);
@@ -1530,6 +1664,7 @@ function longPressCardDrag(card,sel,apply){
     let ph=null,gx=0,gy=0; // Runde 70: Platzhalter im Fluss + greifpunktgenaue Karten-Begleitung
     let rects=null,byEl=null;        // Nachbar-Geometrie in Dokumentkoordinaten (Cache, Runde 61)
     let lastMove=null,lastSide=null; // Anti-Pendel-Sperre (LP_GUARD)
+    let autoScroll=null;             // RUNDE 82 (82c): Scroll-Impuls auch bei stehendem Finger
     const wrap=card.closest('.packlist,.infolist')||card.parentNode; /* Raster-Container (Runde 72: Packkarten liegen in .packcol-Spalten) */
     card.classList.add('lpdrag');
     function mdown(ev){ // Kopier-/Auswahl-Modus waehrend des Haltens gar nicht erst entstehen lassen
@@ -1554,6 +1689,13 @@ function longPressCardDrag(card,sel,apply){
     timer=setTimeout(function(){
       if(cancelled)return;
       active=true;
+      // RUNDE 82 (82c): Touch-Drags in den PACKLISTEN starben still, sobald der Browser nach
+      // der Faltung/Umspaltung (3 Spalten -> 1 Spalte, Karte wird umgehängt) die Geste als
+      // Scrollen deutete — pointercancel beendete den Drag ohne Ergebnis. Zeiger-Capture und
+      // touch-action:none für die Dauer des Drags nehmen dem Browser die Geste weg; damit
+      // verhält sich LISTEN wie INFOS. (Erst JETZT gesetzt: vor der Schwelle soll Scrollen gehen.)
+      card.style.touchAction='none';
+      try{card.setPointerCapture(id);}catch(err){}
       // Runde 71 (Total-Faltung wie besprochen): beim Aufnehmen wird das ganze Raster
       // temporär gefaltet (dragfold — NUR Ansicht, COLLAPSED/localStorage/DB bleiben unan-
       // getastet) und das Packraster auf eine Spalte gestellt (dragfoldgrid). Alle Kacheln
@@ -1588,6 +1730,14 @@ function longPressCardDrag(card,sel,apply){
       flipPlay();                            // weiches Zu-Klappen aus den Vorher-Positionen
       // Runde 61: beim Aufnehmen wird NICHT einsortiert — erst ab der ersten Zeigerbewegung,
       // sonst springt die Kachel beim Greifen sofort einen Slot weit
+      // RUNDE 82 (82c): Rand-Auto-Scroll bekommt einen Eigen-Takt — beim Touch bleibt der
+      // Finger oft am unteren Rand stehen, ohne pointermove gibt es dann aber keinen Scroll,
+      // und „nach unten ziehen" fand nie statt (genau der LISTEN-Fall des Nutzers)
+      autoScroll=setInterval(function(){
+        if(!active)return;
+        if(ly<70)window.scrollBy(0,-14);
+        else if(ly>window.innerHeight-70)window.scrollBy(0,14);
+      },120);
     },LP_MS);
     // x,y = Dokumentkoordinaten des Zeigers; entschieden wird ausschliesslich gegen den Cache
     function place(x,y){
@@ -1680,6 +1830,9 @@ function longPressCardDrag(card,sel,apply){
     }
     function cleanup(){
       clearTimeout(timer);
+      if(autoScroll){clearInterval(autoScroll);autoScroll=null;}
+      card.style.touchAction='';
+      try{if(card.hasPointerCapture&&card.hasPointerCapture(id))card.releasePointerCapture(id);}catch(err){}
       endDrag();
       window.removeEventListener('pointermove',move);
       window.removeEventListener('pointerup',up);
@@ -1840,10 +1993,11 @@ function attachItemLabel(lbl,it){
     else lbl.textContent=it.label;
   });
 }
-// ===== Tageskarten aus-/einblenden (Runde 38, Runde 39 vereinfacht; daynotes.hidden) =====
-// ✕ im Kopf einer Tageskarte blendet den Tag aus — er ist sofort weg, die Tasks des Tages bleiben unverändert in der DB.
-// Rückweg ist allein ↶/↷ (wie beim Löschen der anderen Einträge); ein Neuladen leert den Stapel,
-// danach holt nur ein Datenbankeintrag (hidden=false) die Karte zurück.
+// ===== Tageskarten: ✕ = hartesLöschen (RUNDE 82) + Auto-Ausblenden (82f; daynotes.hidden) =====
+// RUNDE 82 (Nutzerentscheid): das ✕ am Tageskopf LÖSCHT den Tag hart samt aller seiner Tasks —
+// wie beim Listen-✕. Der Undo-Schritt merkt Tageszeile + Taskzeilen; ein ↶ stellt beides samt
+// Reihenfolge wieder her, ↷ löscht erneut. Das frühere Weich-Ausblenden (Runden 38–81) ist
+// entfallen; hidden=true nutzt die Seite jetzt nur noch als Auto-Zustand von 82f.
 let DAYHIDDEN={};
 function dayTitle(key){
   const h=document.querySelector('.day[data-date="'+key+'"] h3');
@@ -1853,30 +2007,48 @@ function setDayHidden(key,val){
   const div=document.querySelector('.day[data-date="'+key+'"]');
   if(div)div.classList.toggle('hiddenday',!!val);
 }
-function hideDay(key,hidden){
-  const label=dayTitle(key);
-  DAYHIDDEN[key]=hidden;setDayHidden(key,hidden);
-  const dr=DAYS.find(function(d){return d.day_key===key;});if(dr)dr.hidden=hidden;
-  sbUpsert('daynotes',{day_key:key,hidden:hidden},'day_key')
-    .then(function(){
-      setUndo({kind:'day-hide',id:key,was:!hidden,now:hidden,
-        label:(hidden?'Tag „'+label+'" ausblenden':'Tag „'+label+'" einblenden')});
-    })
-    .catch(function(){
-      DAYHIDDEN[key]=!hidden;setDayHidden(key,!hidden);
-      plStatus.textContent='Ändern fehlgeschlagen — bitte erneut versuchen.';
-    });
-}
 function dayDelTitle(key){
   const n=TASKS.filter(function(t){return t.day_key===key&&!t.hidden;}).length;
-  const hint=n===1?' · 1 Task bleibt erhalten':(n>1?' · '+n+' Tasks bleiben erhalten':'');
-  return 'Tag „'+dayTitle(key)+'" ausblenden — nur über ↶ zurückholbar'+hint;
+  return 'Tag „'+dayTitle(key)+'" löschen'+(n?' inkl. '+n+' Task'+(n===1?'':'s'):'')+' — ↶ stellt ihn wieder her';
 }
 function dayDelButton(div,key){
   const del=document.createElement('button');del.className='lbtn del';
   del.title=dayDelTitle(key);
-  del.onclick=function(e){e.stopPropagation();hideDay(key,true);};
+  del.onclick=function(e){
+    e.stopPropagation();
+    const dr=DAYS.find(function(d){return d.day_key===key;});
+    if(!dr)return;
+    const dcopy=Object.assign({},dr);
+    const tasks=TASKS.filter(function(t){return t.day_key===key;}).map(function(t){return Object.assign({},t);});
+    const loeschTasks=tasks.length?sbDeleteWhere('tasks','day_key',key):Promise.resolve();
+    loeschTasks.then(function(){return sbDeleteWhere('daynotes','day_key',key);}).then(function(){
+      DAYS=DAYS.filter(function(d){return d.day_key!==key;});
+      TASKS=TASKS.filter(function(t){return t.day_key!==key;});
+      delete DAYHIDDEN[key];delete DAYCOLORS[key];
+      setUndo({kind:'delete',table:'daynotes',row:dcopy,tasks:tasks,
+        label:'Tag „'+(dcopy.title||key)+'" löschen'+(tasks.length?' inkl. '+tasks.length+' Task'+(tasks.length===1?'':'s'):'')});
+      renderDays();
+    }).catch(function(){plStatus.textContent='Löschen fehlgeschlagen — bitte erneut versuchen.';});
+  };
   return del;
+}
+// RUNDE 82 (82f): sind an einem Tag Tasks vorhanden und alle erledigt, blendet er automatisch
+// aus (hidden=true — Tasks bleiben in der DB, andere Geräte ziehen per Realtime nach).
+// Eigener ↶-Schritt; der Kalender-Picker blendet ihn wieder ein. Leere Tage und der heutige
+// Tag werden nie automatisch ausgeblendet (Arbeitsbereich zum Weiterplanen).
+function autoHideDayIfDone(key){
+  if(key===TODAY)return;
+  const dr=DAYS.find(function(d){return d.day_key===key;});
+  if(!dr||dr.hidden||DAYHIDDEN[key])return;
+  const ts=TASKS.filter(function(t){return t.day_key===key&&!t.hidden;});
+  if(!ts.length||ts.some(function(t){return !t.done;}))return;
+  dr.hidden=true;DAYHIDDEN[key]=true;setDayHidden(key,true);
+  sbUpsert('daynotes',{day_key:key,hidden:true},'day_key')
+    .then(function(){
+      setUndo({kind:'day-hide',id:key,was:false,now:true,
+        label:'Tag „'+(dr.title||dayTitle(key))+'" ausgeblendet (alle Tasks erledigt)'});
+    })
+    .catch(function(){dr.hidden=false;DAYHIDDEN[key]=false;setDayHidden(key,false);});
 }
 
 // ===== Tageskarten (Supabase: daynotes) — RUNDE 71 dynamisch, RUNDE 72 einzeln + Datums-Picker =====
@@ -1927,10 +2099,20 @@ function dayDraftCard(){
   card.addEventListener('click',function(e){openCalPop(e.clientX,e.clientY,addDayByDate);});
   return card;
 }
-// Tag zu ISO-Datum anlegen (oder zur vorhandenen Karte rollen) — wie R72, nur ohne input-Feld
+// Tag zu ISO-Datum anlegen (oder zur vorhandenen Karte rollen) — wie R72, nur ohne input-Feld.
+// RUNDE 82: der „existiert schon"-Fall meldet sich jetzt ausdrücklich (der Nutzer hielt sonst
+// das Hochscrollen für eine Neuanlage — und für eine Nicht-Änderung gibt es logisch kein ↶).
+// Ein per 82f auto-ausgeblendeter Tag wird hier EXPLIZIT wieder eingeblendet (DB-Write, damit
+// der Zustand auch nach Reload und auf anderen Geräten hält).
 function addDayByDate(v){
   if(!v)return;
-  if(DAYS.some(function(d){return d.day_key===v;})){ // Tag existiert schon — hinrollen statt doppelt anlegen
+  const dr=DAYS.find(function(d){return d.day_key===v;});
+  if(dr){ // Tag existiert schon — hinrollen statt doppelt anlegen
+    if(dr.hidden){
+      dr.hidden=false;DAYHIDDEN[v]=false;setDayHidden(v,false);
+      sbUpsert('daynotes',{day_key:v,hidden:false},'day_key').catch(function(){});
+      fstatus('Tag „'+(dr.title||v)+'" wieder eingeblendet');
+    }else fstatus('Tag „'+(dr.title||v)+'" gibt es schon — Karte gezeigt');
     const el=document.querySelector('#tab-days .day[data-date="'+v+'"]');
     if(el){el.classList.remove('hiddenday');el.scrollIntoView({block:'center',behavior:'smooth'});flashNew(el);}
     return;

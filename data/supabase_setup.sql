@@ -381,10 +381,11 @@ insert into public.daynotes (day_key, title, ord) values
   ('2026-12-27','So, 27.12.',12),
   ('2026-12-29','Di, 29.12.',13),
   ('2026-12-30','Mi, 30.12.',14),
-  ('2026-12-31','Do, 31.12.',15),  -- vom Nutzer per Datums-Picker angelegt (16.12.)
-  ('2027-01-02','Sa, 2.1.2027',16)
+  ('2027-01-02','Sa, 2.1.2027',15)
 on conflict (day_key) do update
   set title = excluded.title, ord = excluded.ord;
+-- RUNDE 82: der per Picker angelegte 31.12. wurde vom Nutzer hart geloescht (neues ✕-Semantik:
+-- Tag-✕ = DELETE inkl. Tasks) und ist deshalb aus diesem Seed gefallen. Bestand 15 Tage.
 
 -- RUNDE 81: Fangnetz 'backups' — der Keepalive-Workflow (Actions) schreibt taeglich pro Tabelle
 -- einen JSON-Schnappschuss (id = JJJJ-MM-TT_HHMM_tabelle, auf conflict ueberschreibt gleich-minute),
