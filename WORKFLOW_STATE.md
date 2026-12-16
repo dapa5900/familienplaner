@@ -115,6 +115,105 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
 - **UI-Runde 15.12. (Branche `feature/endloeschen-info`)**: 🗑 löscht **endgültig** per `DELETE` (anons DELETE-Grant auf `items`/`tasks`); Abhaken (`done=true`) räumt Punkte/Tasks **ans Ende** ihrer Liste (Packlisten und Tageskarten gleich), sichtbar nur über das **✓ am Kartenkopf**, dort holt das ✓ pro Zeile den Eintrag zurück; globaler Button „Erledigte anzeigen/ausblenden" weg; „Vergangene Tage" jetzt als 📅-Icon; **Rückgängig `↶`** (schwebend) macht genau den letzten Schritt (Löschen oder Abhaken) rückgängig — bis zur nächsten Aktion, page-reload verwirft ihn; DB-Sicherungen `backup_*_20261215`; Statische Blöcke konsolidiert: nur noch „Unterkünfte" (je Unterkunft eine Kachel) + **„Informationen"** am Ende (Termine/Ferien/Mengen+Wäsche/Bettwäsche, Doppelungen entfernt); Liste `pk_common` heißt nur noch **„Rest"**; Tina-Chip pastellig-orange; Chip/Papierkorb gemeinsam zentriert; Kartenziffern aus Inhalt entfernt (Task 29.12., Unterkünfte)
 - **UI-Runde 14.12. abends** (Branche `feature/ui-feinschliff`, gemerged 15.12.): Hinweiszeile entfernt; ＋ steht **unterhalb der Liste, linksbündig nur als großes Icon** (Tageskarten und Packlisten gleich); 👁 sitzt **dauerhaft** im Kartenkopf (ausgegraut = nichts gelöscht) und bedeutet „Gelöschtes zeigen" (Zurückholen an der Zeile), kein Listen-Ausblenden mehr in der UI; 🗑 löscht **ohne Rückfrage** (bleibt weiches `hidden`); 🗑 in Task-Zeilen größer als die D/T-Chips; Packlisten neu geschnitten: Alfie/Freddie/Daniel/Tina + „Gemeinsam & Rest" (alt `pk_doc`/`pk_car`/`pk_health` hidden, Punkte in `pk_common`); Titel ohne Alter; Chip/🗑 auf gleicher Höhe
 
+## Nutzerwuensche aus dem Hermes-Chat (16.12., per Sprache diktiert — 10 Punkte)
+
+1. DRAG — nur senkrechte Bewegung erlauben:
+   Die Kacheln (LISTEN, INFOS, ESSEN) ordnet man ohnehin nur von oben nach
+   unten. Deshalb die horizontale Bewegung beim Drag abstellen: der Geist und
+   die Einfuegestelle duerfen nicht mehr nach links/rechts wackeln, verschoben
+   wird nur noch senkrecht.
+   Dasselbe gilt fuer die Task-Zeilen in den Tageskarten: dort kann man zwar
+   schon jetzt nur hoch/runter sortieren, aber wenn der Finger beim Ziehen nach
+   links/rechts wandert, schwingt die ganze Seite seitlich mit. Auch das soll
+   auf reine Senkrecht-Bewegung eingeschraenkt werden — die Seite darf sich
+   dabei nicht seitlich bewegen.
+
+2. TASK-DRAG — Verhalten der Kacheln nachbilden:
+   Die Task-Zeilen klappen sich beim Drag nicht zusammen wie die grossen
+   Kacheln, und die Einfuegestelle zeigt bisher nur eine Linie. Gewuenscht:
+   dieselbe Rueckmeldung wie bei den Kacheln — die angefasste Task-Zeile wird
+   hervorgehoben (Umrandung/Geist wie bei den Kacheln), und die Anordnung der
+   Liste passt sich schon dynamisch waehrend des Ziehens an, sodass man direkt
+   sieht, wo es final eingefuegt wird.
+
+3. TYPOGRAFIE — Text in den Kachel-Koepfen ausrichten:
+   In den Kachel-Headlines sitzt der Text zu hoch und passt nicht zu den
+   Kaestchen daneben. Bitte auf die Mittellinie der Kaestchen alignen. Dabei
+   doppelt pruefen, ob alle Kaestchen in den Kachel-Koepfen (Caret, Farb-Kasten,
+   Kopf-X) wirklich gleich gross sind und dieselbe Outline-Staerke haben.
+
+4. ESSEN — genau ein Gericht pro Tag:
+   Standardmaessig braucht es pro Wochentag nur EINE Gericht-Kachel. Die Liste
+   auf maximal ein Gericht begrenzen; alles andere bleibt editierbar (Titel und
+   Zutaten). Die Entwurfskarte „Neues Gericht" entfaellt damit — sie ist nicht
+   mehr noetig und macht das Hin-und-Her-Verschieben unuebersichtlich.
+   Verschieben zwischen den Tagen funktioniert wie bisher (Drag ueber die
+   Tageskoepfe). Zusaetzlich: das Loeschen (Kopf-X) fuer die Gericht-Kacheln
+   entfernen — wenn es pro Tag genau ein Gericht gibt, braucht man kein Loeschen.
+
+5. LEISTEN-UMBAU — Aktions-Icons nach unten als Fussleiste:
+   Die Buttons der zweiten Reihe (Vor/Zurueck, alle ein-/ausklappen, Benutzer)
+   von der oberen Leiste nach ganz unten ans untere Seitenende verschieben —
+   dort feststehend (sticky), nicht mitscrollend.
+   Die Fussleiste bekommt dieselbe Flaeche wie die Systemleiste unten
+   (theme_color #e9e3d8), sodass sie bündig mit dem System-Futter abschliesst,
+   und einen Drop Shadow nach oben: die Karten schieben beim Scrollen unter
+   die Leiste durch.
+   Auf der Hoehe dieser Icons bleibt auch der Nach-oben-Knopf erhalten — er
+   blendet sich wie bisher erst ein, sobald gescrollt wird (scrollY > 100),
+   sitzt dann aber in/auf der unteren Leiste auf gleicher Hoehenlage wie die
+   festen Icons.
+
+6. MENGENANGABE an Zeilen (TAGE + LISTEN) — Idee, noch zu entscheiden:
+   Bei einem neuen Element soll man optional eine Menge festlegen koennen
+   (Dropdown/Stepper an der Zeile). Bleibt die Menge bei 0/leer, wird nichts
+   zusaetzliches angezeigt — die Zeile sieht aus wie heute. Gibt man einen Wert
+   ein, erscheint er vor dem Text (z. B. „8x T-Shirts"). Wichtig: der Wert soll
+   spaeter ohne Tippen aenderbar sein (direkt an der Zeile hoch/runter oder per
+   Antippen), nicht nur durch Neu-Tippen im Label.
+   Hinweis fuer OpenCode: Mengen stehen heute als Text im Label („8x T-Shirts",
+   qty-Spalte ungenutzt) — bei Umsetzung waere zu klaeren, ob die Menge in eine
+   echte Spalte wandert und der Text-Präfix daraus gerendert wird.
+
+7. NEUER Bereich „ANSTEHEND" (zusaetzliche Spalte/Tab) — Idee:
+   Tasks, die an keinen bestimmten Wochentag gebunden sind, sondern ueberhaupt
+   anstehen, bekommen einen eigenen Bereich. Aufbau ungefaehr wie der ESSEN-Tab:
+   Themen-Kacheln (z. B. „Erledigen vor Abreise", „Auto", „Dokumente"), und
+   unter jeder Kachel die Tasks als Zeilen gruppiert — nur ohne die festen
+   Wochentags-Koepfe. Kacheln anlegen/umbenennen/loeschen wie ueberall,
+   Tasks wie die Punkte/Zutaten darunter.
+   Noch zu entscheiden: Tab-Position in der Wischkette und ob solche Tasks aus
+   dem TAGE-Tab hierher verschoben werden koennen (Drag) oder neu angelegt
+   werden muessen.
+
+8. VERGANGENE TAGE / ERLEDIGTES — Aufbewahrung und Einblenden:
+   Zu klaeren: wie lange erledigte Aufgaben und vergangene Tage ueberhaupt
+   vorgehalten werden (reicht eine Woche?) und was das fuer die Supabase-
+   Speichergroesse bedeutet. Auf jeden Fall die Anzahl der vergangenen Tage,
+   die angezeigt werden, nach oben begrenzen (z. B. max. N Tage).
+   Beim Einblenden der vergangenen Tage gilt zusaetzlich: unabhaengig davon,
+   wie viele Tage versteckt sind, wird beim Umschalten immer der aktuelle Tag
+   vertikal zentriert — man darf den Überblick nicht verlieren und scrollt von
+   dort aus nach oben in die Vergangenheit.
+
+9. APP-ICON + NAME — Ueberarbeitung als letzter Block:
+   Das App-/Bookmark-Icon gefaellt weiterhin nicht, ebenso der Name
+   („Planer" bzw. „Familienplaner"). Beides soll grundlegend ueberarbeitet
+   werden, wenn die anderen Punkte abgearbeitet sind. Vorgemerkter Anschluss:
+   das Icon-Thema „figuerlicher, leicht schattiger Look" (aehnlich
+   chess.com-Logo) aus Runde 90/91 — Entwuerfe A/B lagen nur im Temp-Ordner,
+   nie im Repo. Beim Namen mit entscheiden: Verknuepfungs-Kurzname
+   (Android-Label) und Seitentitel.
+
+10. HAERTUNG / ZUGRIFFSSICHERHEIT — spaeter, aber nicht vergessen:
+    Die Seite ist oeffentlich und die Supabase-Tabelle steht offen fuer den
+    Publishable-Key (anon hat select/insert/update/delete). Jeder mit der URL
+    kann Inhalte aendern. Bewusst auf nach die Reise verschoben, soll aber
+    angegangen werden: RLS + Policies aktivieren, anon-Rechte beschraenken
+    (TRUNCATE revoken als erster kleiner Schritt), ggf. Zugriff nur fuer
+    bekannte Nutzer. Siehe AGENTS.md „RLS + Policies: bewusst erst nach der
+    Reise".
+
 ## In Arbeit / als Nächstes
 
 1. **Runden 9–18 gemerged und live** (`main`, Stand `415fabf`): Listen pflegbar, Kopf-Ausrichtung, Keep-Mauerwerk, Infozeilen-Spalte, Fußzeilen (`✓` unten, `✕` rot im Kopf), Erledigt-Block unter der Fußzeile, Unterkünfte/Informationen dynamisch (`accom`/`infonotes`), Entwurfszeilen-Ausrichtung. Nächste Inhalte/Pflege laufen wieder direkt auf `main` (oder neue Branche).
