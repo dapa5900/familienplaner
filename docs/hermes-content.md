@@ -58,25 +58,33 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
 - Bei neuen mehrtägigen Blöcken: erst Tage anlegen (ISO-`day_key`, `ord` nach Datum einordnen),
   dann Tasks verteilen — nie Tasks an einen nicht existierenden Tag hängen.
 
-## Formatierungsregeln für Inhalte (vom Nutzer gesetzt, 16.12. — Runde 89; bei JEDEM Inhalt anwenden)
+## Formatierungsregeln für Inhalte (vom Nutzer gesetzt, 16.12. — Runden 89/90; bei JEDEM Inhalt anwenden)
 
-1. **Datum kommt in der Zeile nach vorn.** Jede Zeile, die einen Termin/Zeitraum enthält, beginnt
+1. **Feste Reihenfolge: erst Datum, dann Location.** Wenn beides vorkommt, steht immer der
+   Datumsbrocken vorn, danach der Ort. Die Seite setzt das automatisch um: in Tasks/Punkten zieht
+   der Renderer einen linkbaren Datumsbrocken als **eigene Kalenderzeile (📅) nach ganz oben**,
+   darunter die **Ortszeile (📍)**, darunter der Handlungs-Text. In mehrzeiligen Info-Blöcken
+   schreibt Hermes die Reihenfolge selbst: Datumszeile zuerst, dann die `[[Name|URL]]`-Zeile
+   (so geführt in ac1/ac2: „22.–23.12." über „B&B Braunschweig-Nord").
+2. **Datum in der Zeile nach vorn.** Jede Zeile, die einen Termin/Zeitraum enthält, beginnt
    mit dem Datumsbrocken, dahinter die Info: `23.12.–02.01. Berlin`, `22.12. letzter Schultag (Di)`,
    `27.12. Waschen in Jülich (…)`. Nie mitten im Satz — so stehen alle Kalender-Links in einer
    senkrechten Spalte und springen nicht im Text umher.
-2. **Orts-Link ans Ende, Action nach vorn.** Task-/Punkt-Label: erst der Handlungs-Text, das
-   `[[Name|URL]]`-Markup als Ortsangabe steht am Ende des Labels (als eigener Markup-Baustein, nicht
-   mitten im Satz). Die Seite rendert daraus automatisch eine **eigene Ortszeile mit 📍 unter dem
-   Text** („Bücher zurückbringen …" / darunter „📍 Heinrich-Böll-Bibliothek"). Pro Task höchstens
-   ein Orts-Link; die Adresse steckt nur in der Maps-URL, der Linktext ist der Familienname des Ortes.
-3. **Kein Fett, kein Kursiv in Inhaltstexten.** `**…**` wird von der Seite nicht mehr gefettet und
+3. **Orts-Link ans Ende des Labels, Action nach vorn.** Task-/Punkt-Label: erst der Handlungs-Text,
+   das `[[Name|URL]]`-Markup als Ortsangabe steht am Ende des Labels (als eigener Markup-Baustein,
+   nicht mitten im Satz). Die Seite rendert daraus automatisch die **eigene Ortszeile mit 📍 über
+   dem Text**. Pro Task höchstens ein Orts-Link; die Adresse steckt nur in der Maps-URL, der
+   Linktext ist der Familienname des Ortes.
+4. **Kein Fett, kein Kursiv in Inhaltstexten.** `**…**` wird von der Seite nicht mehr gefettet und
    soll nicht mehr geschrieben werden (wirkt zu unruhig). Ausgenommen sind nur die festen
    UI-Überschriften (Kachelköpfe, Tagesdaten). Hervorhebung entsteht allein durch Links
    (Vorzeichen 📅/📍, halb fetter Schnitt) — sonst nichts.
 
 Bestandsbeispiel (so soll es aussehen): Task-Label
 `Kino-Tickets für den Kindergeburtstag besorgen — liegt auf dem Weg von der Bibliothek [[Kino Toni|https://…]]`
-⇒ Anzeige: Task-Text, darunter eigene Zeile „📍 Kino Toni". Info-Kachel-Wäsche-Zeile
+⇒ Anzeige: Zeile 1 „📍 Kino Toni", darunter der Handlungs-Text. Mit Datum
+`23.12. Kinokarten besorgen [[Kino Toni|https://…]]`
+⇒ Anzeige: „📅 23.12." / „📍 Kino Toni" / „Kinokarten besorgen". Info-Kachel-Wäsche-Zeile
 `27.12. Waschen in Jülich (So, bei Daniels Bruder — muss bis zur Abreise 29.12. trocken sein)`.
 
 ## Lern-Loop (verbindlich)

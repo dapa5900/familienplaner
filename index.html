@@ -159,11 +159,12 @@ a.lnk{color:inherit;font-weight:650;text-decoration:none;overflow-wrap:anywhere}
  Emoji zwar intern farbig, der Filter macht daraus nachweislich nur Grautoene. Nachjustieren =
  nur diese eine Regel (z.B. Kontrast/Helligkeit ergaenzen). */
 a.lnk .lnkemo{filter:grayscale(1) contrast(1.08)}
-/* RUNDE 89: Orts-Link in Tasks/Punkten als EIGENE Zeile unter dem Text (span.mapline, display:block)
- — Task-Text und Ort getrennt greifbar, der Ort steht als einziehbare Zeile unter seinem Task;;
- 📍-Vorzeichen + Klick-Regeln unverändert. Nur Tasks/Punkte nutzen den Modus, Info-Blöcke bleiben
- inline. */
-.lbl .mapline{display:block;margin-top:2px}
+/* RUNDE 89/90: Orts-Link in Tasks/Punkten als EIGENE Zeile — RUNDE 90: OBEN ueber dem Text.
+   Wenn Datum UND Ort drin sind, zieht der Renderer den Datumsbrocken als eigene Kalenderzeile
+   (span.calline) ganz nach vorn: erst 📅 Datum, dann 📍 Ort, dann der Handlungs-Text.
+   span.mapline/calline = display:block; 📍-Vorzeichen + Klick-Regeln unveraendert.
+   Nur Tasks/Punkte nutzen den Modus, Info-Blocke bleiben inline. */
+.lbl .calline,.lbl .mapline{display:block;margin-bottom:2px}
 li a{color:inherit}
 /* Wer-Bubble (Runde 40): ohne gewaehlten Ton neutral in Kachelfarbe — die fest verdrahteten
    Pastellklassen fuer D/T sind entfallen, Ton kommt allein aus people.color */
@@ -1465,6 +1466,22 @@ function itemCal(it){
 function cardCal(c){return calEvent(c.info,c.title+' — Information','',c.title);}
 function fillLabel(span,label,cal,mapline){
   span.textContent='';
+  // RUNDE 90 (Nutzer: feste Reihenfolge — erst Datum, dann Location): im Zeilen-Modus (Tasks/
+  // Punkte) wird ein linkbarer Datumsbrocken aus dem Label geloest, wenn ZUGLEICH ein Orts-Markup
+  // drin ist ("wenn beides drin ist"). Render-Reihenfolge dann: Kalenderzeile, Ortszeile, Resttext.
+  let dTok=null;
+  if(mapline&&cal&&/\[\[/.test(label)){
+    D_TOKEN.lastIndex=0;let tt;
+    while((tt=D_TOKEN.exec(label))!==null){
+      const t=tt[0];
+      if(!t){D_TOKEN.lastIndex++;continue;}
+      const before=tt.index>0?label[tt.index-1]:' ';
+      const after=tt.index+t.length<label.length?label[tt.index+t.length]:' ';
+      if(/[\d:,.]/.test(before)||/[\d]/.test(after))continue;
+      if(calHref(t,cal)){dTok={tok:t};break;}
+    }
+    if(dTok)label=label.replace(dTok.tok,' ').replace(/\s{2,}/g,' ').replace(/^[\s,;]+/,'').trim();
+  }
   const re=/\[\[([^\]|]+)\|([^\]]+)\]\]|\*\*([^*]+)\*\*/g;let last=0,m;const maps=[];
   const addText=function(txt){                  // Datumsbrocken im Fließtext verlinken
     if(!cal||!txt){span.appendChild(document.createTextNode(txt));return;}
@@ -1491,16 +1508,27 @@ function fillLabel(span,label,cal,mapline){
       // der Inhalt erscheint als normaler Fließtext (auch kein Kursiv); Datums-Links darin bleiben.
       addText(m[3]);
     }
-    else if(mapline)maps.push(m);     // RUNDE 89: Orts-Link als EIGENE Zeile unter dem Text
+    else if(mapline)maps.push(m);     // RUNDE 90: Orts-Link als EIGENE Zeile — jetzt OBEN
     else span.appendChild(linkEl(m[2],IC_PIN,m[1],m[1]+' — Karte oeffnen'));
     last=re.lastIndex;
   }
   if(last<label.length)addText(label.slice(last));
-  maps.forEach(function(mm){
-    const ln=document.createElement('span');ln.className='mapline';
-    ln.appendChild(linkEl(mm[2],IC_PIN,mm[1],mm[1]+' — Karte oeffnen'));
-    span.appendChild(ln);
-  });
+  // RUNDE 90: Vorzeige-Zeilen oben anordnen — erst Kalenderzeile, dann Ortszeile(n), dann der Text
+  if(dTok||maps.length){
+    const lines=[];
+    if(dTok){
+      const cl=document.createElement('span');cl.className='calline';
+      cl.appendChild(linkEl(calHref(dTok.tok,cal),IC_CAL,dTok.tok,'Termin in Google Kalender anlegen'));
+      lines.push(cl);
+    }
+    maps.forEach(function(mm){
+      const ln=document.createElement('span');ln.className='mapline';
+      ln.appendChild(linkEl(mm[2],IC_PIN,mm[1],mm[1]+' — Karte oeffnen'));
+      lines.push(ln);
+    });
+    const anchor=span.firstChild;
+    lines.forEach(function(n){span.insertBefore(n,anchor);});
+  }
 }
 
 // ===== Drag & Drop (Pointer-Events; Griff ✥ am Zeilenanfang; auch per Touch) =====
@@ -1621,7 +1649,7 @@ function taskRow(tk,doneBlock){
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in anderen Tag verschieben';
   const cb=document.createElement('span');cb.className='cb';cb.title=doneBlock?'Wieder offen machen':'Abhaken';
   const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Bearbeiten';
-  fillLabel(lbl,tk.label,taskCal(tk),true);   // RUNDE 89: Orts-Link als eigene Zeile unter dem Task
+  fillLabel(lbl,tk.label,taskCal(tk),true);   // RUNDE 90: Datum-Zeile, dann Orts-Zeile, dann Text (oben)
   li.append(hnd,cb,lbl);
   initDrag(li,hnd,'task');
   const ctrls=document.createElement('span');ctrls.className='ctrls';
@@ -2275,7 +2303,7 @@ function itemRow(it,doneBlock){
   const li=document.createElement('li');li.className='it';li.dataset.id=it.id;
   if(doneBlock)li.classList.add('done');
   const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Umbenennen';
-  fillLabel(lbl,it.label,itemCal(it),true); /* RUNDE 85: Punkte wie Fließtext — Markup und Datums-Links jetzt auch hier; RUNDE 89: Orts-Link als eigene Zeile */
+  fillLabel(lbl,it.label,itemCal(it),true); /* RUNDE 85: Punkte wie Fließtext — Markup und Datums-Links jetzt auch hier; RUNDE 90: Datum-/Orts-Zeile oben */
   const cb=document.createElement('span');cb.className='cb';cb.title=doneBlock?'Wieder offen machen':'Abhaken';
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in andere Liste verschieben';
   li.append(hnd,cb,lbl);
