@@ -65,15 +65,18 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;b
    entfallene Kopf-Band. Kein Fade mehr: gerade 1px-Unterkante, Inhalte schieben beim Scrollen
    darunter durch. Innen 16px oben UND unten (gleicher Abstand zum Bildschirmrand wie zur Kante),
    Inhalt zentriert auf Kartenbreite (.barinner = 860 border-box + 16px Polster = 828 wie .wrap) */
-.tabs{position:sticky;top:0;z-index:30;background-color:var(--barsurface);background-image:var(--paper);
-background-size:160px;padding:16px 0;margin:0;transform:translateZ(0);
+/* RUNDE 87: das Papierkorn ist aus der Leiste ENTFALLEN (Nutzerwunsch). Die Statuszeile der
+   installierten App faerbt Android als FLAECHE in exakt diesem Farbton (theme_color) — mit Koernung
+   hob sich die gekoernte Leiste unten leicht von der flachen Statusflaeche ab. Jetzt: Statuszeile
+   und Leiste sind ein und derselbe flache Ton --barsurface, oben nahtlos. Der Seitenhintergrund
+   behaelt sein Korn (Regel ueber --paper bleibt). */
+.tabs{position:sticky;top:0;z-index:30;background-color:var(--barsurface);
+padding:16px 0;margin:0;transform:translateZ(0);
 border-bottom:1px solid var(--line);box-shadow:0 3px 10px rgba(43,40,35,.16)}
-/* RUNDE 84: zwei Stellschrauben gegen Wackeln auf Mobil. (1) background-attachment:fixed ist
-   entfallen — ein am Viewport festgeklebtes Korn muss bei jeder Viewport-Aenderung (Adressleiste
-   ein-/ausklappen, Overscroll) neu gesetzt werden und hinkt hinterher; die Leistenflaeche ist opak,
-   der Anschluss an das Seitenkorn faellt nicht auf. (2) translateZ(0) hebt die Leiste auf eine
-   eigene Compositor-Ebene: sticky-Positionen haengen dann nicht mehr an der (beim Tab-Wechsel
-   beschaeftigten) Hauptbahn. Unbedenklich: .pmenu/.calpop haengen am body, nicht an der Leiste. */
+/* RUNDE 84: translateZ(0) hebt die Leiste auf eine eigene Compositor-Ebene: sticky-Positionen
+   haengen dann nicht mehr an der (beim Tab-Wechsel beschaeftigten) Hauptbahn. Unbedenklich:
+   .pmenu/.calpop haengen am body, nicht an der Leiste. (Der zweite R84-Griff — background-
+   attachment:fixed entfiel — ist gegenstandslos, seit die Leiste kein Korn mehr hat.) */
 /* Runde 72: der Schatten unter der Leiste ist DAUERHAFT (Runde 71 schaltete ihn erst beim
    Scrollen — nach Nutzerwunsch immer sichtbar) und eine Stufe kräftiger: 3px Versatz,
    10px weich, 16 % Tinte — die Leiste liegt sichtbar einen Tick über dem Papier */
@@ -141,14 +144,19 @@ li.done span:not(.handle):not(.cb):not(.ctrls){text-decoration:line-through;colo
 .who{display:inline-flex;align-items:center;justify-content:center;font-size:.66rem;width:20px;height:18px;border-radius:99px;white-space:nowrap;flex:none;background:var(--card);color:var(--ink);font-style:normal}
 li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus):not(.hsp){flex:1}
 li .ctrls{flex:none}
-/* RUNDE 85/86: klickbare Textstellen (Karten- und Kalender-Links) — selbe Farbe wie der
+/* RUNDE 85/86/87: klickbare Textstellen (Karten- und Kalender-Links) — selbe Farbe wie der
    umgebende Text (getoente Kacheln aendern sich also nicht), nur ein Schnitt fetter,
-   keine Unterlinie; Vorzeichen = Emoji im Linktext (📅 Termin, 📍 Karte). */
-a.lnk{color:inherit;font-weight:650;text-decoration:none;overflow-wrap:anywhere} /* RUNDE 86: normaler
- Fliesstext statt Flex-Box — die Box hob den Linktext hoeher als die Umgebung und lange Namen
- sprangen als ganzes Stueck in die naechste Zeile. Vorzeichen ist jetzt ein Emoji-Zeichen im
- Linktext (Renderer setzt es): automatisch auf Schriftlinie und Zeilenhoehe, bricht mitten in
- der Zeile um, der Link bleibt ein durchgehender Klickbereich */
+   keine Unterlinie; Vorzeichen = Linien-Grafik (Karte/Pin, 2px Strich) IM Link. */
+a.lnk{color:inherit;font-weight:650;text-decoration:none;overflow-wrap:anywhere} /* Der Link bleibt
+ normaler Fliesstext — die Flex-Box aus 85 ist entfallen (sie hob den Linktext hoeher als die
+ Umgebung und lange Namen sprangen als ganzes Stueck in die naechste Zeile). */
+/* RUNDE 87: Vorzeichen zurueck als Linien-Grafik — aber als inline-block-ZEICHEN im Link (kein
+ Flex-Kasten um den Link). vertical-align:middle setzt die Grafik-Mitte auf die x-Hoehe der
+ Umgebung: der 13px-Kasten bleibt in der Zeilenbox und blaht sie nicht auf; stroke = currentColor
+ (= Textfarbe, in getoenten Kacheln automatisch der Kacheltext). Das Icon ist Teil des Links
+ (durchgehender Klickbereich); lange Namen brechen weiterhin mitten in der Zeile um. */
+a.lnk .lnkicon{display:inline-block;width:13px;height:13px;vertical-align:middle;stroke:currentColor;
+ fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 li a{color:inherit}
 /* Wer-Bubble (Runde 40): ohne gewaehlten Ton neutral in Kachelfarbe — die fest verdrahteten
    Pastellklassen fuer D/T sind entfallen, Ton kommt allein aus people.color */
@@ -510,11 +518,12 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 const pastBtn = document.getElementById('toggle-past');
 const peopleBtn = document.getElementById('people');
 
-// ===== RUNDE 85/86: Nach-oben-Knopf =====
+// ===== RUNDE 85/86/87: Nach-oben-Knopf =====
 // RUNDE 86 (Nutzervorgabe): er kommt schon, wenn man ANFÄNGT nach unten zu scrollen (ab 100 px
 // Scrolltiefe) — die Kachel-/Leisten-Messung aus 85 ist entfallen (war zu spaet und erzeugte den
-// Eindruck, es plopper zwischendurch was). Klick springt sofort an den Anfang (kein Animieren).
-// Unsichtbar = nicht anklickbar (visibility); waehrend eines Kachel-Drags bleibt er weg.
+// Eindruck, es plopper zwischendurch was). RUNDE 87: Klick scrollt sanft hoch (~0,18 s) statt zu
+// springen (siehe onclick). Unsichtbar = nicht anklickbar (visibility); waehrend eines
+// Kachel-Drags bleibt er weg.
 const TOTOP=document.getElementById('toTop');
 let totopRaf=0;
 function totopCheck(){
@@ -525,7 +534,25 @@ function totopCheck(){
 function totopSoon(){if(totopRaf)return;totopRaf=requestAnimationFrame(function(){totopRaf=0;totopCheck();});}
 window.addEventListener('scroll',totopSoon,{passive:true});
 window.addEventListener('resize',totopSoon);
-TOTOP.onclick=function(){window.scrollTo(0,0);totopCheck();};
+let totopAnim=0;
+TOTOP.onclick=function(){
+  // RUNDE 87 (Nutzervorgabe): nicht mehr springen, sondern in ~0,18 s hochscrollen — gleichmaessig
+  // ausgebremst, unabhaengig von der Seitenlaenge (natives smooth-scroll waere auf langen Seiten
+  // deutlich langsamer). Bei "Bewegung reduzieren" bleibt der Sofort-Sprung. Eigener Takt statt
+  // behavior:'smooth', weil die Dauer damit exakt kontrollierbar ist.
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    window.scrollTo(0,0);totopCheck();return;
+  }
+  const y0=window.scrollY;
+  if(y0<40){window.scrollTo(0,0);totopCheck();return;}   // minimale Reste nicht animieren
+  cancelAnimationFrame(totopAnim);
+  const t0=performance.now(),DUR=180;
+  (function start(){totopAnim=requestAnimationFrame(function step(now){
+    const p=Math.min((now-t0)/DUR,1),e=1-Math.pow(1-p,3);          // ease-out cubic
+    window.scrollTo(0,Math.round(y0*(1-e)));
+    if(p<1)totopAnim=requestAnimationFrame(step);else totopCheck();
+  });})();
+};
 
 let showPast = localStorage.getItem('familienplaner-show-past') === 'true';
 function applyPast() {
@@ -1314,20 +1341,23 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
   return li;
 }
 
-// ===== RUNDE 85/86: klickbare Textstellen in Fließtext =====
-// [[Text|URL]] -> Karten-Link (📍), **Text** -> Fettdruck,
-// Datumsangabe -> Kalender-Link (📅, oeffnet Google-Kalender vorausgefuellt).
+// ===== RUNDE 85/86/87: klickbare Textstellen in Fließtext =====
+// [[Text|URL]] -> Karten-Link (Pin-Grafik), **Text** -> Fettdruck,
+// Datumsangabe -> Kalender-Link (Karte-Grafik, oeffnet Google-Kalender vorausgefuellt).
 // Datums-Links entstehen NUR, wenn ein Termin-Kontext mitgegeben wird (task/punkt/Info-Block) —
 // Tageskoepfe und Kachel-Titel bekommen ihn nicht und bleiben damit reine Beschriftung.
-// RUNDE 86: Vorzeichen sind Emoji-Zeichen IM Linktext (kein SVG-Kaestchen mehr) — dadurch sitzt
-// alles automatisch auf Schriftlinie/Zeilenhoehe der Umgebung und lange Namen brechen mitten in
-// der Zeile um. Geschuetztes Leerzeichen (U+00A0) klebt das Emoji an das erste Wort.
-var IC_CAL='\u{1F4C5}';  // 📅 Termin
-var IC_PIN='\u{1F4CD}';  // 📍 Karte
+// RUNDE 87: Vorzeichen sind Linien-Grafiken INNERHALB des Links (kein Emoji, kein Flex-Kasten um
+// den Link) — als inline-block-Zeichen mit vertical-align:middle sitzen sie auf Zeilenhoehe der
+// Umgebung und die Grafik ist Teil des Klickbereichs. Geschuetztes Leerzeichen (U+00A0) zwischen
+// Grafik und erstem Wort: das Icon haengt nie allein am Zeilenende, der Name bricht frei um.
+var IC_CAL='<svg class="lnkicon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg>';  // Karte — Termin
+var IC_PIN='<svg class="lnkicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.3c6.1-6 6.4-9.3 6.4-11.4A6.4 6.4 0 0 0 5.6 9.9c0 2.1.3 5.4 6.4 11.4z"/><circle cx="12" cy="9.8" r="2.4"/></svg>';  // Pin — Karte
 function linkEl(href,icon,txt,title){
   const a=document.createElement('a');a.className='lnk';a.href=href;a.target='_blank';a.rel='noopener';
   if(title)a.title=title;
-  a.textContent=icon+'\u00A0'+txt;
+  a.innerHTML=icon;                                     // Vorzeichen-Grafik im Link (konstant, kein Nutzertext)
+  a.appendChild(document.createTextNode('\u00A0'));     // geklebter Abstand zum ersten Wort
+  a.appendChild(document.createTextNode(txt));          // Name als Text (bricht mitten in der Zeile um)
   a.addEventListener('click',function(e){e.stopPropagation();});   // oeffnet NICHT den Text-Editor
   return a;
 }
