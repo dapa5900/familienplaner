@@ -40,7 +40,11 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;b
    Inhalt zentriert auf Kartenbreite (.barinner = 860 border-box + 16px Polster = 828 wie .wrap) */
 .tabs{position:sticky;top:0;z-index:30;background-color:var(--barsurface);background-image:var(--paper);
 background-attachment:fixed;background-size:160px;padding:16px 0;margin:0;
-border-bottom:1px solid var(--line)}
+border-bottom:1px solid var(--line);transition:box-shadow .15s ease}
+/* Runde 71: ganz dezenter Schatten unter der Leiste — erst wenn Inhalte unter die gerade
+   Unterkante scrollen (Klasse .stuck wird beim Scrollen gesetzt). 3px Versatz, 8px weich,
+   7% Tinte: kaum sichtbar, aber das Gefuehl, dass die Leiste einen Tick hoeher liegt */
+.tabs.stuck{box-shadow:0 3px 8px rgba(43,40,35,.07)}
 .barinner{max-width:860px;margin:0 auto;padding:0 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tabpills{display:flex;gap:8px;flex-wrap:wrap}
 /* Tabs wie die Farb-Kreise (Runde 32): feine dunkle Aussenlinie (box-shadow), Off-White-Ring als Abstand (Border),
@@ -55,9 +59,13 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .tabpills button.on{background:var(--band);color:var(--card);border-color:var(--card)}
 /* Aktionen rechts: gleiche Zurueckhaltung wie der Karten-Caret, einfarbig grau */
 .baricons{margin-left:auto;display:flex;gap:8px;align-items:center}
-/* Runde 70: auf Mobile zweizeilig — Tabs oben, Aktions-Icons eigene Zeile, linksbuendig;
-   Reihenfolge der Icons: ▾ (alle ein-/ausklappen) ↶ ↷ Person Kalender — die tab-abhaengigen
-   (Person/Kalender) hinten, damit beim Tab-Wechsel der vordere Teil der Gruppe nicht springt */
+/* Runde 71: zwei Icon-Reihenfolgen — Desktop die alte (Person Kalender ↶ ↷ ▾): die
+   tab-abhaengigen Icons vorn, der rechte Block ↶ ↷ ▾ (die "allein rechts") wandert beim
+   Tab-Wechsel nie. Mobile = DOM-Reihenfolge (Runde 70): ▾ ↶ ↷ Person Kalender, damit beim
+   Zweizeiler die Aktionen linksbuendig mit der bekannten Reihenfolge starten. Umschaltung
+   nur per flex-order — ein Markup, kein Umsortieren im DOM */
+@media (min-width:641px){#people{order:1}#toggle-past{order:2}#undo{order:3}#redo{order:4}#collapse-all{order:5}}
+/* Runde 70: auf Mobile zweizeilig — Tabs oben, Aktions-Icons eigene Zeile, linksbuendig */
 @media (max-width:640px){.baricons{margin-left:0;flex-basis:100%}}
 /* Aktions-Buttons wie die unausgewaehlten Tabs (Runde 34): Aussenlinie + Off-White-Ring + Off-White-Flaeche */
 .bbtn{width:32px;height:32px;padding:0;background:var(--card);color:var(--muted);
@@ -168,6 +176,14 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Pack- und Info-Karte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
 .info[data-list].collapsed ul,.info[data-card].collapsed .infotext{display:none}
 .info[data-list].collapsed,.info[data-card].collapsed{padding-bottom:8px}
+/* Runde 71: temporäre Drag-Ansicht — .dragfold ist CSS-seitig identisch zum Einklappen, aber
+   NIE gespeichert (COLLAPSED/localStorage bleibt unangetastet): beim Aufnehmen eines Kachel-
+   Drags faltet die Seite das ganze Raster, beim Loslassen entfällt die Klasse und jede Karte
+   faellt exakt in ihren Klapp-Zustand von vor dem Drag zurueck. .dragfoldgrid stellt das
+   Packraster waehrend des Drags auf eine Spalte — Einfuegestelle eindeutig wie im Infos-Tab */
+.info.dragfold ul,.info.dragfold .infotext{display:none}
+.info.dragfold{padding-bottom:8px}
+.packlist.dragfoldgrid{column-count:1}
 /* Erledigt-Umschaltzeile (Runde 43): sitzt am Ende der offenen Liste unter der Entwurfszeile —
    Kästchen exakt in der Kästchen-Spalte der Zeilen (gleiche Größe), die Anzahl bündig zur Textkante;
    Klick auf Zeile (Kästchen oder Zahl) klappt die erledigten Punkte darunter auf/zu */
@@ -294,14 +310,15 @@ li.dragging{opacity:.35}
 /* Runde 46: während des Langdrucks keine Textauswahl (Kacheln ziehen wie bei Google Keep) */
 .info.lpdrag{user-select:none;-webkit-user-select:none}
 /* .dropline-v entfallen (Runde 60): Kachel-Drag zeigt die Live-Position der Kachel selbst, kein Marker */
-/* Entwurfskarte für neue Listen (am Ende des Rasters) */
-.info.listdraft{display:flex;align-items:center;gap:10px;padding:10px 13px;cursor:text} /* Runde 50: Plus in der Griffe-Spalte des neuen Rasters */
-.listdraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+/* Entwurfskarte für neue Listen (am Ende des Rasters) — Runde 71: derselbe Aufbau für
+   „＋ Neuer Tag" am Ende der Tagesliste (.day.daydraft) */
+.info.listdraft,.day.daydraft{display:flex;align-items:center;gap:10px;padding:10px 13px;cursor:text} /* Runde 50: Plus in der Griffe-Spalte des neuen Rasters */
+.listdraft .draftplus,.daydraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
   font-size:.95rem;font-weight:600;line-height:1;color:var(--faint)}
-.listdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
+.listdraft input.draftinput,.daydraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
-.listdraft input.draftinput::placeholder{color:var(--faint)}
-.listdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
+.listdraft input.draftinput::placeholder,.daydraft input.draftinput::placeholder{color:var(--faint)}
+.listdraft input.draftinput:focus,.daydraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
 /* Nutzer-Menue (Runde 24, umbenannt Runde 41): Popover unter der Wer-Bubble bzw. unter dem Leisten-Icon */
 .pmenu{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
@@ -349,41 +366,8 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 
 
 <div class="tabpanel on" id="tab-days">
-
-<div class="day" data-date="2026-12-13"><h3>So, 13.12.</h3></div>
-
-<div class="day" data-date="2026-12-14"><h3>Mo, 14.12.</h3></div>
-
-<div class="day" data-date="2026-12-15"><h3>Di, 15.12.</h3></div>
-
-<div class="day" data-date="2026-12-16"><h3>Mi, 16.12.</h3></div>
-
-<div class="day" data-date="2026-12-17"><h3>Do, 17.12.</h3></div>
-
-<div class="day" data-date="2026-12-18"><h3>Fr, 18.12.</h3></div>
-
-<div class="day" data-date="2026-12-19"><h3>Sa, 19.12.</h3></div>
-
-<div class="day" data-date="2026-12-20"><h3>So, 20.12.</h3></div>
-
-<div class="day" data-date="2026-12-21"><h3>Mo, 21.12.</h3></div>
-
-<div class="day" data-date="2026-12-22"><h3>Di, 22.12.</h3></div>
-
-<div class="day" data-date="2026-12-23"><h3>Mi, 23.12.</h3></div>
-
-<div class="day" data-date="2026-12-24" data-end="2026-12-26"><h3>Do 24. – Sa 26.12.</h3></div>
-
-<div class="day" data-date="2026-12-27" data-end="2026-12-28"><h3>So 27. / Mo 28.12.</h3></div>
-
-<div class="day" data-date="2026-12-29"><h3>Di, 29.12.</h3></div>
-
-<div class="day" data-date="2026-12-30"><h3>Mi, 30.12.</h3></div>
-
-<div class="day" data-date="2026-12-31" data-end="2027-01-01"><h3>Do 31.12. / Fr 1.1.</h3></div>
-
-<div class="day" data-date="2027-01-02"><h3>Sa, 2.1.2027</h3></div>
-
+<!-- Runde 71: die Tageskarten kommen aus der Tabelle daynotes (title/ord/end_key/color/hidden) —
+     kein statischer Block mehr; unten haengt die Entwurfskarte "＋ Neuer Tag" -->
 </div>
 
 <div class="tabpanel" id="tab-lists">
@@ -435,11 +419,13 @@ document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
 });
 applyTab();
 
-// ===== Fade unter der Leiste nur im geklebten Zustand (Runde 30) =====
-// Ungeklebt wuerde der 48px-Bereich sonst ruhig ueber der obersten Kachel stehen.
+// ===== Klebezustand der Leiste (Runde 30; seit Runde 71 mit Schatten-Trigger) =====
+// Die Leiste ist der erste Inhalt (natural top = 0): rect.top<=0.5 allein waere AUCH ohne
+// Scrollen wahr. Der dezente Schatten soll aber erst greifen, wenn Inhalte unter die
+// Unterkante schieben — also zusaetzlich scrollY>0 verlangen.
 (function(){
   const tabsEl=document.getElementById('tabs');
-  function updSticky(){tabsEl.classList.toggle('stuck',tabsEl.getBoundingClientRect().top<=0.5);}
+  function updSticky(){tabsEl.classList.toggle('stuck',scrollY>0&&tabsEl.getBoundingClientRect().top<=0.5);}
   addEventListener('scroll',updSticky,{passive:true});
   addEventListener('resize',updSticky);
   addEventListener('load',updSticky);
@@ -504,11 +490,7 @@ document.getElementById('collapse-all').onclick=function(){
 
 const d0=new Date(),pad=function(n){return String(n).padStart(2,'0');};
 const TODAY=d0.getFullYear()+'-'+pad(d0.getMonth()+1)+'-'+pad(d0.getDate());
-document.querySelectorAll('.day[data-date]').forEach(function(div){
-  const start=div.dataset.date,end=div.dataset.end||start;
-  if(end<TODAY)div.classList.add('past');
-  else if(start<=TODAY&&end>=TODAY)div.classList.add('today');
-});
+// Runde 71: past/today-Klassen setzt dayCard() beim Rendern aus der DB — kein statischer Durchlauf mehr
 
 const SB_URL='https://myecfezqculekkiovsyb.supabase.co';
 const SB_KEY='sb_publishable_0bXH0qv97WXWEyuec0aZKw_h37atRJn';
@@ -602,13 +584,23 @@ function applyStep(u,dir){
       renderFor(u.table);
     });
   }else if(u.kind==='create'){
-    if(redo)return sbUpsert(u.table,u.row).then(function(){
+    if(redo)return sbUpsert(u.table,u.row,conflictCol(u.table)).then(function(){
       if(u.table==='cards')CARDS.push(Object.assign({},u.row));
       else if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
       else if(u.table==='lists')PL_LISTS.push(Object.assign({},u.row));
+      else if(u.table==='daynotes')DAYS.push(Object.assign({},u.row));
       else PL_ITEMS.push(Object.assign({},u.row));
       renderFor(u.table);
     });
+    if(u.table==='daynotes'){
+      // Runde 71: Undo "Tag anlegen" — Tag plus seine (inzwischen evtl. angelegten) Tasks
+      // loeschen; Redo stellt nur den Tag wieder her (Tasks bleiben geloescht)
+      return Promise.all([sbDeleteWhere('daynotes','day_key',u.id),sbDeleteWhere('tasks','day_key',u.id)]).then(function(){
+        DAYS=DAYS.filter(function(d){return d.day_key!==u.id;});
+        TASKS=TASKS.filter(function(t){return t.day_key!==u.id;});
+        renderDays();
+      });
+    }
     return sbDelete(u.table,u.id).then(function(){dropRow(u.table,u.id);});
   }else if(u.kind==='done'){
     const val=redo?u.now:u.was;
@@ -624,7 +616,9 @@ function applyStep(u,dir){
     return sbUpsert(u.table,body,u.table==='daynotes'?'day_key':'id').then(function(){
       if(u.table==='lists'){const l=PL_LISTS.find(function(x){return x.id===u.id;});if(l)l.color=val;applyColorAttr(document.querySelector('.info[data-list="'+u.id+'"]'),val);}
       else if(u.table==='cards'){const r=CARDS.find(function(x){return x.id===u.id;});if(r)r.color=val;applyColorAttr(document.querySelector('#infolist .info[data-card="'+u.id+'"]'),val);}
-      else if(u.table==='daynotes'){if(val)DAYCOLORS[u.id]=val;else delete DAYCOLORS[u.id];applyColorAttr(document.querySelector('.day[data-date="'+u.id+'"]'),val);}
+      else if(u.table==='daynotes'){if(val)DAYCOLORS[u.id]=val;else delete DAYCOLORS[u.id];
+        const dr=DAYS.find(function(d){return d.day_key===u.id;});if(dr)dr.color=val||null;
+        applyColorAttr(document.querySelector('.day[data-date="'+u.id+'"]'),val);}
     });
   }else if(u.kind==='who'){
     const val=redo?u.now:u.was;
@@ -647,6 +641,7 @@ function applyStep(u,dir){
     // Tag aus-/einblenden (Runde 38): nur der Schalter in daynotes, Tasks bleiben unangetastet
     const val=redo?u.now:u.was;
     DAYHIDDEN[u.id]=val;
+    const dr=DAYS.find(function(d){return d.day_key===u.id;});if(dr)dr.hidden=val;
     return sbUpsert('daynotes',{day_key:u.id,hidden:val},'day_key').then(function(){setDayHidden(u.id,val);});
   }else if(u.kind==='reorder'){
     // Runde 60: Kachel-Umsortierung per Drag — ein Schritt stellt die ganze Vorher-/Nachher-Ordnung her
@@ -675,6 +670,7 @@ function dropRow(table,id){
 function renderFor(table){
   if(table==='tasks')renderTasks();
   else if(table==='cards')renderInfos();
+  else if(table==='daynotes')renderDays();
   else renderPack();
 }
 function doStep(redo){
@@ -695,6 +691,8 @@ function doStep(redo){
   });
 }
 function newId(prefix){return prefix+Date.now();}
+// Runde 71: daynotes hat keinen id-PK — der Konflikt-Column heisst dort day_key
+function conflictCol(t){return t==='daynotes'?'day_key':'id';}
 
 // ===== Farbtoene pro Kachel (Spalte color; Kreis rechts oben zeigt den Ton, Popup mit Weiss + 6 Toenen) =====
 const COLORKEYS=['rose','amber','lime','mint','sky','violet'];
@@ -1228,7 +1226,8 @@ function renderTasks(){
       const h3=div.querySelector('h3');
       const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
       const cbtn=colorButton(div,'daynotes',function(){return key;},function(){return DAYCOLORS[key]||null;},
-        function(c){if(c)DAYCOLORS[key]=c;else delete DAYCOLORS[key];},function(){return {};});
+        function(c){if(c)DAYCOLORS[key]=c;else delete DAYCOLORS[key];
+          const dr=DAYS.find(function(d){return d.day_key===key;});if(dr)dr.color=c||null;},function(){return {};});
       const del=dayDelButton(div,key);
       div.insertBefore(head,h3);head.append(caret,cbtn,h3,del);
       // Klick auf den Kopf (ausser auf Buttons) klappt die ganze Karte ein/aus
@@ -1385,7 +1384,7 @@ function attachListTitle(h4,l){
 // (nur Touch: fruehe Bewegung = Scrollen). Runde 47: bei der Maus bricht kleines Handwackeln
 // vor der Schwelle NICHT mehr ab — nach LP_MS geht der Drag immer an; native Textauswahl
 // (Kopier-Modus) wird waehrend des Haltens unterdrueckt.
-const LP_MS=350,LP_SLOP=8; /* Runde 60: Schwelle 300→350 ms */
+const LP_MS=400,LP_SLOP=8; /* Runde 60: 300→350 ms · Runde 71: 350→400 ms (Nutzer: Schwelle wiederhoeht) */
 // Zielauswahl beim Kachel-Drag (Runde 61). Die Geometrie der Nachbarn wird beim Drag-Start
 // gemessen und nach jedem Umbruch mit den END-Positionen aktualisiert — solange die anderen
 // Kacheln per FLIP gleiten, wird also nicht gegen die wandernde Zwischenposition entschieden
@@ -1429,22 +1428,34 @@ function longPressCardDrag(card,sel,apply){
     timer=setTimeout(function(){
       if(cancelled)return;
       active=true;
+      // Runde 71 (Total-Faltung wie besprochen): beim Aufnehmen wird das ganze Raster
+      // temporär gefaltet (dragfold — NUR Ansicht, COLLAPSED/localStorage/DB bleiben unan-
+      // getastet) und das Packraster auf eine Spalte gestellt (dragfoldgrid). Alle Kacheln
+      // bleiben als Kopf sichtbar, die Einfügestelle ist eindeutig wie im Infos-Tab.
+      // Die gezogene Kachel faltet ebenfalls — sie folgt als kompakter Kopf-Geist und wird
+      // UNTER dem Zeiger zentriert (der alte Greifpunkt lag mitten im Fließtext).
+      // FLIP begleitet Zu- und (in endDrag) Rückklappen weich.
+      flipCapture();
+      wrap.classList.add('dragfoldgrid');
+      wrap.querySelectorAll(sel).forEach(function(el){el.classList.add('dragfold');});
       // Runde 70 (Pointer-Follow wie Keep): die gezogene Karte verlaesst den Fluss — ein
       // unsichtbarer Platzhalter (.dragph) haelt die Flussstelle und wandert mit der
       // Einfuegestelle mit, die Karte selbst wird fixed und folgt exakt dem Zeiger
-      const r=card.getBoundingClientRect();
+      card.classList.add('dragfold');
+      const r=card.getBoundingClientRect(); // gefaltete, eingespaltene Groesse = Geist + Platzhalter
       ph=document.createElement('div');ph.className='dragph';
       const cs=getComputedStyle(card);
       ph.style.width=r.width+'px';ph.style.height=r.height+'px';
       ph.style.margin='0 0 '+cs.marginBottom+' 0';
       wrap.insertBefore(ph,card);
       card.style.boxSizing='border-box';card.style.position='fixed';
-      card.style.left=r.left+'px';card.style.top=r.top+'px';
       card.style.width=r.width+'px';card.style.height=r.height+'px';
       card.style.margin='0';card.style.zIndex='60';
-      gx=lx-r.left;gy=ly-r.top;
+      gx=r.width/2;gy=r.height/2;           // Geist mittig unter Zeiger/Finger
+      card.style.left=(lx-gx)+'px';card.style.top=(ly-gy)+'px';
       card.classList.add('dragging');
-      buildRects();
+      buildRects();                          // Endpositionen der gefalteten Nachbarn (ohne Transform)
+      flipPlay();                            // weiches Zu-Klappen aus den Vorher-Positionen
       // Runde 61: beim Aufnehmen wird NICHT einsortiert — erst ab der ersten Zeigerbewegung,
       // sonst springt die Kachel beim Greifen sofort einen Slot weit
     },LP_MS);
@@ -1521,10 +1532,17 @@ function longPressCardDrag(card,sel,apply){
     }
     function endDrag(){ // Runde 70: Karte zurueck in den Fluss an die Stelle des Platzhalters
       if(!active||!ph)return;
+      // Runde 71: dragfold/dragfoldgrid herunternehmen — jede Karte faellt exakt in ihren
+      // Klapp-Zustand von vor dem Drag zurueck (zu bleibt zu, offen bleibt offen), das
+      // Raster zurueck ins Mehrspalten-Layout; FLIP macht das Entfalten weich
+      flipCapture();
       card.style.position=card.style.left=card.style.top=card.style.width='';
       card.style.height=card.style.margin=card.style.zIndex=card.style.boxSizing='';
       if(ph.parentNode){wrap.insertBefore(card,ph);ph.remove();}
       ph=null;
+      wrap.classList.remove('dragfoldgrid');
+      wrap.querySelectorAll(sel).forEach(function(el){el.classList.remove('dragfold');});
+      flipPlay();
     }
     function cleanup(){
       clearTimeout(timer);
@@ -1701,6 +1719,7 @@ function setDayHidden(key,val){
 function hideDay(key,hidden){
   const label=dayTitle(key);
   DAYHIDDEN[key]=hidden;setDayHidden(key,hidden);
+  const dr=DAYS.find(function(d){return d.day_key===key;});if(dr)dr.hidden=hidden;
   sbUpsert('daynotes',{day_key:key,hidden:hidden},'day_key')
     .then(function(){
       setUndo({kind:'day-hide',id:key,was:!hidden,now:hidden,
@@ -1723,26 +1742,77 @@ function dayDelButton(div,key){
   return del;
 }
 
-// ===== Tages-Notizen (Supabase: daynotes) — RUNDE 51: die Info-/Timing-Zeile ist entfallen =====
-// daynotes liefert nur noch Farbton (color) und Ausblenden (hidden); Inhalte pflegt Hermes als Tasks.
-let DAYCOLORS={};
-function renderDayNotes(){
-  document.querySelectorAll('.day[data-date]').forEach(function(div){
-    const key=div.dataset.date;
-    applyColorAttr(div,DAYCOLORS[key]||null);
-    div.classList.toggle('hiddenday',!!DAYHIDDEN[key]);
-  });
+// ===== Tageskarten (Supabase: daynotes) — RUNDE 71: die Tage sind jetzt dynamisch =====
+// daynotes traegt den ganzen Tag: title (Kopf „Di, 22.12."), ord (Reihenfolge), end_key
+// (Mehrtags-Kacheln wie 24.–26.12., sonst NULL), color, hidden. Die Seite rendert alle Tages-
+// karten daraus; am Ende haengt die Entwurfskarte „＋ Neuer Tag" (ID d<Zeitstempel>, Enter
+// legt an, ↶ nimmt Tag inkl. seiner Tasks zurueck). Inhalte pflegt Hermes als Tasks (day_key).
+let DAYCOLORS={},DAYS=[],DAYFOCUS=null;
+function dayCard(d){
+  const div=document.createElement('div');div.className='day';div.dataset.date=d.day_key;
+  if(d.end_key)div.dataset.end=d.end_key;
+  if(d.color)div.dataset.color=d.color;
+  if(d.hidden)div.classList.add('hiddenday');
+  const h3=document.createElement('h3');h3.textContent=d.title||d.day_key;
+  div.appendChild(h3);
+  const start=d.day_key,end=d.end_key||d.day_key;
+  // Manuell angelegte Tage (ID d<Zeitstempel>) vergleichen als String gegen TODAY (ISO) — 'd…' >
+  // '2026-…', sie bleiben damit immer "Zukunft" (weder past noch today)
+  if(end<TODAY)div.classList.add('past');
+  else if(start<=TODAY&&end>=TODAY)div.classList.add('today');
+  return div;
 }
-function loadDayNotes(){ /* Runde 64: benannt + atomisch ersetzt (Live-Nachzug sieht nie halbvollen Zustand) */
-  sbGet('daynotes?select=day_key,color,hidden')
+// Entwurfskarte „＋ Neuer Tag" am Ende der Tagesliste (Keep-Stil wie Listen/Kacheln)
+function dayDraftCard(){
+  const card=document.createElement('div');card.className='day daydraft';
+  const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
+  const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neuer Tag';
+  card.append(pl,inp);
+  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  function commit(){
+    const v=inp.value.trim();
+    if(!v)return;
+    inp.value='';
+    let maxord=0;DAYS.forEach(function(d){if(d.ord>maxord)maxord=d.ord;});
+    const row={day_key:newId('d'),title:v,ord:maxord+1,end_key:null,color:null,hidden:false};
+    // optimistisch: Karte sofort da, DB im Hintergrund; ↶ loescht spaeter Tag + seine Tasks
+    DAYS.push(row);
+    setUndo({kind:'create',table:'daynotes',id:row.day_key,row:row,label:'Tag „'+v.slice(0,40)+'" anlegen'});
+    DAYFOCUS='new';renderDays();
+    sbUpsert('daynotes',row,'day_key').catch(function(){
+      DAYS=DAYS.filter(function(x){return x.day_key!==row.day_key;});renderDays();});
+  }
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();commit();}
+    else if(e.key==='Escape'){inp.value='';}
+  });
+  inp.addEventListener('blur',commit);
+  return card;
+}
+function renderDays(){
+  const wrap=document.getElementById('tab-days');
+  if(!wrap)return;
+  wrap.innerHTML='';
+  DAYS.slice().sort(function(a,b){return (a.ord||0)-(b.ord||0);})
+    .forEach(function(d){wrap.appendChild(dayCard(d));});
+  const dft=dayDraftCard();
+  wrap.appendChild(dft);
+  if(DAYFOCUS==='new'){dft.querySelector('input').focus();DAYFOCUS=null;}
+  renderTasks();    // Koepfe + Task-Zeilen in die Tageskarten bauen
+  applyCollapsed();
+}
+function loadDays(){ /* Runde 64-Muster: benannt + atomisch — der Live-Nachzug sieht nie einen halbvollen Zustand */
+  sbGet('daynotes?select=day_key,title,ord,end_key,color,hidden')
     .then(function(rows){
+      DAYS=rows||[];
       const c={},h={};
-      rows.forEach(function(r){if(r.color)c[r.day_key]=r.color;if(r.hidden)h[r.day_key]=true;});
-      DAYCOLORS=c;DAYHIDDEN=h;renderDayNotes();
+      DAYS.forEach(function(r){if(r.color)c[r.day_key]=r.color;if(r.hidden)h[r.day_key]=true;});
+      DAYCOLORS=c;DAYHIDDEN=h;
+      renderDays();
     })
     .catch(function(){});
 }
-loadDayNotes();
+loadDays();
 
 // ===== Infos (Supabase: cards) — Kacheln mit Titel + Textblock, keine Punkte mehr (Runde 41) =====
 // Keine Zwischenüberschriften — alle Kacheln stehen in einer Liste untereinander. Kopf (⠿ ▾ Titel
@@ -1926,7 +1996,7 @@ function rtSyncArea(a){
   else if(a==='pack')loadPack();
   else if(a==='infos')loadInfos();
   else if(a==='people')loadPeople();
-  else if(a==='daynotes')loadDayNotes();
+  else if(a==='daynotes')loadDays();   // Runde 71: daynotes traegt jetzt ganze Tage (title/ord) — Tage neu rendern
 }
 function rtBusy(){
   if(document.querySelector('.lpdrag'))return true;            // Kachel wird gerade gezogen
@@ -1995,7 +2065,7 @@ function rtConnect(){
   ws.onerror=function(){}; // auf onerror folgt onclose — dort passiert der Neustart
 }
 function rtResyncAll(){
-  loadTasks();loadPack();loadInfos();loadPeople();loadDayNotes();
+  loadTasks();loadPack();loadInfos();loadPeople();loadDays();
   if(!rtSock||rtSock.readyState===2||rtSock.readyState===3)rtConnect();
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')rtResyncAll();});
