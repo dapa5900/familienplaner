@@ -24,12 +24,21 @@
    fuer die 24px-Schrift. Fuer den Titel deshalb mit Weiss angehoben: 66% Ton + 34% Weiss, violett 55/45
    (es ist der dunkelste Ton). Alle vier gemessen >= 3,1:1. Die Kachel-/Persontoene bleiben unveraendert. */
 --h1sky:#b3cbe3;--h1rose:#e4c2b7;--h1violet:#d1c4e1;--h1mint:#b0d3c1;}
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* RUNDE 83: Tipp-Feedback abgeschafft — auf Mobilgeräten blinkt jedes getippte Element kurz
+   (Tap-Highlight).global transparent. Beim Abbruch-Klick (Rausklicken aus einer offenen UI)
+   unterdrueckt zusaetzlich .abortguard Auswahl-Flash und :active-Nachzug fuer den Abdruck. */
+html.abortguard ::selection{background:transparent}
+html.abortguard{-webkit-user-select:none;user-select:none}
 /* Runde 21: Scrollbahn immer reserviert -> Tabwechsel verschiebt die Seite nicht seitlich.
    Runde 49: scrollbar-gutter allein greift nicht in jedem Browser — overflow-y:scroll erzwingt
    die Bahn in ALLE Tabs (auch wenn die Seite kurz ist), damit TAGE/LISTEN/INFOS identische Breite haben */
-html{scrollbar-gutter:stable;overflow-y:scroll}
-body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
+/* RUNDE 83: overflow-x dicht halten — die Panels werden beim Wisch/Follow per transform
+   verschoben (max 40 px) und erzeugen sonst kurz horizontalen Overflow; auf dem Handy pann
+   die Seite dann seitlich und die sticky Leiste wandert mit ("Wobbeln" beim Tab-Wechsel).
+   Die Leiste selbst hat keinerlei Animation — sie wird nur nicht mehr mitgerissen. */
+html{scrollbar-gutter:stable;overflow-y:scroll;overflow-x:hidden}
+body{margin:0;overflow-x:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
 /* Kopf entfallen (Runde 70): kein Titel-Band mehr — die Leiste ist der neue Seitenanfang */
 .wrap{max-width:860px;margin:0 auto;padding:12px 16px 16px}
 .banner{background:#f7f5f0;border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;font-size:.88rem;margin:14px 0}
@@ -875,6 +884,15 @@ function conflictCol(t){return t==='daynotes'?'day_key':'id';}
 // sich wie bisher. Merker ABORT entsteht bei pointerdown und gilt nur für denselben Gesture
 // (Zeitgrenze 1,5 s — eine abgebrochene Scroll-Geste hinterlässt nichts).
 let ABORT=null;
+// RUNDE 83: zusaetzlich gemerkt: wann ein Feld durch einen Abbruch-Klick geblurrt wurde. Die
+// Commit-Flaesche der Entwurfszeilen wuerde sonst sofort die naechste leere Zeile anwaehlen
+// (Schreibmarke + Tastatur bleiben auf dem Handy stehen) — refocusAllowed() laesst genau
+// diesen einen Nachzug aus. Normales Anlegen per Enter/Rausklick-NUR-ins-Feld bleibt wie bisher.
+let NOFOCUS=0;
+function refocusAllowed(){
+  if(NOFOCUS&&Date.now()-NOFOCUS<1200){NOFOCUS=0;return false;}
+  return true;
+}
 function activeUI(){
   const a=document.activeElement;
   if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable))return {kind:'field',el:a};
@@ -885,6 +903,7 @@ function activeUI(){
 function closeUI(u){
   if(!u)return;
   if(u.kind==='field'){
+    NOFOCUS=Date.now();                              // RUNDE 83: Commit-Flow darf danach NICHT wieder fokussieren
     try{u.el.blur();}catch(e){}                            // blur löst die bestehenden Commit-Handler aus
     // im Personen-Menü steckt das Namensfeld selbst — Commit läuft, dann muss auch das Menü zu
     if(u.el.closest&&u.el.closest('.pmenu'))closePMenu();
@@ -898,6 +917,13 @@ document.addEventListener('pointerdown',function(e){
   const u=activeUI();
   if(!u||u.el.contains(e.target)){ABORT=null;return;} // innerhalb der aktiven UI: ganz normal
   ABORT={kind:u.kind,el:u.el,t:Date.now()};
+  // RUNDE 83: der Abdruck selbst soll GAR nichts auslösen — preventDefault am pointerdown
+  // verhindert Fokus ins Schreibfeld („Neuer Task“ wurde mitauserwählt), Textauswahl,
+  // Tap-Highlight und :active-Blinken der Headline darunter. Die Wächter-Klasse hält 350 ms
+  // vor (Auswahl-Flash / :active-Nachzug), danach ist alles wieder normal.
+  e.preventDefault();
+  const h=document.documentElement;h.classList.add('abortguard');
+  setTimeout(function(){h.classList.remove('abortguard');},350);
 },true);
 document.addEventListener('click',function(e){
   if(!ABORT)return;
@@ -905,6 +931,7 @@ document.addEventListener('click',function(e){
   if(Date.now()-a.t>1500)return;           // Rest einer abgebrochenen Geste — nicht verschlucken
   if(a.el.contains(e.target))return;       // Sicherheit: Klick liegt doch innerhalb
   closeUI(a);
+  try{const s=getSelection();if(s)s.removeAllRanges();}catch(err){}  // RUNDE 83: kein Auswahl-Rest
   e.stopPropagation();e.preventDefault();  // derselbe Tipp löst sonst das nächste Element aus
 },true);
 
@@ -1490,7 +1517,7 @@ function renderTasks(){
       sbUpsert('tasks',{id:tk.id,day_key:key,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
         .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderTasks();});
     });
-    if(PENDINGFOCUS===key){dft.querySelector('input').focus();PENDINGFOCUS=null;}
+    if(PENDINGFOCUS===key){if(refocusAllowed())dft.querySelector('input').focus();PENDINGFOCUS=null;} // RUNDE 83: nach Abbruch-Klick nicht nachfokussieren
     // erledigte Tasks — Umschaltzeile am Ende der Liste, der Block klappt darunter auf (Runde 43)
     const erledigt=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&t.done;})
       .sort(function(a,b){return a.ord-b.ord;});
@@ -1558,7 +1585,7 @@ function renderPack(){
   const cards=PL_LISTS.filter(function(l){return !l.hidden;}).map(function(l){return packCard(l);});
   cards.concat([newListDraft()]).forEach(function(el,i){cols[i%n].appendChild(el);}); // round-robin = links→rechts
   // Fokus erst nach dem Einhaengen setzen (vorher wirkt focus() nicht)
-  if(PENDINGFOCUS==='__newlist'){plWrap.querySelector('.listdraft input').focus();PENDINGFOCUS=null;}
+  if(PENDINGFOCUS==='__newlist'){if(refocusAllowed())plWrap.querySelector('.listdraft input').focus();PENDINGFOCUS=null;} // RUNDE 83
   applyCollapsed();
 }
 // Breakpoint-Wechsel (Tablet drehen, Fenster breiter/schmaeler): Spaltenzahl neu bauen
@@ -1666,6 +1693,17 @@ function longPressCardDrag(card,sel,apply){
     let lastMove=null,lastSide=null; // Anti-Pendel-Sperre (LP_GUARD)
     let autoScroll=null;             // RUNDE 82 (82c): Scroll-Impuls auch bei stehendem Finger
     const wrap=card.closest('.packlist,.infolist')||card.parentNode; /* Raster-Container (Runde 72: Packkarten liegen in .packcol-Spalten) */
+    // RUNDE 83: EIN Setter für die Geist-Position. Aufgerufen bei jeder Zeigerbewegung, nach
+    // jedem Umbruch (place/flipPlay) und in jedem Auto-Scroll-Takt — der Geist darf nie vom
+    // Zeiger abdriften. soft=true nur beim Aufnehmen (weicher Übergang von der alten Lage).
+    function posGhost(soft){
+      if(!active)return;
+      if(soft){
+        card.style.transition='left .12s ease,top .12s ease';
+        setTimeout(function(){card.style.transition='';},150);
+      }else if(card.style.transition)card.style.transition='';
+      card.style.left=(lx-gx)+'px';card.style.top=(ly-gy)+'px';
+    }
     card.classList.add('lpdrag');
     function mdown(ev){ // Kopier-/Auswahl-Modus waehrend des Haltens gar nicht erst entstehen lassen
       if(ev.target.closest('[contenteditable="true"],button,input,textarea'))return;
@@ -1700,9 +1738,19 @@ function longPressCardDrag(card,sel,apply){
       // temporär gefaltet (dragfold — NUR Ansicht, COLLAPSED/localStorage/DB bleiben unan-
       // getastet) und das Packraster auf eine Spalte gestellt (dragfoldgrid). Alle Kacheln
       // bleiben als Kopf sichtbar, die Einfügestelle ist eindeutig wie im Infos-Tab.
-      // Die gezogene Kachel faltet ebenfalls — sie folgt als kompakter Kopf-Geist und wird
-      // UNTER dem Zeiger zentriert (der alte Greifpunkt lag mitten im Fließtext).
+      // Die gezogene Kachel faltet ebenfalls — sie folgt als kompakter Kopf-Geist und bleibt
+      // am Greifpunkt unter dem Zeiger (RUNDE 83, siehe gx/gy unten).
       // FLIP begleitet Zu- und (in endDrag) Rückklappen weich.
+      // RUNDE 83: Wisch-Reste am Panel loswerden — ein Panel mit transform (Follow oder
+      // tin-Einlauf) macht position:fixed RELATIV dazu; der Geist hing dann seitlich vom
+      // Zeiger ab und „sprang weg" (LISTEN und INFOS). Deshalb Transform/Animation weg und
+      // die Wisch-Erkennung für diesen Durchgang aus.
+      const ap=card.closest('.tabpanel');
+      if(ap){ap.classList.remove('tin-l','tin-r');ap.style.transition='';ap.style.transform='';}
+      swp=null;
+      // RUNDE 83: Rect VOR der Faltung merken — der Geist startet exakt dort, wo die Karte lag
+      // (kein Sprung beim Aufnehmen) und gleitet dann in 120 ms zeigertreu unter den Finger.
+      const r0=card.getBoundingClientRect();
       flipCapture();
       wrap.classList.add('dragfoldgrid');
       wrap.querySelectorAll(sel).forEach(function(el){el.classList.add('dragfold');});
@@ -1723,8 +1771,14 @@ function longPressCardDrag(card,sel,apply){
       card.style.boxSizing='border-box';card.style.position='fixed';
       card.style.width=r.width+'px';card.style.height=r.height+'px';
       card.style.margin='0';card.style.zIndex='60';
-      gx=r.width/2;gy=r.height/2;           // Geist mittig unter Zeiger/Finger
-      card.style.left=(lx-gx)+'px';card.style.top=(ly-gy)+'px';
+      // RUNDE 83: Greifpunkt statt Mitten-Zentrierung (vorher gx=w/2, gy=h/2 — das riss die
+      // Karte beim Aufnehmen quer über den Schirm). Der Greifpunkt wird in den gefalteten
+      // Geistkasten geklemmt: der Kopf bleibt unter dem Finger, die Seitenlage bleibt da,
+      // wo angefasst wurde. Start = alte Kartenlage, dann weicher Zug unter den Finger.
+      gx=Math.max(8,Math.min(r.width-8,lx-r.left));
+      gy=Math.max(6,Math.min(r.height-6,ly-r.top));
+      card.style.left=r0.left+'px';card.style.top=r0.top+'px';
+      posGhost(true);
       card.classList.add('dragging');
       buildRects();                          // Endpositionen der gefalteten Nachbarn (ohne Transform)
       flipPlay();                            // weiches Zu-Klappen aus den Vorher-Positionen
@@ -1735,8 +1789,12 @@ function longPressCardDrag(card,sel,apply){
       // und „nach unten ziehen" fand nie statt (genau der LISTEN-Fall des Nutzers)
       autoScroll=setInterval(function(){
         if(!active)return;
+        const y0=window.scrollY;
         if(ly<70)window.scrollBy(0,-14);
         else if(ly>window.innerHeight-70)window.scrollBy(0,14);
+        // RUNDE 83: bei gerolltem Schirm Geist neu ansetzen und die Einfügestelle weiterschieben —
+        // sonst steht der Finger am Rand, die Seite läuft, aber es passiert nichts mehr
+        if(window.scrollY!==y0){posGhost();place(lx+window.scrollX,ly+window.scrollY);}
       },120);
     },LP_MS);
     // x,y = Dokumentkoordinaten des Zeigers; entschieden wird ausschliesslich gegen den Cache
@@ -1766,6 +1824,7 @@ function longPressCardDrag(card,sel,apply){
       else ref.el.parentNode.insertBefore(ph,ref.el.nextSibling); // null = ans Spaltenende
       lastMove={el:ref.el,x:x,y:y};lastSide=before;
       flipPlay();
+      posGhost();                            // RUNDE 83: nach dem Umbruch am Zeiger festhalten
     }
     // FLIP: Positionen aller Kacheln vor dem Umbruch merken, nach dem Umbruch gegenläufig
     // zurückschieben und weich auslaufen lassen — die anderen Kacheln gleiten an ihre neue Stelle.
@@ -1806,10 +1865,11 @@ function longPressCardDrag(card,sel,apply){
         if(Math.abs(lx-sx)<LP_SLOP&&Math.abs(ly-sy)<LP_SLOP)return;
         cancelled=true;clearTimeout(timer);return; // Touch: frueh bewegt = normaler Scroll
       }
-      card.style.left=(lx-gx)+'px';card.style.top=(ly-gy)+'px'; // Karte folgt dem Zeiger (Runde 70)
+      posGhost();                            // Karte folgt dem Zeiger (RUNDE 83: ein Setter)
       place(lx+window.scrollX,ly+window.scrollY); // Dokumentkoordinaten — Cache bleibt gueltig
       if(ly<70)window.scrollBy(0,-14);
       else if(ly>window.innerHeight-70)window.scrollBy(0,14);
+      posGhost();                            // RUNDE 83: nach dem Rollen neu ansetzen
     }
     function endDrag(){ // Runde 70: Karte zurueck in den Fluss an die Stelle des Platzhalters
       if(!active||!ph)return;
@@ -1832,6 +1892,7 @@ function longPressCardDrag(card,sel,apply){
       clearTimeout(timer);
       if(autoScroll){clearInterval(autoScroll);autoScroll=null;}
       card.style.touchAction='';
+      card.style.transition='';              // RUNDE 83: weicher Aufzieh-Uebergang auslaufen lassen
       try{if(card.hasPointerCapture&&card.hasPointerCapture(id))card.releasePointerCapture(id);}catch(err){}
       endDrag();
       window.removeEventListener('pointermove',move);
@@ -1918,7 +1979,7 @@ function packCard(l){
         renderPack();
       });
   });
-  if(PENDINGFOCUS===l.id){dft.querySelector('input').focus();PENDINGFOCUS=null;}
+  if(PENDINGFOCUS===l.id){if(refocusAllowed())dft.querySelector('input').focus();PENDINGFOCUS=null;} // RUNDE 83
   card.appendChild(ul);
   // erledigte Punkte — Umschaltzeile am Ende der Liste, der Block klappt darunter auf (Runde 43)
   erledigte=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&i.done;});
@@ -2355,7 +2416,7 @@ function renderInfos(){
     .forEach(function(c){wrap.appendChild(infoCard(c));});
   const dft=infoDraftCard();
   wrap.appendChild(dft);
-  if(INFOFOCUS==='new'){dft.querySelector('input').focus();INFOFOCUS=null;}
+  if(INFOFOCUS==='new'){if(refocusAllowed())dft.querySelector('input').focus();INFOFOCUS=null;} // RUNDE 83
   applyCollapsed();
 }
 // Kacheln am Griff ziehen: Reihenfolge der Kacheln, Persistenz über cards.ord
