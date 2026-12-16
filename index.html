@@ -1337,13 +1337,19 @@ function personRow(p,onPick){
   del.onclick=function(e){
     e.stopPropagation();
     const n=usedCount(p.id);
-    if(n){del.title='in '+n+' Task(s) verwendet — zuerst umweisen';return;}
+    if(n){ // RUNDE 96: Rueckmeldung unten mittig statt nur Tooltip — auf dem Handy war der Block
+      // unsichtbar („Loschen geht nicht, registriert nicht")
+      del.title='in '+n+' Task(s) verwendet — zuerst umweisen';
+      fstatus('Person „'+(p.name||'?')+'" steckt in '+n+' Task(s) — zuerst umweisen, dann löschen');
+      return;}
     const before={id:p.id,name:p.name,initial:p.initial,color:p.color,ord:p.ord||0,hidden:false};
     sbDelete('people',p.id).then(function(){
       PEOPLE=PEOPLE.filter(function(x){return x.id!==p.id;});
       setUndo({kind:'person-del',row:before,label:'Person „'+p.name+'" löschen'});
       renderTasks();closePMenu();
-    }).catch(function(){});
+    }).catch(function(){ // RUNDE 96: Fehler nicht schlucken — Hinweis unten mittig
+      fstatus('Löschen von „'+(p.name||'?')+'" fehlgeschlagen — keine Verbindung?');
+    });
   };
   function editName(){
     nm.contentEditable='true';nm.focus();
