@@ -7,7 +7,9 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#6e6c69">
+<meta name="theme-color" content="#e9e3d8"> <!-- RUNDE 84: Systembalken = Leistenflaeche (e9e3d8) statt
+     des entfallenen Graphit-Kopfs --band — in der installierten App sitzt der Balken direkt ueber
+     der hellen Leiste und wirke sonst wie ein eigener Streifen ueber dem Header -->
 <title>Familienplaner</title>
 <style>
 :root{--radius:10px;--band:#6e6c69;--bandline:#3f3e3c;--bg:#f2f0ea;--barsurface:#e9e3d8;--card:#fbf7f0;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
@@ -42,7 +44,12 @@ html.abortguard{-webkit-user-select:none;user-select:none}
    selbst zum Scrollcontainer, und die sticky Leiste klebt dann an einem Bereich, der nie scrollt:
    sie wandert mit der Seite nach oben. Darum: nur am html, und dort clip (clip erzeugt keinen
    Scrollcontainer, sticky bleibt am Viewport). hidden nur als Fallback fuer alte Browser. */
-html{scrollbar-gutter:stable;overflow-y:scroll;overflow-x:clip}
+/* RUNDE 84: clip dichtet nur das seitliche SCROLLEN ab — das ELASTISCHE UEBERZIEHEN
+   (Rubber-Banding / Overscroll-Glow auf Android und iOS) bleibt danach moeglich: die ganze
+   Seite wird beim Wisch ein Stueck zur Seite gezogen und federt zurueck, die sticky Leiste
+   wandt sichtbar mit ("Header springt kurz nach links und wieder in die Mitte").
+   overscroll-behavior-x/y:none unterbindet genau dieses Ueberziehen (ab Chrome 102 / Safari 16). */
+html{scrollbar-gutter:stable;overflow-y:scroll;overflow-x:clip;overscroll-behavior-x:none;overscroll-behavior-y:none}
 @supports not (overflow-x:clip){html{overflow-x:hidden}}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
 /* Kopf entfallen (Runde 70): kein Titel-Band mehr — die Leiste ist der neue Seitenanfang */
@@ -54,8 +61,14 @@ body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;b
    darunter durch. Innen 16px oben UND unten (gleicher Abstand zum Bildschirmrand wie zur Kante),
    Inhalt zentriert auf Kartenbreite (.barinner = 860 border-box + 16px Polster = 828 wie .wrap) */
 .tabs{position:sticky;top:0;z-index:30;background-color:var(--barsurface);background-image:var(--paper);
-background-attachment:fixed;background-size:160px;padding:16px 0;margin:0;
+background-size:160px;padding:16px 0;margin:0;transform:translateZ(0);
 border-bottom:1px solid var(--line);box-shadow:0 3px 10px rgba(43,40,35,.16)}
+/* RUNDE 84: zwei Stellschrauben gegen Wackeln auf Mobil. (1) background-attachment:fixed ist
+   entfallen — ein am Viewport festgeklebtes Korn muss bei jeder Viewport-Aenderung (Adressleiste
+   ein-/ausklappen, Overscroll) neu gesetzt werden und hinkt hinterher; die Leistenflaeche ist opak,
+   der Anschluss an das Seitenkorn faellt nicht auf. (2) translateZ(0) hebt die Leiste auf eine
+   eigene Compositor-Ebene: sticky-Positionen haengen dann nicht mehr an der (beim Tab-Wechsel
+   beschaeftigten) Hauptbahn. Unbedenklich: .pmenu/.calpop haengen am body, nicht an der Leiste. */
 /* Runde 72: der Schatten unter der Leiste ist DAUERHAFT (Runde 71 schaltete ihn erst beim
    Scrollen — nach Nutzerwunsch immer sichtbar) und eine Stufe kräftiger: 3px Versatz,
    10px weich, 16 % Tinte — die Leiste liegt sichtbar einen Tick über dem Papier */
@@ -95,6 +108,11 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .bbtn.gone{visibility:hidden}          /* Platz bleibt reserviert, die Nachbarn wandern nicht */
 .tabpanel{display:none;padding-top:12px}
 .tabpanel.on{display:block}
+/* RUNDE 84: touch-action pan-y fuer Panel und Leiste — der Browser darf die Seite bei einer
+   Fingerbewegung seitlich nicht ziehen (Rubber-Banding, Overscroll-Glow, Wisch-zurueck-Effekt).
+   Vertikales Scrollen bleibt, unsere Wisch-Erkennung liest nur den Zeigerweg und braucht kein
+   Panning des Browsers; der Karten-Langpress-Drag setzt waehrend des Drags ohnehin touch-action:none. */
+.tabpanel,.tabs{touch-action:pan-y}
 /* Abschnitts-Pillen (h2) im Infos-Tab sind seit Runde 40 entfallen — dort stehen nur noch die Kacheln */
 /* Runde 44: unten 30px Grundzone — der Farb-Kreis (unten rechts) steht frei unter den Zeilen */
 .day{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 13px;margin-bottom:10px;position:relative} /* Runde 50: Polster + Abstand wie .info (kein vertikaler Sprung zwischen Tabs) */
@@ -485,7 +503,8 @@ document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
   b.onclick=function(){
     if(b.dataset.tab===TAB)return;
     TAB=b.dataset.tab;localStorage.setItem('familienplaner-tab',TAB);
-    applyTab();window.scrollTo(0,0);
+    applyTab();if(window.scrollY>0)window.scrollTo(0,0); /* RUNDE 84: nur bei echtem Scrollstand hochspringen —
+   ein grundloses scrollTo(0,0) bei jedem Wisch lohnt nicht und klappt im Browser die Adressleiste zurueck */
   };
 });
 applyTab();
@@ -537,7 +556,8 @@ document.addEventListener('touchend',function(e){
   if(i<0||i>=TABS.length){panelRelease(p);return;}                   // an den Enden: nichts
   if(p)p.style.transform='';
   TAB=TABS[i];localStorage.setItem('familienplaner-tab',TAB);
-  applyTab();window.scrollTo(0,0);
+  applyTab();if(window.scrollY>0)window.scrollTo(0,0); /* RUNDE 84: nur bei echtem Scrollstand hochspringen —
+   ein grundloses scrollTo(0,0) bei jedem Wisch lohnt nicht und klappt im Browser die Adressleiste zurueck */
   const inn=document.getElementById('tab-'+TAB);
   if(inn){inn.classList.remove('tin-l','tin-r');void inn.offsetWidth;
     inn.classList.add(dx<0?'tin-r':'tin-l');                          // neue Panel kommt aus Wischrichtung
