@@ -20,7 +20,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 - Alternativ: `PATCH /rest/v1/<tabelle>?id=eq.<id>` für ein Einzelupdate.
 - Löschen ist hart: `DELETE /rest/v1/{items|tasks|lists|cards}?id=eq.X` ist erlaubt (anon hat DELETE auf all diesen Tabellen). Eine Liste loeschen nimmt in der UI alle ihre Punkte mit (`DELETE items?list_id=eq.X` zuerst); eine Infos-Kachel ist seit Runde 41 ein Einzeldatensatz und wird direkt geloescht (`DELETE cards?id=eq.X`). Beim Anlegen neuer Listen/Kacheln per API `ord` mitgeben (Sortierung = `ord` aufsteigend). `hidden` bleibt als Reservefeld bestehen, wird von der Seite aber nicht mehr gesetzt oder ausgewertet.
 
-## Tabellen (Stand 15.12.2026)
+## Tabellen (Stand 16.12.2026)
 
 | Tabelle | Spalten | Zweck |
 |---|---|---|
@@ -34,6 +34,8 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 | `cards` | `id text pk, title text, info text, color text, ord int, hidden bool` | Infos-Kacheln im Infos-Tab (seit Runde 41: Titel + EIN Textblock `info`, Zeilenumbruch `\n` = Stichpunkt; eine ebene Liste, keine Zwischenüberschriften; auf der Seite editierbar + ziehbar). Umzugsbestand `ac1/ac2/inf1..inf4`, neue Kacheln `'c' + Date.now()` |
 | `carditems` | `id text pk, card_id text, label text, ord int, hidden bool` | **Legacy-Backup seit Runde 41** — die Punkte sind in `cards.info` zusammengezogen; die Seite liest die Tabelle nicht mehr |
 | `people` | `id text pk, name text, initial text, color text, ord int, hidden bool` | Personen hinter der Task-Zuweisung (seit Runde 24). `tasks.who` = `people.id`; Seed `D` (Daniel), `T` (Tina); neue Personen `p` + Zeitstempel. `initial` leer = Seite nimmt den ersten Buchstaben des Namens. `color` = `rose/amber/lime/mint/sky/violet` oder `NULL` |
+| `meals` | `id text pk, day_key text, title text, color text, ord int, hidden bool` | **ESSEN-Tab (seit Runde 94):** ein Gericht pro Zeile. `day_key` ist HIER KEIN ISO-Datum, sondern die feste Wochenposition `'1'..'7'` (Mo..So) — die sieben Tageskoepfe baut die Seite selbst, sie sind nicht pflegbar und haben keine Tabelle. `ord` = Position unterhalb des Tageskopfs (fortlaufend ab 1 pro Tag). `color` = dieselben sechs Toene oder NULL. Gericht ziehen auf der Seite = Tag-Wechsel (`day_key`) + `ord` neu. **Keine NOT NULL-Falle:** alle Spalten ausser `id` sind nullbar — partielle Upserts (`{id, color}`) sind erlaubt |
+| `mealitems` | `id text pk, meal_id text, label text, done bool, ord int, hidden bool` | Zutaten-Zeilen eines Gerichts (ESSEN-Tab, seit Runde 94) — Verhalten wie Punkte in den Packlisten (Abhaken, ✕, Ziehen; Ziehen in ein anderes Gericht = `meal_id` wechselt). `ord` = Position innerhalb des Gerichts (ab 1). Keine NOT NULL ausser `id` |
 
 ## Label-Konventionen
 
@@ -55,6 +57,8 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 - `people`: Bestand `D`, `T`; neue Personen `'p' + Date.now()` (Millisekunden), z. B. `p1765700100123`. `initial` maximal zwei Buchstaben (Großbuchstaben), Spaltenbreiten auf der Seite gehen bis zwei Zeichen.
 - `cards`: Umzugsbestand `ac1/ac2/inf1..inf4` (IDs behalten); neue Kacheln `'c' + Date.now()`, z. B. `c1765700300123`.
 - `carditems`: **Legacy seit Runde 41** — Umzugsbestand `ci_ac1_1` … `ci_inf4_2` bleibt als Backup stehen, wird von der Seite nicht mehr gelesen; Details gehören in `cards.info`.
+- `meals`: Seed-Dummys `m1..m8` (Runde 94); neue Gerichte `'m' + Date.now()` (Millisekunden). `day_key` = `'1'..'7'` (Mo..So), **kein ISO-Datum**.
+- `mealitems`: Seed-Dummys `mi1..mi33`; neue Zutaten `'mi' + Date.now()`.
 - `lists.hidden=true` blendet eine ganze Liste aus; die Items bleiben unverändert erhalten.
 
 ## Regeln für Hermes
@@ -167,4 +171,13 @@ curl -X POST ".../rest/v1/people?on_conflict=id" -H ... \
   -d '{"id":"p1765700220","name":"Alfie","initial":"A","color":"mint","ord":3,"hidden":false}'
 curl -X POST ".../rest/v1/tasks?on_conflict=id" -H ... \
   -d '{"id":"tk1765700100123","who":"p1765700220"}'
+
+#ESSEN-Tab (Runde 94): Gericht anlegen (day_key '1'..'7' = Mo..So, KEIN ISO-Datum; ord = Position unter dem Tageskopf)
+curl -X POST ".../rest/v1/meals?on_conflict=id" -H ... \
+  -d '{"id":"m1765700400123","day_key":"3","title":"Kartoffelsuppe","ord":3,"hidden":false}'
+#Zutat zu einem Gericht anlegen (meal_id = meals.id; ord = Position in der Zutat(enliste) des Gerichts)
+curl -X POST ".../rest/v1/mealitems?on_conflict=id" -H ... \
+  -d '{"id":"mi1765700400456","meal_id":"m1765700400123","label":"Kartoffeln","ord":1,"hidden":false}'
+#Gericht auf anderen Tag schieben (Partien-Upsert ok — Spalten bis auf id nullbar)
+curl -X POST ".../rest/v1/meals?on_conflict=id" -H ... -d '{"id":"m4","day_key":"5"}'
 ```

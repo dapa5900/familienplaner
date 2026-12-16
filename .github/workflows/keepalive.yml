@@ -41,7 +41,7 @@ jobs:
           url="https://myecfezqculekkiovsyb.supabase.co/rest/v1"
           key="sb_publishable_0bXH0qv97WXWEyuec0aZKw_h37atRJn"   # oeffentlicher Publishable-Key (steht in index.html)
           stamp=$(date -u +%Y-%m-%d_%H%M)
-          for t in daynotes tasks items lists cards people; do
+          for t in daynotes tasks items lists cards people meals mealitems; do
             rows=$(curl -sS --max-time 30 -H "apikey: $key" -H "Authorization: Bearer $key" -H "cache-control: no-store" "$url/$t?select=*")
             if ! echo "$rows" | jq -e 'type=="array"' >/dev/null 2>&1; then
               echo "::error::Schnappschuss $t: unerwartete Antwort (kein JSON-Array)"; exit 1

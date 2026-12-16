@@ -90,6 +90,21 @@ Bestandsbeispiel (so soll es aussehen): Task-Label
 ⇒ Anzeige: „📅 23.12." / „📍 Kino Toni" / „Kinokarten besorgen". Info-Kachel-Wäsche-Zeile
 `27.12. Waschen in Jülich (So, bei Daniels Bruder — muss bis zur Abreise 29.12. trocken sein)`.
 
+## Essensregeln (ESSEN-Tab, seit Runde 94 — bei Essensinhalten anwenden)
+
+1. **Woche ist fest, keine Datumsbindung.** Ein Gericht ist immer einem Wochentag zugeordnet:
+   `meals.day_key` = `'1'..'7'` (Mo..So) — KEIN ISO-Datum. Die sieben Tagesköpfe existieren immer;
+   ein leerer Tag ist ok.
+2. **Ein Gericht = eine `meals`-Zeile, Zutaten = `mealitems`-Zeilen** (eine pro Zeile, kurze
+   Einkaufswörter wie „Mehl", „Dosentomaten" — Mengen nur wenn nötig im Text, z. B. „1kg Kartoffeln").
+   Zutaten nicht in einen Textblock zusammenfassen.
+3. **Realistisch und vorkochbar:** Reste-/Einfach-Küche bevorzugen (die Familie kocht abends nach
+   der Arbeit); pro Tag höchstens zwei Gerichte (Alternativen), nicht mehr.
+4. **Kein `**`, keine Emoji, keine `[[…]]`-Links in Gericht-/Zutatentexten** — der ESSEN-Tab ist
+   reine Struktur (Orts-/Datums-Links gehören in die Tabs TAGE und INFOS).
+5. Reihenfolge: `ord` pro Tag/Zutatenliste fortlaufend ab 1 (Muster wie Listen/Punkte);
+   Umbenennen = `title`/`label` per Upsert.
+
 ## Lern-Loop (verbindlich)
 
 Wenn der Nutzer bei einer Diktatur etwas korrigiert oder eine Präferenz äußert (Mengen, Verteilung,
