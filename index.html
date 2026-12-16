@@ -550,13 +550,31 @@ function sbDeleteWhere(table,col,id){
 }
 // Rueckgaengig/Wiederholen (Runde 26): zwei Stapel mit je bis zu 10 Schritten — ein Knopf in der
 // Leiste springt zwischen ↶ und ↷. Jeder Schritt merkt beide Richtungen (was/now bzw. row/rowAfter).
-// Eine neue Aktion verwirft den Wiederhol-Stapel; ein Reload leert beide Stapel.
+// Eine neue Aktion verwirft den Wiederhol-Stapel.
+// Runde 78: beide Stapel liegen in sessionStorage DES TABS — ein Reload (auch PWA-Neustart
+// per Aktualisieren) loescht sie nicht mehr; ein Tab-Schließen leert sie (sessionStorage-Lebensdauer).
+// Pro Tab gilt ein eigener Stapel — ein anderes Geraet sieht unsere Schritte nie.
+// Einträge können älter sein als der aktuelle DB-Stand (anderes Gerät hat inzwischen geändert) —
+// die Schritte sind idempotent gebaut (Upsert/DELETE), Undo wirkt dann auf den letzten eigenen Stand.
 const UNDO_MAX=10;
+const UKEY='familienplaner-undo', RKEY='familienplaner-redo';
+function saveUndo(){
+  try{sessionStorage.setItem(UKEY,JSON.stringify(UNDO_STACK));sessionStorage.setItem(RKEY,JSON.stringify(REDO_STACK));}catch(e){}
+}
+function loadUndo(){
+  try{
+    const u=JSON.parse(sessionStorage.getItem(UKEY)||'[]'),r=JSON.parse(sessionStorage.getItem(RKEY)||'[]');
+    if(Array.isArray(u))UNDO_STACK=u.filter(function(x){return x&&typeof x.kind==='string';}).slice(-UNDO_MAX);
+    if(Array.isArray(r))REDO_STACK=r.filter(function(x){return x&&typeof x.kind==='string';}).slice(-UNDO_MAX);
+  }catch(e){}
+}
 let UNDO_STACK=[],REDO_STACK=[],APPLYING=false;
+loadUndo();renderUndo();
 function setUndo(entry){
   UNDO_STACK.push(entry);
   if(UNDO_STACK.length>UNDO_MAX)UNDO_STACK.shift();
   REDO_STACK.length=0;
+  saveUndo();
   renderUndo();
 }
 // Runde 28: zwei Knöpfe nebeneinander — jeder Klick = ein Schritt in die Richtung des Knopfs,
@@ -723,7 +741,7 @@ function doStep(redo){
   APPLYING=true;
   applyStep(u,redo?'redo':'undo').then(function(){
     stack.pop();(redo?UNDO_STACK:REDO_STACK).push(u);
-    APPLYING=false;renderUndo();
+    APPLYING=false;renderUndo();saveUndo(); // R78: auch die Wanderung zwischen den Stapeln sichern
   }).catch(function(err){
     APPLYING=false;
     plStatus.textContent=(err&&err.message==='person-in-use')
