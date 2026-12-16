@@ -458,6 +458,37 @@ document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
 });
 applyTab();
 
+// ===== Runde 79: Tabs per Wisch wechseln (mobil) =====
+// Wisch nach links -> Tab rechts daneben (TAGE->LISTEN->INFOS), Wisch nach rechts -> zurueck.
+// Bedingungen: ein Finger, Dauer <= 400 ms, Weg >= 64 px und >= 2,2x der vertikale Weg.
+// Die Zeitgrenze ist der Drag-Schutz: ein echter Kachel-Drag beginnt erst bei LP_MS=400 und
+// endet spaeter — er wird nie als Wisch gewertet. Kein preventDefault: vertikales Scrollen
+// bleibt unberuehrt. Offener Kalender-/Personen-/Farb-Popper oder fokussiertes Schreibfeld =>
+// kein Wechsel; an den Enden (TAGE/INFOS) passiert nichts.
+const SWIPE_MS=400,SWIPE_DX=64,SWIPE_RATIO=2.2;
+let swp=null;
+document.addEventListener('touchstart',function(e){
+  if(e.touches.length!==1){swp=null;return;}
+  const el=document.activeElement;
+  if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.isContentEditable)){swp=null;return;}
+  if(document.querySelector('.swatches,.pmenu,.calpop')){swp=null;return;}
+  const t=e.touches[0];
+  swp={x:t.clientX,y:t.clientY,t:Date.now()};
+},{passive:true});
+document.addEventListener('touchend',function(e){
+  if(!swp)return;
+  const t=e.changedTouches&&e.changedTouches[0];if(!t){swp=null;return;}
+  const dx=t.clientX-swp.x,dy=t.clientY-swp.y,dur=Date.now()-swp.t;
+  swp=null;
+  if(dur>SWIPE_MS)return;                                            // Kachel-Drag (>= LP_MS): kein Wisch
+  if(Math.abs(dx)<SWIPE_DX||Math.abs(dx)<SWIPE_RATIO*Math.abs(dy))return;
+  const i=TABS.indexOf(TAB)+(dx<0?1:-1);
+  if(i<0||i>=TABS.length)return;                                     // an den Enden: nichts
+  TAB=TABS[i];localStorage.setItem('familienplaner-tab',TAB);
+  applyTab();window.scrollTo(0,0);
+},{passive:true});
+document.addEventListener('touchcancel',function(){swp=null;},{passive:true});
+
 // Runde 72: der Sticky-Hook (Runden 30/71, Klasse .stuck) ist entfallen — der Schatten
 // unter der Leiste sitzt jetzt statisch am Element, schaltet sich nicht mehr ein/aus.
 
