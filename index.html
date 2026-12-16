@@ -1861,7 +1861,8 @@ function dayDraftCard(){
   const card=document.createElement('div');card.className='day daydraft';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const bt=document.createElement('span');bt.className='calbtn';bt.title='Datum wählen — der Tag wird angelegt und nach Datum einsortiert';
-  bt.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg>'; // Chevron wie die Kopf-Carets
+  // RUNDE 76: Kalender-Glyph — identische Pfade wie der Leisten-Knopf „Vergangene Tage" (#toggle-past)
+  bt.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg>';
   const lb=document.createElement('span');lb.className='draftlabel';lb.textContent='Neuer Tag';
   card.append(pl,bt,lb);
   card.addEventListener('click',function(e){openCalPop(e.clientX,e.clientY,addDayByDate);});
