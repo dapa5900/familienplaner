@@ -159,6 +159,11 @@ a.lnk{color:inherit;font-weight:650;text-decoration:none;overflow-wrap:anywhere}
  Emoji zwar intern farbig, der Filter macht daraus nachweislich nur Grautoene. Nachjustieren =
  nur diese eine Regel (z.B. Kontrast/Helligkeit ergaenzen). */
 a.lnk .lnkemo{filter:grayscale(1) contrast(1.08)}
+/* RUNDE 89: Orts-Link in Tasks/Punkten als EIGENE Zeile unter dem Text (span.mapline, display:block)
+ — Task-Text und Ort getrennt greifbar, der Ort steht als einziehbare Zeile unter seinem Task;;
+ 📍-Vorzeichen + Klick-Regeln unverändert. Nur Tasks/Punkte nutzen den Modus, Info-Blöcke bleiben
+ inline. */
+.lbl .mapline{display:block;margin-top:2px}
 li a{color:inherit}
 /* Wer-Bubble (Runde 40): ohne gewaehlten Ton neutral in Kachelfarbe — die fest verdrahteten
    Pastellklassen fuer D/T sind entfallen, Ton kommt allein aus people.color */
@@ -435,9 +440,11 @@ li.dragging{opacity:.35}
    Icons der Leiste: 32px, Radius --radius, Off-White-Flaeche, 2px-Ring, 1px feine dunkle
    Aussenlinie, 2px-Linienpfeil nach oben. RUNDE 86: etwas weiter von der Display-Ecke abgerueckt
    (20/24 px) und er erscheint schon beim Anfang des Abwaertsscrollens (ab ~100 px) — nicht erst,
-   wenn die erste Kachel ganz unter der Leiste ist. Unsichtbar = nicht anklickbar (visibility);
-   waehrend eines Kachel-Drags bleibt er ausgeblendet. */
-#toTop{position:fixed;right:20px;bottom:24px;z-index:35;width:32px;height:32px;padding:0;
+   wenn die erste Kachel ganz unter der Leiste ist. RUNDE 89 (Nutzer: zu nah an der Kachel):
+   right 20 -> 31 px — Knopf-Mittellinie = Mittellinie der ✕-Spalte der Zeilen (gemessene Distanz
+   Kartenkante -> ✕-Mitte 30,8 px; Knopfmitte = right+16, auf dem Handy Diff ~0).
+   Unsichtbar = nicht anklickbar (visibility); waehrend eines Kachel-Drags bleibt er ausgeblendet. */
+#toTop{position:fixed;right:31px;bottom:24px;z-index:35;width:32px;height:32px;padding:0;
   background:var(--card);color:var(--muted);border:2px solid var(--card);border-radius:var(--radius);
   box-shadow:0 0 0 1px rgba(43,40,35,.45),0 3px 10px rgba(43,40,35,.16);cursor:pointer;
   display:inline-flex;align-items:center;justify-content:center;
@@ -1456,9 +1463,9 @@ function itemCal(it){
   return calEvent(it.label,(l?l.title:'Packliste')+' — Packpunkt','');
 }
 function cardCal(c){return calEvent(c.info,c.title+' — Information','',c.title);}
-function fillLabel(span,label,cal){
+function fillLabel(span,label,cal,mapline){
   span.textContent='';
-  const re=/\[\[([^\]|]+)\|([^\]]+)\]\]|\*\*([^*]+)\*\*/g;let last=0,m;
+  const re=/\[\[([^\]|]+)\|([^\]]+)\]\]|\*\*([^*]+)\*\*/g;let last=0,m;const maps=[];
   const addText=function(txt){                  // Datumsbrocken im Fließtext verlinken
     if(!cal||!txt){span.appendChild(document.createTextNode(txt));return;}
     let i=0,t;D_TOKEN.lastIndex=0;
@@ -1480,16 +1487,20 @@ function fillLabel(span,label,cal){
   while((m=re.exec(label))!==null){
     if(m.index>last)addText(label.slice(last,m.index));
     if(m[1]===undefined){
-      const b=document.createElement('b');span.appendChild(b);addTextIn(b,m[3]);
+      // RUNDE 89: **...\/** wird NICHT mehr gefettet (Nutzer: zu viel Hervorhebung im Text) —
+      // der Inhalt erscheint als normaler Fließtext (auch kein Kursiv); Datums-Links darin bleiben.
+      addText(m[3]);
     }
+    else if(mapline)maps.push(m);     // RUNDE 89: Orts-Link als EIGENE Zeile unter dem Text
     else span.appendChild(linkEl(m[2],IC_PIN,m[1],m[1]+' — Karte oeffnen'));
     last=re.lastIndex;
   }
   if(last<label.length)addText(label.slice(last));
-  function addTextIn(node,txt){                 // wie addText, fuegt in ein anderes Element ein
-    if(!cal){node.textContent=txt;return;}
-    const host=span;span=node;addText(txt);span=host;
-  }
+  maps.forEach(function(mm){
+    const ln=document.createElement('span');ln.className='mapline';
+    ln.appendChild(linkEl(mm[2],IC_PIN,mm[1],mm[1]+' — Karte oeffnen'));
+    span.appendChild(ln);
+  });
 }
 
 // ===== Drag & Drop (Pointer-Events; Griff ✥ am Zeilenanfang; auch per Touch) =====
@@ -1610,7 +1621,7 @@ function taskRow(tk,doneBlock){
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in anderen Tag verschieben';
   const cb=document.createElement('span');cb.className='cb';cb.title=doneBlock?'Wieder offen machen':'Abhaken';
   const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Bearbeiten';
-  fillLabel(lbl,tk.label,taskCal(tk));
+  fillLabel(lbl,tk.label,taskCal(tk),true);   // RUNDE 89: Orts-Link als eigene Zeile unter dem Task
   li.append(hnd,cb,lbl);
   initDrag(li,hnd,'task');
   const ctrls=document.createElement('span');ctrls.className='ctrls';
@@ -1698,8 +1709,8 @@ function openTaskEditor(lbl,tk){
     if(!editing)return;
     editing=false;lbl.contentEditable='false';
     const v=lbl.textContent.trim();
-    if(!cancelled&&v&&v!==tk.label){tk.label=v;fillLabel(lbl,v,taskCal(tk));sbUpsert('tasks',{id:tk.id,label:v}).catch(function(){});}
-    else fillLabel(lbl,tk.label,taskCal(tk));
+    if(!cancelled&&v&&v!==tk.label){tk.label=v;fillLabel(lbl,v,taskCal(tk),true);sbUpsert('tasks',{id:tk.id,label:v}).catch(function(){});}
+    else fillLabel(lbl,tk.label,taskCal(tk),true);
   });
 }
 let SHOWDONE={};
@@ -2264,7 +2275,7 @@ function itemRow(it,doneBlock){
   const li=document.createElement('li');li.className='it';li.dataset.id=it.id;
   if(doneBlock)li.classList.add('done');
   const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Umbenennen';
-  fillLabel(lbl,it.label,itemCal(it)); /* RUNDE 85: Punkte wie Fließtext — Markup und Datums-Links jetzt auch hier */
+  fillLabel(lbl,it.label,itemCal(it),true); /* RUNDE 85: Punkte wie Fließtext — Markup und Datums-Links jetzt auch hier; RUNDE 89: Orts-Link als eigene Zeile */
   const cb=document.createElement('span');cb.className='cb';cb.title=doneBlock?'Wieder offen machen':'Abhaken';
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in andere Liste verschieben';
   li.append(hnd,cb,lbl);
@@ -2299,8 +2310,8 @@ function attachItemLabel(lbl,it){
   lbl.addEventListener('blur',function(){
     lbl.contentEditable='false';
     const v=lbl.textContent.trim();
-    if(!cancelled&&v&&v!==it.label){it.label=v;fillLabel(lbl,v,itemCal(it));sbUpsert('items',{id:it.id,label:v}).catch(function(){});}
-    else fillLabel(lbl,it.label,itemCal(it));
+    if(!cancelled&&v&&v!==it.label){it.label=v;fillLabel(lbl,v,itemCal(it),true);sbUpsert('items',{id:it.id,label:v}).catch(function(){});}
+    else fillLabel(lbl,it.label,itemCal(it),true);
   });
 }
 // ===== Tageskarten: ✕ = hartesLöschen (RUNDE 82) + Auto-Ausblenden (82f; daynotes.hidden) =====

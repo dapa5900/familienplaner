@@ -58,6 +58,27 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
 - Bei neuen mehrtägigen Blöcken: erst Tage anlegen (ISO-`day_key`, `ord` nach Datum einordnen),
   dann Tasks verteilen — nie Tasks an einen nicht existierenden Tag hängen.
 
+## Formatierungsregeln für Inhalte (vom Nutzer gesetzt, 16.12. — Runde 89; bei JEDEM Inhalt anwenden)
+
+1. **Datum kommt in der Zeile nach vorn.** Jede Zeile, die einen Termin/Zeitraum enthält, beginnt
+   mit dem Datumsbrocken, dahinter die Info: `23.12.–02.01. Berlin`, `22.12. letzter Schultag (Di)`,
+   `27.12. Waschen in Jülich (…)`. Nie mitten im Satz — so stehen alle Kalender-Links in einer
+   senkrechten Spalte und springen nicht im Text umher.
+2. **Orts-Link ans Ende, Action nach vorn.** Task-/Punkt-Label: erst der Handlungs-Text, das
+   `[[Name|URL]]`-Markup als Ortsangabe steht am Ende des Labels (als eigener Markup-Baustein, nicht
+   mitten im Satz). Die Seite rendert daraus automatisch eine **eigene Ortszeile mit 📍 unter dem
+   Text** („Bücher zurückbringen …" / darunter „📍 Heinrich-Böll-Bibliothek"). Pro Task höchstens
+   ein Orts-Link; die Adresse steckt nur in der Maps-URL, der Linktext ist der Familienname des Ortes.
+3. **Kein Fett, kein Kursiv in Inhaltstexten.** `**…**` wird von der Seite nicht mehr gefettet und
+   soll nicht mehr geschrieben werden (wirkt zu unruhig). Ausgenommen sind nur die festen
+   UI-Überschriften (Kachelköpfe, Tagesdaten). Hervorhebung entsteht allein durch Links
+   (Vorzeichen 📅/📍, halb fetter Schnitt) — sonst nichts.
+
+Bestandsbeispiel (so soll es aussehen): Task-Label
+`Kino-Tickets für den Kindergeburtstag besorgen — liegt auf dem Weg von der Bibliothek [[Kino Toni|https://…]]`
+⇒ Anzeige: Task-Text, darunter eigene Zeile „📍 Kino Toni". Info-Kachel-Wäsche-Zeile
+`27.12. Waschen in Jülich (So, bei Daniels Bruder — muss bis zur Abreise 29.12. trocken sein)`.
+
 ## Lern-Loop (verbindlich)
 
 Wenn der Nutzer bei einer Diktatur etwas korrigiert oder eine Präferenz äußert (Mengen, Verteilung,
