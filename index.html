@@ -328,9 +328,10 @@ li.dragging{opacity:.35}
    Kalender (.calpop, Papeterie-Optik, unten). Das native date-Eingabefeld ist entfallen. */
 .day.daydraft{cursor:pointer}
 .daydraft .draftlabel{color:var(--faint)} /* R75: Icon steht vor dem Text — linksbuendig, kein flex:1 mehr */
-.calbtn{flex:none;width:16px;height:16px;border:1.5px solid #8d8478;border-radius:4px;background:var(--card);
-  display:inline-flex;align-items:center;justify-content:center;color:var(--muted)} /* Kasten identisch den Kopf-Caret-Kaesten (R57/58) */
-.calbtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* RUNDE 77: nacktes Kalender-Icon ohne Kasten — hoehenparallel zum Platzhaltertext.
+   (Kasten mit Rand/Radius wie in R74–76 entfallen; Abstand kommt aus dem Karten-gap:10px) */
+.calbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.calbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* ===== Runde 74: eigener Kalender-Popper statt Browser-Popup (nur Feld+Icon waren themebar) =====
    Aufbau wie .pmenu (Flaeche --card, 1px #8d8478, Radius --radius), Monatsraster Montag zuerst,
    Kopf mit Linien-Chevrons, „Heute" als Sprung; Klick auf einen Tag legt sofort an */
