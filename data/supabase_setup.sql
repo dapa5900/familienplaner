@@ -381,6 +381,7 @@ insert into public.daynotes (day_key, title, ord) values
   ('2026-12-27','So, 27.12.',12),
   ('2026-12-29','Di, 29.12.',13),
   ('2026-12-30','Mi, 30.12.',14),
-  ('2027-01-02','Sa, 2.1.2027',15)
+  ('2026-12-31','Do, 31.12.',15),  -- vom Nutzer per Datums-Picker angelegt (16.12.)
+  ('2027-01-02','Sa, 2.1.2027',16)
 on conflict (day_key) do update
   set title = excluded.title, ord = excluded.ord;

@@ -325,6 +325,22 @@ li.dragging{opacity:.35}
 .listdraft input.draftinput:focus,.daydraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
 /* Runde 72: Datums-Waehler in der Tages-Entwurfskarte — sieht aus wie die Entwurfszeilen */
 .daydraft input[type="date"]{width:auto;max-width:170px;flex:none}
+/* Runde 73: das Feld ans Papeterie-Design — leere Segmente (tt.mm.jjjj) im Einheits-Grau
+   --faint wie alle Platzhalter, Fokus auf Tinte; das Kalender-Icon als dezentes graues
+   Linien-Icon (Hover/Fokus heller). Das Popup selbst ist browser-nativ und nicht faerbbar.
+   Chrome zeigt im leeren Datum-Feld immer sein locales mm/dd/yyyy — das passt nicht zum
+   Blatt. Loesung: leeres Feld (required + invalid) blendet die/native-Segmente aus, dahinter
+   sitzt unsere eigene Prompt „tt.mm.jjjj"; tippt der Nutzer komplett, erscheinen die Segmente
+   wieder (und der change-Handler legt sofort an). */
+.daydraft input[type="date"]::-webkit-datetime-edit{color:var(--faint)}
+.daydraft input[type="date"]:focus::-webkit-datetime-edit{color:var(--ink)}
+.daydraft input[type="date"]:invalid::-webkit-datetime-edit{opacity:0}
+.daydraft input[type="date"]::-webkit-calendar-picker-indicator{opacity:.45;cursor:pointer}
+.daydraft input[type="date"]:hover::-webkit-calendar-picker-indicator,
+.daydraft input[type="date"]:focus::-webkit-calendar-picker-indicator{opacity:.8}
+.daydraft .datewrap{position:relative;display:inline-flex;align-items:center;flex:none}
+.daydraft .dateprompt{position:absolute;left:5px;right:22px;top:0;display:flex;align-items:center;height:100%;
+   color:var(--faint);pointer-events:none;user-select:none}
 /* Runde 72: kurz Akzent-Ring auf einer frisch angelegten/angesprungenen Tageskarte */
 @keyframes newflash{from{box-shadow:0 0 0 2px var(--accent)}to{box-shadow:0 0 0 2px rgba(74,68,60,0)}}
 .day.newflash{animation:newflash 1.2s ease-out}
@@ -424,6 +440,9 @@ document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
     if(b.dataset.tab===TAB)return;
     TAB=b.dataset.tab;localStorage.setItem('familienplaner-tab',TAB);
     applyTab();window.scrollTo(0,0);
+    // Runde 73: im unsichtbaren Raster waren die Hoehen nicht messbar — beim Wechsel in den
+    // Listen-Tab wird nachbalanciert (packRebalance prueft selbst, ob es was zu tun gibt)
+    if(TAB==='lists')packRebalance();
   };
 });
 applyTab();
@@ -472,7 +491,7 @@ function applyCollapsed(){
     b.title=zu?'Alle Karten ausklappen':'Alle Karten einklappen';
   }
 }
-function saveCollapsed(){localStorage.setItem('familienplaner-collapsed',JSON.stringify(COLLAPSED));applyCollapsed();}
+function saveCollapsed(){localStorage.setItem('familienplaner-collapsed',JSON.stringify(COLLAPSED));applyCollapsed();packRebalance();} // Runde 73: nach dem Klappen balanciert das Packraster sanft neu
 function toggleCollapsed(key){
   const i=COLLAPSED.indexOf(key);
   if(i>=0)COLLAPSED.splice(i,1);else COLLAPSED.push(key);
@@ -1304,25 +1323,98 @@ loadTasks();
 const plWrap=document.getElementById('packlist');
 const plStatus=document.getElementById('packlist-status');
 let PL_LISTS=[],PL_ITEMS=[],SHOWDONEL={};
-// ===== Runde 72: Packraster zeilenweise (links→rechts) =====
-// Drei Flex-Spalten (.packcol); die logische Reihenfolge (lists.ord) wird round-robin
-// verteilt: Position 1,2,3 sitzen in Reihe 1 (Spalten 1–3), 4,5,6 in Reihe 2 usw.
-// Spaltenzahl wie gewohnt: ab 641 px = 3, 431–640 px = 2, bis 430 px = 1.
+// ===== Runde 72: Packraster zeilenweise; RUNDE 73: hoehenbalancierte Abschnitte =====
+// Drei Flex-Spalten (.packcol). Die logische Reihenfolge (lists.ord) bleibt die pflegbare
+// Drag-Reihenfolge; verteilt wird sie in ZUSAMMENHAENGENDEN Abschnitten, deren Hoehen moeglichst
+// gleich sind (Min-Max-Partition): die lange Liste bekommt die Spalte mit dem meisten Platz,
+// die Seite wird kuerzer, und unter kurzen Karten bleiben keine Restloecher. Die erste Karte
+// steht immer oben links, die ersten Karten fuellen die obere Reihe links→rechts. Bei
+// Karten <= Spaltenzahl: eine pro Spalte (wie R72). Spaltenzahl: ab 641 px = 3, 431–640 = 2, sonst 1.
 function packColsCount(){
   if(window.matchMedia('(min-width:641px)').matches)return 3;
   return window.matchMedia('(min-width:431px)').matches?2:1;
 }
 function packColDivs(wrap){return [].slice.call(wrap.querySelectorAll(':scope > .packcol'));}
-// logische Sequenz aus den Spalten rekonstruieren (zeilenweise verzahnen) — für Commit + Drag
+// logische Sequenz aus den Spalten: bei Abschnitt-Verteilung ist das die DOM-Folge Spalte fuer
+// Spalte (Spalte 1 von oben nach unten, dann Spalte 2, ...) — fuers Commit + die Drag-Faltung
 function packSeq(wrap){
-  const cols=packColDivs(wrap).map(function(c){return [].slice.call(c.children);});
-  const seq=[];for(let r=0;;r++){let any=false;cols.forEach(function(c){if(c[r]){seq.push(c[r]);any=true;}});if(!any)break;}
+  const seq=[];packColDivs(wrap).forEach(function(c){[].slice.call(c.children).forEach(function(el){seq.push(el);});});
   return seq;
 }
-// alle Kacheln (aktuelle DOM-Sequenz) round-robin in die Spalten verteilen
-function packFlow(wrap){
+// Kartenhoehen h[] auf n Spalten verteilen: minimiert die hoehste Spalte (Branch & Bound).
+// Anordnung bleibt erhalten: die Karten einer Spalte folgen ihrer logischen Reihenfolge, die
+// Spalten selbst sortieren nach ihrer ersten Karte (links = friueste). Das laesst z.B. eine
+// lange Liste oben in eine eigene Spalte starten, statt sie hinter eine kurze zu haengen.
+// Bei mehr als 11 Karten wird gerundet verteilt (m ist hier aber winzig: Listen + Entwurfskarte).
+function packPartition(h,n){
+  const m=h.length;
+  if(m<=n){const one=[];for(let k=0;k<n;k++)one.push(k<m?[k]:[]);return one;}
+  if(m>11){const rr=[];for(let k=0;k<n;k++)rr.push([]);h.forEach(function(x,i){rr[i%n].push(i);});return rr;}
+  let best=null,bestMax=Infinity;
+  const bins=[];for(let k=0;k<n;k++)bins.push({sum:0,idx:[]});
+  function rec(i,curMax){
+    if(curMax>=bestMax)return;                       // pruning
+    if(i===m){
+      const mx=Math.max.apply(null,bins.map(function(b){return b.sum;}));
+      if(mx<bestMax){bestMax=mx;best=bins.map(function(b){return b.idx.slice();});}
+      return;
+    }
+    for(let k=0;k<n;k++){
+      const b=bins[k],wasEmpty=b.idx.length===0,ns=b.sum+h[i];
+      b.sum=ns;b.idx.push(i);
+      rec(i+1,Math.max(curMax,ns));
+      b.idx.pop();b.sum=ns-h[i];
+      if(wasEmpty)break;                             // leere Spalten sind austauschbar — nur die erste probieren
+    }
+  }
+  rec(0,0);
+  if(!best){const rr=[];for(let k=0;k<n;k++)rr.push([]);h.forEach(function(x,i){rr[i%n].push(i);});return rr;}
+  best.sort(function(a,b){return (a[0]===undefined?1/0:a[0])-(b[0]===undefined?1/0:b[0]);});
+  return best;
+}
+// Elementhoehen inkl. Kartenabstand (margin-bottom 10px, Runde 50) — erzwungen ein Layout
+function packHeights(els){
+  return els.map(function(el){const mb=parseFloat(getComputedStyle(el).marginBottom);return el.offsetHeight+(isNaN(mb)?0:mb);});
+}
+// die aktuelle DOM-Sequenz (eine Spalte oder verstreut) hoehenbalanciert in die Spalten flechten
+// (seq = logische Reihenfolge; ohne Angabe die DOM-Folge — beim Drag ist die eh die einspaltige Folge)
+function packFlow(wrap,seq){
   const cols=packColDivs(wrap);if(cols.length<2)return;
-  packSeq(wrap).forEach(function(el,i){cols[i%cols.length].appendChild(el);});
+  const els=seq||packSeq(wrap);
+  packPartition(packHeights(els),cols.length).forEach(function(b,k){
+    b.forEach(function(idx){cols[k].appendChild(els[idx]);});
+  });
+}
+// RUNDE 73: bei der Balancierung ist die DOM-Folge (Spalte fuer Spalte) NICHT mehr die logische
+// Reihenfolge — die logische folgt lists.ord (PL_LISTS), die Entwurfskarte steht am Ende
+function packLogicalSeq(wrap){
+  const els=PL_LISTS.filter(function(l){return !l.hidden;})
+    .map(function(l){return wrap.querySelector('.info[data-list="'+l.id+'"]');}).filter(Boolean);
+  const dr=wrap.querySelector('.listdraft');
+  if(dr)els.push(dr);
+  return els;
+}
+// die Sequenz, die der letzte Pack-Drag in der einspaltigen Vorschau gebaut hat — der Commit
+// liest sie, weil das Raster danach schon wieder balanciert (DOM-Folge != logische Folge) ist
+let LASTPACKSEQ=null;
+// RUNDE 73: sanftes Neu-Balancieren (nach Klappwechsel / Tab-Wechsel) mit Mini-FLIP wie beim Drag;
+// im unsichtbaren Raster ist nichts messbar — dann einfach nichts tun (beim Tab-Wechsel wird nachgeholt)
+function packRebalance(){
+  if(!plWrap||plWrap.offsetParent===null)return;
+  const els=[].slice.call(plWrap.querySelectorAll('.packcol > *'));
+  if(els.length<2)return;
+  const before=els.map(function(el){return el.getBoundingClientRect();});
+  packFlow(plWrap,packLogicalSeq(plWrap));
+  els.forEach(function(el,i){
+    const a=before[i],b=el.getBoundingClientRect();
+    const dx=a.left-b.left,dy=a.top-b.top;
+    if(!dx&&!dy)return;
+    el.style.transition='none';el.style.transform='translate('+dx+'px,'+dy+'px)';
+    requestAnimationFrame(function(){
+      el.style.transition='transform .14s ease';el.style.transform='';
+      setTimeout(function(){el.style.transition='';},220);
+    });
+  });
 }
 function loadPack(){
   Promise.all([sbGet('lists?select=*&order=ord.asc'),sbGet('items?select=*&order=ord.asc')])
@@ -1335,10 +1427,22 @@ function renderPack(){
   for(let i=0;i<n;i++){const c=document.createElement('div');c.className='packcol';plWrap.appendChild(c);cols.push(c);}
   const cards=PL_LISTS.filter(function(l){return !l.hidden;}).map(function(l){return packCard(l);});
   const nd=newListDraft();
-  cards.concat([nd]).forEach(function(el,i){cols[i%n].appendChild(el);}); // round-robin = links→rechts
+  const els=cards.concat([nd]);
+  // Runde 73: erst alle in Spalte 1 haengen (ein Layout-Pass), Klapp-Zustaende setzen, dann
+  // Hoehen messen und hoehenbalanciert verteilen. Ist das Raster gerade unsichtbar (anderer
+  // Tab), nichts messbar — dann bleibt R72-Round-Robin, und beim Wechsel in den Listen-Tab
+  // balanciert packRebalance nach.
+  els.forEach(function(el){cols[0].appendChild(el);});
+  applyCollapsed(); // vor dem Messen — die Balance rechnet mit den echten (geklappten) Hoehen
+  if(n>1&&plWrap.offsetParent!==null){
+    packPartition(packHeights(els),n).forEach(function(b,k){
+      b.forEach(function(idx){cols[k].appendChild(els[idx]);});
+    });
+  }else{
+    els.forEach(function(el,i){cols[i%n].appendChild(el);});
+  }
   // Fokus erst nach dem Einhaengen setzen (vorher wirkt focus() nicht)
   if(PENDINGFOCUS==='__newlist'){nd.querySelector('input').focus();PENDINGFOCUS=null;}
-  applyCollapsed();
 }
 // Breakpoint-Wechsel (Tablet drehen, Fenster breiter/schmaeler): Spaltenzahl neu bauen
 ['(min-width:641px)','(min-width:431px)'].forEach(function(q){
@@ -1480,7 +1584,7 @@ function longPressCardDrag(card,sel,apply){
       // Runde 72: beim Packraster gehoert einspaltig machen zum Umzug — alle Kacheln
       // (inkl. Entwurfskarte) in logischer Sequenz in Spalte 1 sammeln, Rest bleibt leer
       const flowHost=wrap.classList.contains('packlist')?wrap.querySelector(':scope > .packcol'):wrap;
-      if(flowHost!==wrap)packSeq(wrap).forEach(function(el){flowHost.appendChild(el);});
+      if(flowHost!==wrap)(wrap.classList.contains('packlist')?packLogicalSeq(wrap):packSeq(wrap)).forEach(function(el){flowHost.appendChild(el);});
       // Runde 70 (Pointer-Follow wie Keep): die gezogene Karte verlaesst den Fluss — ein
       // unsichtbarer Platzhalter (.dragph) haelt die Flussstelle und wandert mit der
       // Einfuegestelle mit, die Karte selbst wird fixed und folgt exakt dem Zeiger
@@ -1586,9 +1690,10 @@ function longPressCardDrag(card,sel,apply){
       ph=null;
       wrap.classList.remove('dragfoldgrid');
       wrap.querySelectorAll(sel).forEach(function(el){el.classList.remove('dragfold');});
-      // Runde 72: Packraster zurueck — die lineare Drag-Sequenz wird round-robin in die
-      // Mehrspalten-Verteilung geflochten (1,2,3 = Reihe 1 ...); FLIP gleitet weich
-      if(wrap.classList.contains('packlist'))packFlow(wrap);
+      // Runde 72/73: Packraster zurueck — die lineare Drag-Sequenz wird hoehenbalanciert in
+      // die Spalten geflochten; FLIP gleitet weich. Vorher die lineare Sequenz merken: der
+      // Commit braucht sie, die balancierte DOM-Folge ist nicht mehr die logische Reihenfolge
+      if(wrap.classList.contains('packlist')){LASTPACKSEQ=packSeq(wrap);packFlow(wrap,LASTPACKSEQ);}
       flipPlay();
     }
     function cleanup(){
@@ -1624,11 +1729,12 @@ function initListLongPress(card){
 // Runde 60: Der Drag hat die Karte live einsortiert — beim Loslassen nur die geänderten
 // ord-Werte speichern und einen Undo-Schritt ("reorder") mit Vorher/Nachher ablegen
 function commitListOrder(card){
-  // Runde 72: die Karten liegen in .packcol-Spalten — die logische Reihenfolge wird
-  // zeilenweise aus den Spalten verzahnt (packSeq); das ist genau die Sequenz, die der
-  // Drag in der einspaltigen Vorschau gebaut hat (endDrag hat sie round-robin zurückgeflochten)
+  // Runde 72/73: die Karten liegen hoehenbalanciert in .packcol-Spalten — die DOM-Folge ist
+  // nicht mehr die logische Reihenfolge. Der Commit liest deshalb die lineare Sequenz des
+  // Drags (LASTPACKSEQ, von endDrag vor dem Zurueckflechten gemerkt)
   const wrap=card.closest('.packlist');
-  const ids=packSeq(wrap).filter(function(c){return c.dataset.list;}).map(function(c){return c.dataset.list;});
+  const seq=LASTPACKSEQ||packSeq(wrap);LASTPACKSEQ=null;
+  const ids=seq.filter(function(c){return c.dataset.list;}).map(function(c){return c.dataset.list;});
   const reordered=ids.map(function(i){return PL_LISTS.find(function(l){return l.id===i;});}).filter(Boolean);
   const lists=reordered.concat(PL_LISTS.filter(function(l){return reordered.indexOf(l)<0;}));
   const changed=[];
@@ -1830,10 +1936,20 @@ function dayDraftCard(){
   const card=document.createElement('div');card.className='day daydraft';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const inp=document.createElement('input');inp.type='date';inp.className='draftinput';
+  inp.required=true; // leeres Feld = :invalid -> die falschen locales Segmente (mm/dd/yyyy) sind CSS-seitig unsichtbar
   inp.lang='de'; // Anzeige dd.MM.yyyy unabhaengig von der Browser-Sprache
   inp.title='Datum wählen — der Tag wird angelegt und nach Datum einsortiert';
-  card.append(pl,inp);
-  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  // Unsere Platzhalter-Prompt hinter dem (leeren) Feld — siehe CSS .dateprompt
+  const w=document.createElement('span');w.className='datewrap';
+  const pr=document.createElement('span');pr.className='dateprompt';pr.textContent='tt.mm.jjjj';
+  w.append(pr,inp);
+  card.append(pl,w);
+  card.addEventListener('mousedown',function(e){if(e.target!==inp)e.preventDefault();});
+  // Runde 73: Klick irgendwo auf die Entwurfskarte oeffnet direkt den Kalender (kein Tippen)
+  card.addEventListener('click',function(e){
+    if(e.target===inp)return;
+    try{inp.showPicker();}catch(err){inp.focus();}
+  });
   function commit(){
     const v=inp.value;
     inp.value='';
