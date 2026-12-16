@@ -1,6 +1,6 @@
 {
   "name": "Familienplaner",
-  "short_name": "Planer",
+  "short_name": "Familienplaner",
   "description": "Familien-Reise- und Urlaubsplaner",
   "start_url": "./",
   "scope": "./",

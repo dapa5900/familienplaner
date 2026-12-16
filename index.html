@@ -49,7 +49,12 @@ html.abortguard{-webkit-user-select:none;user-select:none}
    Seite wird beim Wisch ein Stueck zur Seite gezogen und federt zurueck, die sticky Leiste
    wandt sichtbar mit ("Header springt kurz nach links und wieder in die Mitte").
    overscroll-behavior-x/y:none unterbindet genau dieses Ueberziehen (ab Chrome 102 / Safari 16). */
-html{scrollbar-gutter:stable;overflow-y:scroll;overflow-x:clip;overscroll-behavior-x:none;overscroll-behavior-y:none}
+/* RUNDE 86: die Senkrecht-Sperre (overscroll-behavior-y:none) ist bewusst entfernt:
+   Chrome auf Android nutzt das Ueberziehen oben als "Nach unten ziehen zum Aktualisieren" —
+   mit -y:none war dieser Reload in der installierten Web-App gesperrt. Senkrechtes Gummi
+   oben/unten ist Normalverhalten und verschiebt die Leiste nicht seitlich; das Wabbeln von
+   Runde 84 bleibt ueber -x:none und touch-action pan-y gesperrt. */
+html{scrollbar-gutter:stable;overflow-y:scroll;overflow-x:clip;overscroll-behavior-x:none}
 @supports not (overflow-x:clip){html{overflow-x:hidden}}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background-color:var(--bg);background-image:var(--paper);background-attachment:fixed;background-size:160px;color:var(--ink);line-height:1.45}
 /* Kopf entfallen (Runde 70): kein Titel-Band mehr — die Leiste ist der neue Seitenanfang */
@@ -136,14 +141,14 @@ li.done span:not(.handle):not(.cb):not(.ctrls){text-decoration:line-through;colo
 .who{display:inline-flex;align-items:center;justify-content:center;font-size:.66rem;width:20px;height:18px;border-radius:99px;white-space:nowrap;flex:none;background:var(--card);color:var(--ink);font-style:normal}
 li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus):not(.hsp){flex:1}
 li .ctrls{flex:none}
-/* RUNDE 85: klickbare Textstellen (Karten- und Kalender-Links) — selbe Farbe wie der umgebende
-   Text (getoente Kacheln aendern sich also nicht), nur ein Schnitt fetter, keine Unterlinie;
-   davor ein Mini-Icon im Linienstil. inline-flex + flex-wrap: das Icon bleibt am Wortanfang,
-   lange Namen duerfen trotzdem innerhalb des Links umbrechen. */
-a.lnk{color:inherit;font-weight:650;text-decoration:none;display:inline-flex;align-items:center;
- flex-wrap:wrap;column-gap:4px;row-gap:0}
-a.lnk .lnkicon{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:2;
- stroke-linecap:round;stroke-linejoin:round}
+/* RUNDE 85/86: klickbare Textstellen (Karten- und Kalender-Links) — selbe Farbe wie der
+   umgebende Text (getoente Kacheln aendern sich also nicht), nur ein Schnitt fetter,
+   keine Unterlinie; Vorzeichen = Emoji im Linktext (📅 Termin, 📍 Karte). */
+a.lnk{color:inherit;font-weight:650;text-decoration:none;overflow-wrap:anywhere} /* RUNDE 86: normaler
+ Fliesstext statt Flex-Box — die Box hob den Linktext hoeher als die Umgebung und lange Namen
+ sprangen als ganzes Stueck in die naechste Zeile. Vorzeichen ist jetzt ein Emoji-Zeichen im
+ Linktext (Renderer setzt es): automatisch auf Schriftlinie und Zeilenhoehe, bricht mitten in
+ der Zeile um, der Link bleibt ein durchgehender Klickbereich */
 li a{color:inherit}
 /* Wer-Bubble (Runde 40): ohne gewaehlten Ton neutral in Kachelfarbe — die fest verdrahteten
    Pastellklassen fuer D/T sind entfallen, Ton kommt allein aus people.color */
@@ -416,12 +421,13 @@ li.dragging{opacity:.35}
   background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);padding:7px 12px;
   font-size:.82rem;color:var(--ink);box-shadow:0 6px 18px rgba(43,40,35,.16);
   pointer-events:none;transition:opacity .35s}
-/* RUNDE 85: Nach-oben-Knopf — schwebend rechts unten (Daumen-reichbar), im Look der Aktions-Icons
-   der Leiste: 32px, Radius --radius, Off-White-Flaeche, 2px-Ring, 1px feine dunkle Aussenlinie,
-   2px-Linienpfeil nach oben. Er erscheint erst, wenn die erste Kachel des aktuellen Tabs
-   vollstaendig unter die Leiste gewandert ist — unsichtbar ist er auch nicht anklickbar
-   (visibility), und waehrend eines Kachel-Drags bleibt er ausgeblendet. */
-#toTop{position:fixed;right:14px;bottom:16px;z-index:35;width:32px;height:32px;padding:0;
+/* RUNDE 85/86: Nach-oben-Knopf — schwebend rechts unten (Daumen-reichbar), im Look der Aktions-
+   Icons der Leiste: 32px, Radius --radius, Off-White-Flaeche, 2px-Ring, 1px feine dunkle
+   Aussenlinie, 2px-Linienpfeil nach oben. RUNDE 86: etwas weiter von der Display-Ecke abgerueckt
+   (20/24 px) und er erscheint schon beim Anfang des Abwaertsscrollens (ab ~100 px) — nicht erst,
+   wenn die erste Kachel ganz unter der Leiste ist. Unsichtbar = nicht anklickbar (visibility);
+   waehrend eines Kachel-Drags bleibt er ausgeblendet. */
+#toTop{position:fixed;right:20px;bottom:24px;z-index:35;width:32px;height:32px;padding:0;
   background:var(--card);color:var(--muted);border:2px solid var(--card);border-radius:var(--radius);
   box-shadow:0 0 0 1px rgba(43,40,35,.45),0 3px 10px rgba(43,40,35,.16);cursor:pointer;
   display:inline-flex;align-items:center;justify-content:center;
@@ -504,39 +510,28 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 const pastBtn = document.getElementById('toggle-past');
 const peopleBtn = document.getElementById('people');
 
-// ===== RUNDE 85: Nach-oben-Knopf =====
-// Sichtbar erst, wenn die ERSTE SICHTBARE Kachel des aktuellen Tabs vollstaendig unter die Leiste
-// gewandert ist (gemessen, nicht ab einem festen Pixelwert). Klick springt sofort an den Anfang
-// (kein Animieren — Nutzervorgabe). Unsichtbar = nicht anklickbar; waehrend eines Kachel-Drags weg.
-// Steht bewusst ganz oben: applyPast()/applyTab() rufen totopSoon() schon beim Start.
+// ===== RUNDE 85/86: Nach-oben-Knopf =====
+// RUNDE 86 (Nutzervorgabe): er kommt schon, wenn man ANFÄNGT nach unten zu scrollen (ab 100 px
+// Scrolltiefe) — die Kachel-/Leisten-Messung aus 85 ist entfallen (war zu spaet und erzeugte den
+// Eindruck, es plopper zwischendurch was). Klick springt sofort an den Anfang (kein Animieren).
+// Unsichtbar = nicht anklickbar (visibility); waehrend eines Kachel-Drags bleibt er weg.
 const TOTOP=document.getElementById('toTop');
 let totopRaf=0;
 function totopCheck(){
   if(!TOTOP)return;
   if(document.querySelector('.lpdrag')){TOTOP.classList.remove('on');return;}
-  const p=document.querySelector('.tabpanel.on');
-  if(!p){TOTOP.classList.remove('on');return;}
-  // ausgeblendete Kacheln (z.B. vergangene Tage) haben kein Rechteck und waeren sonst immer "weg"
-  let first=null;
-  const ks=p.querySelectorAll('.day,.info');
-  for(let i=0;i<ks.length;i++){if(ks[i].offsetParent!==null){first=ks[i];break;}}
-  const bar=document.querySelector('.tabs');
-  if(!first||!bar){TOTOP.classList.remove('on');return;}
-  const bb=bar.getBoundingClientRect(),fr=first.getBoundingClientRect();
-  TOTOP.classList.toggle('on',fr.bottom<=bb.bottom-4);
+  TOTOP.classList.toggle('on',window.scrollY>100);
 }
 function totopSoon(){if(totopRaf)return;totopRaf=requestAnimationFrame(function(){totopRaf=0;totopCheck();});}
 window.addEventListener('scroll',totopSoon,{passive:true});
 window.addEventListener('resize',totopSoon);
 TOTOP.onclick=function(){window.scrollTo(0,0);totopCheck();};
-// Nachzahlen, wenn Kacheln verschwinden/entstehen (die erste Kachel wechselt ohne Scroll-Ereignis)
-try{new MutationObserver(totopSoon).observe(document.querySelector('.wrap'),{childList:true,subtree:true});}catch(e){}
 
 let showPast = localStorage.getItem('familienplaner-show-past') === 'true';
 function applyPast() {
   document.body.classList.toggle('show-past', showPast);
   pastBtn.title = showPast ? 'Vergangene Tage verbergen' : 'Vergangene Tage anzeigen';
-  totopSoon();   // RUNDE 85: mit eingeblendeten Vergangenheitstagen ist eine andere Kachel die erste
+  totopSoon();   // RUNDE 86: Sicherheits-Nachzug (Regel selbst ist scrollY-basiert)
 }
 pastBtn.onclick = () => {
   showPast = !showPast;
@@ -557,7 +552,7 @@ function applyTab(){
   // "Vergangene Tage" und "Personen" betreffen nur die Tages-Kachel — Platz in der Leiste bleibt reserviert
   pastBtn.classList.toggle('gone',TAB!=='days');
   peopleBtn.classList.toggle('gone',TAB!=='days');
-  totopSoon();   // RUNDE 85: Nach-oben-Knopf haengt an der ersten Kachel des aktiven Tabs
+  totopSoon();   // RUNDE 86: Nachzug beim Tab-Wechsel (Regel ist scrollY-basiert)
 }
 document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
   b.onclick=function(){
@@ -1319,18 +1314,20 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
   return li;
 }
 
-// ===== RUNDE 85: klickbare Textstellen in Fließtext =====
-// [[Text|URL]] -> Karten-Link (Pin-Icon), **Text** -> Fettdruck,
-// Datumsangabe -> Kalender-Link (Kalender-Icon, oeffnet Google-Kalender vorausgefuellet).
+// ===== RUNDE 85/86: klickbare Textstellen in Fließtext =====
+// [[Text|URL]] -> Karten-Link (📍), **Text** -> Fettdruck,
+// Datumsangabe -> Kalender-Link (📅, oeffnet Google-Kalender vorausgefuellt).
 // Datums-Links entstehen NUR, wenn ein Termin-Kontext mitgegeben wird (task/punkt/Info-Block) —
 // Tageskoepfe und Kachel-Titel bekommen ihn nicht und bleiben damit reine Beschriftung.
-var IC_CAL='<svg class="lnkicon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg>';
-var IC_PIN='<svg class="lnkicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.3c6.1-6 6.4-9.3 6.4-11.4A6.4 6.4 0 0 0 5.6 9.9c0 2.1.3 5.4 6.4 11.4z"/><circle cx="12" cy="9.8" r="2.4"/></svg>';
+// RUNDE 86: Vorzeichen sind Emoji-Zeichen IM Linktext (kein SVG-Kaestchen mehr) — dadurch sitzt
+// alles automatisch auf Schriftlinie/Zeilenhoehe der Umgebung und lange Namen brechen mitten in
+// der Zeile um. Geschuetztes Leerzeichen (U+00A0) klebt das Emoji an das erste Wort.
+var IC_CAL='\u{1F4C5}';  // 📅 Termin
+var IC_PIN='\u{1F4CD}';  // 📍 Karte
 function linkEl(href,icon,txt,title){
   const a=document.createElement('a');a.className='lnk';a.href=href;a.target='_blank';a.rel='noopener';
   if(title)a.title=title;
-  a.innerHTML=icon+'<span></span>';
-  a.lastChild.textContent=txt;
+  a.textContent=icon+'\u00A0'+txt;
   a.addEventListener('click',function(e){e.stopPropagation();});   // oeffnet NICHT den Text-Editor
   return a;
 }
