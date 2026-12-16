@@ -385,3 +385,16 @@ insert into public.daynotes (day_key, title, ord) values
   ('2027-01-02','Sa, 2.1.2027',16)
 on conflict (day_key) do update
   set title = excluded.title, ord = excluded.ord;
+
+-- RUNDE 81: Fangnetz 'backups' — der Keepalive-Workflow (Actions) schreibt taeglich pro Tabelle
+-- einen JSON-Schnappschuss (id = JJJJ-MM-TT_HHMM_tabelle, auf conflict ueberschreibt gleich-minute),
+-- Schnappuesse aelter 14 Tage rueumt der Workflow selbst per DELETE auf.
+-- Wiederherstellung: Rezept in docs/hermes-api.md. Grants: nur SELECT/INSERT/UPDATE/DELETE fuer anon.
+create table if not exists public.backups(
+  id text primary key,
+  tbl text not null,
+  rows jsonb not null,
+  at timestamptz not null default now()
+);
+create index if not exists backups_at_idx on public.backups(at);
+grant select, insert, update, delete on public.backups to anon;
