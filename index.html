@@ -1997,29 +1997,32 @@ function longPressCardDrag(card,sel,apply){
     const id=e.pointerId,sx=e.clientX,sy=e.clientY,touch=e.pointerType==='touch';
     let lx=sx,ly=sy;
     let active=false,timer=null,cancelled=false,flipOld=null;
-    let ph=null;                    // Runde 70: Platzhalter im Fluss; RUNDE 92: Geist am Anker (siehe unten)
+    let ph=null,gx=0,gy=0; // Runde 70: Platzhalter im Fluss + greifpunktgenaue Karten-Begleitung (RUNDE 93)
     let rects=null,byEl=null;        // Nachbar-Geometrie in Dokumentkoordinaten (Cache, Runde 61)
     let lastMove=null,lastSide=null; // Anti-Pendel-Sperre (LP_GUARD)
     let autoScroll=null;             // RUNDE 82 (82c): Scroll-Impuls auch bei stehendem Finger
     const wrap=card.closest('.packlist,.infolist')||card.parentNode; /* Raster-Container (Runde 72: Packkarten liegen in .packcol-Spalten) */
-    // RUNDE 92 (Nutzer: hakeliges Verschieben in LISTEN): der Geist verankert an der GEFALTETEN
-    // Lage der Kachel — nicht mehr „unter dem Finger". Eine hoch geöffnete, weit unten gegriffene
-    // Kachel springt nach der Faltung/Umspaltung sonst über fremde Kacheln nach unten (der absolute
-    // Finger lag über ihnen), und Aufwaerts-Ziehen ging nur mit Umweg. Ab dem Aufloesen zaehlt nur
-    // noch der RELATIVE Zeigerweg (Delta seit pointerdown); place() entscheidet gegen die Geist-Mitte.
-    let ax=0,ay=0;                  // Anker = gefaltete Kartenlage beim Aufnehmen (client)
-    function ghostCx(){return ax+card.offsetWidth/2+(lx-sx)+window.scrollX;}
-    function ghostCy(){return ay+card.offsetHeight/2+(ly-sy)+window.scrollY;}
+    // RUNDE 93 (Nutzer-Rueckmeldung auf 92): der Geist folgt WIEDER dem Finger — greifpunktgenau
+    // unter dem Zeiger (gx/gy, in den gefalteten Geistkasten geklemmt wie in RUNDE 83). Die
+    // Anker-Variante aus 92 (Geist an der gefalteten Heim-Position, nur relatives Delta) war
+    // visuell falsch: die Karte klebte nicht am Finger. Dass die Kachel beim ersten Zug an die
+    // Fingerstelle springt, ist gewollt — der Nutzer will von DORT aus weiterschieben. Neu gegen-
+    // ueber 83 ist nur die Entscheidungsgrundlage: place() rechnet gegen die GEIST-MITTE
+    // (ghostCx/ghostCy) — „wo bin ich im Stapel" und „was muss weichen" nutzen dieselbe sichtbare
+    // Position der gezogenen Kachel. Das gab die Hakelfreiheit aus 92; die Trefferzonen selbst
+    // kommen weiter aus der Layout-Box (rectOf), damit FLIP sie nicht verschiebt.
+    function ghostCx(){return lx-gx+card.offsetWidth/2+window.scrollX;}
+    function ghostCy(){return ly-gy+card.offsetHeight/2+window.scrollY;}
     // RUNDE 83: EIN Setter für die Geist-Position. Aufgerufen bei jeder Zeigerbewegung, nach
     // jedem Umbruch (place/flipPlay) und in jedem Auto-Scroll-Takt. soft=true nur beim Aufnehmen
-    // (weicher Zug von der alten Lage an den Anker). RUNDE 92: Position = Anker + Zeiger-Delta.
+    // (weicher Zug von der alten Lage unter den Finger). RUNDE 93: Position = Finger − Greifpunkt.
     function posGhost(soft){
       if(!active)return;
       if(soft){
         card.style.transition='left .12s ease,top .12s ease';
         setTimeout(function(){card.style.transition='';},150);
       }else if(card.style.transition)card.style.transition='';
-      card.style.left=(ax+lx-sx)+'px';card.style.top=(ay+ly-sy)+'px';
+      card.style.left=(lx-gx)+'px';card.style.top=(ly-gy)+'px';
     }
     card.classList.add('lpdrag');
     function mdown(ev){ // Kopier-/Auswahl-Modus waehrend des Haltens gar nicht erst entstehen lassen
@@ -2094,11 +2097,11 @@ function longPressCardDrag(card,sel,apply){
       card.style.boxSizing='border-box';card.style.position='fixed';
       card.style.width=r.width+'px';card.style.height=r.height+'px';
       card.style.margin='0';card.style.zIndex='60';
-      // RUNDE 92: Anker setzen — der Geist startet an der alten Kartenlage (r0, kein Sprung beim
-      // Greifen) und gleitet in 120 ms an die eigene GEFALTETE Lage; ab dann folgt er dem relativen
-      // Zeigerweg (posGhost: Anker + Delta). Die Greifpunkt-Klemmerei aus RUNDE 83 entfällt:
-      // entscheidend ist nicht mehr, WO der Finger liegt, sondern WIE WEIT er sich bewegt.
-      ax=r.left;ay=r.top;
+      // RUNDE 93: Greifpunkt in den gefalteten Geistkasten klemmen (wie RUNDE 83) — der Geist
+      // startet bei r0 (kein Sprung beim Greifen) und gleitet in 120 ms zeigertreu unter den
+      // Finger; ab dann gilt: Kopf unter dem Finger, entschieden gegen die Geist-Mitte.
+      gx=Math.max(8,Math.min(r.width-8,lx-r.left));
+      gy=Math.max(6,Math.min(r.height-6,ly-r.top));
       card.style.left=r0.left+'px';card.style.top=r0.top+'px';
       posGhost(true);
       card.classList.add('dragging');
@@ -2114,14 +2117,13 @@ function longPressCardDrag(card,sel,apply){
         const y0=window.scrollY;
         if(ly<70)window.scrollBy(0,-14);
         else if(ly>window.innerHeight-70)window.scrollBy(0,14);
-        // RUNDE 83: bei gerolltem Schirm Geist neu ansetzen und die Einfügestelle weiterschieben —
+        // RUNDE 93: bei gerolltem Schirm Geist am Finger halten und die Einfügestelle nachziehen —
         // sonst steht der Finger am Rand, die Seite läuft, aber es passiert nichts mehr.
-        // RUNDE 92: die Einfügestelle folgt der Geist-Mitte (Anker + Delta + Rollstand)
         if(window.scrollY!==y0){posGhost();place(ghostCx(),ghostCy());}
       },120);
     },LP_MS);
-    // x,y = Dokumentkoordinaten der Geist-Mitte (RUNDE 92; vorher roher Zeiger); entschieden
-    // wird ausschliesslich gegen den Cache
+    // x,y = Dokumentkoordinaten der Geist-Mitte (RUNDE 92/93 — die sichtbare Position der
+    // gezogenen Kachel, nicht der nackte Zeiger); entschieden wird ausschliesslich gegen den Cache
     function place(x,y){
       if(!rects||!rects.length)return;
       let ref=null;
@@ -2189,11 +2191,11 @@ function longPressCardDrag(card,sel,apply){
         if(Math.abs(lx-sx)<LP_SLOP&&Math.abs(ly-sy)<LP_SLOP)return;
         cancelled=true;clearTimeout(timer);return; // Touch: frueh bewegt = normaler Scroll
       }
-      posGhost();                            // Karte folgt dem relativen Zeigerweg (RUNDE 92)
-      place(ghostCx(),ghostCy());            // RUNDE 92: entschieden wird gegen die Geist-Mitte
+      posGhost();                            // Karte folgt dem Finger (RUNDE 93: greifpunktgenau)
+      place(ghostCx(),ghostCy());            // entschieden wird gegen die Geist-Mitte
       if(ly<70)window.scrollBy(0,-14);
       else if(ly>window.innerHeight-70)window.scrollBy(0,14);
-      posGhost();                            // RUNDE 83/92: nach dem Rollen neu ansetzen
+      posGhost();                            // nach dem Rollen neu ansetzen
     }
     function endDrag(){ // Runde 70: Karte zurueck in den Fluss an die Stelle des Platzhalters
       if(!active||!ph)return;
