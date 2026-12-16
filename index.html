@@ -136,7 +136,15 @@ li.done span:not(.handle):not(.cb):not(.ctrls){text-decoration:line-through;colo
 .who{display:inline-flex;align-items:center;justify-content:center;font-size:.66rem;width:20px;height:18px;border-radius:99px;white-space:nowrap;flex:none;background:var(--card);color:var(--ink);font-style:normal}
 li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus):not(.hsp){flex:1}
 li .ctrls{flex:none}
-li a{color:var(--accent)}
+/* RUNDE 85: klickbare Textstellen (Karten- und Kalender-Links) — selbe Farbe wie der umgebende
+   Text (getoente Kacheln aendern sich also nicht), nur ein Schnitt fetter, keine Unterlinie;
+   davor ein Mini-Icon im Linienstil. inline-flex + flex-wrap: das Icon bleibt am Wortanfang,
+   lange Namen duerfen trotzdem innerhalb des Links umbrechen. */
+a.lnk{color:inherit;font-weight:650;text-decoration:none;display:inline-flex;align-items:center;
+ flex-wrap:wrap;column-gap:4px;row-gap:0}
+a.lnk .lnkicon{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:2;
+ stroke-linecap:round;stroke-linejoin:round}
+li a{color:inherit}
 /* Wer-Bubble (Runde 40): ohne gewaehlten Ton neutral in Kachelfarbe — die fest verdrahteten
    Pastellklassen fuer D/T sind entfallen, Ton kommt allein aus people.color */
 /* Wer-Bubble (Runde 24): weisser Ring + feine dunkle Aussenlinie wie die Farb-Kreise — per box-shadow,
@@ -180,7 +188,7 @@ i.who{cursor:pointer}
 .infotext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 55px;font-size:.93rem;cursor:text;overflow-wrap:anywhere} /* Runde 48: wie die Task-Zeilen; Runde 50: Glyphkante = Titelkante (neues Raster); Runde 83b: lange Maps-URLs brechen innerhalb der Spalte um */
 .infotext[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
 .infotext.empty{color:var(--faint)}
-.infotext a{color:var(--accent)}
+.infotext a{color:inherit} /* RUNDE 85: klickbar durch Schnitt + Icon, nicht durch Farbe */
 .infotext b{color:var(--ink)}
 .info.irowdraft{display:flex;align-items:center;gap:10px;padding-top:9px;padding-bottom:9px}
 .warn{color:#9a6b00}
@@ -408,6 +416,20 @@ li.dragging{opacity:.35}
   background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);padding:7px 12px;
   font-size:.82rem;color:var(--ink);box-shadow:0 6px 18px rgba(43,40,35,.16);
   pointer-events:none;transition:opacity .35s}
+/* RUNDE 85: Nach-oben-Knopf — schwebend rechts unten (Daumen-reichbar), im Look der Aktions-Icons
+   der Leiste: 32px, Radius --radius, Off-White-Flaeche, 2px-Ring, 1px feine dunkle Aussenlinie,
+   2px-Linienpfeil nach oben. Er erscheint erst, wenn die erste Kachel des aktuellen Tabs
+   vollstaendig unter die Leiste gewandert ist — unsichtbar ist er auch nicht anklickbar
+   (visibility), und waehrend eines Kachel-Drags bleibt er ausgeblendet. */
+#toTop{position:fixed;right:14px;bottom:16px;z-index:35;width:32px;height:32px;padding:0;
+  background:var(--card);color:var(--muted);border:2px solid var(--card);border-radius:var(--radius);
+  box-shadow:0 0 0 1px rgba(43,40,35,.45),0 3px 10px rgba(43,40,35,.16);cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  opacity:0;visibility:hidden;transform:translateY(8px);
+  transition:opacity .18s ease,transform .18s ease,visibility .18s ease}
+#toTop.on{opacity:1;visibility:visible;transform:none}
+#toTop:hover{color:var(--ink);box-shadow:0 0 0 1px rgba(43,40,35,.8),0 3px 10px rgba(43,40,35,.16)}
+#toTop svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
 /* Nutzer-Menue (Runde 24, umbenannt Runde 41): Popover unter der Wer-Bubble bzw. unter dem Leisten-Icon */
 .pmenu{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
@@ -471,14 +493,50 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 
 </div>
 
+<!-- RUNDE 85: Nach-oben-Knopf (rechts unten, erscheint ab der ersten vollstaendig unter der
+     Leiste verschwundenen Kachel) -->
+<button id="toTop" type="button" title="Zum Anfang der Seite" aria-label="Zum Anfang der Seite">
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6"/><path d="M6.5 11.5 12 6l5.5 5.5"/></svg>
+</button>
+
 <script>
 // ===== Grundlagen =====
 const pastBtn = document.getElementById('toggle-past');
 const peopleBtn = document.getElementById('people');
+
+// ===== RUNDE 85: Nach-oben-Knopf =====
+// Sichtbar erst, wenn die ERSTE SICHTBARE Kachel des aktuellen Tabs vollstaendig unter die Leiste
+// gewandert ist (gemessen, nicht ab einem festen Pixelwert). Klick springt sofort an den Anfang
+// (kein Animieren — Nutzervorgabe). Unsichtbar = nicht anklickbar; waehrend eines Kachel-Drags weg.
+// Steht bewusst ganz oben: applyPast()/applyTab() rufen totopSoon() schon beim Start.
+const TOTOP=document.getElementById('toTop');
+let totopRaf=0;
+function totopCheck(){
+  if(!TOTOP)return;
+  if(document.querySelector('.lpdrag')){TOTOP.classList.remove('on');return;}
+  const p=document.querySelector('.tabpanel.on');
+  if(!p){TOTOP.classList.remove('on');return;}
+  // ausgeblendete Kacheln (z.B. vergangene Tage) haben kein Rechteck und waeren sonst immer "weg"
+  let first=null;
+  const ks=p.querySelectorAll('.day,.info');
+  for(let i=0;i<ks.length;i++){if(ks[i].offsetParent!==null){first=ks[i];break;}}
+  const bar=document.querySelector('.tabs');
+  if(!first||!bar){TOTOP.classList.remove('on');return;}
+  const bb=bar.getBoundingClientRect(),fr=first.getBoundingClientRect();
+  TOTOP.classList.toggle('on',fr.bottom<=bb.bottom-4);
+}
+function totopSoon(){if(totopRaf)return;totopRaf=requestAnimationFrame(function(){totopRaf=0;totopCheck();});}
+window.addEventListener('scroll',totopSoon,{passive:true});
+window.addEventListener('resize',totopSoon);
+TOTOP.onclick=function(){window.scrollTo(0,0);totopCheck();};
+// Nachzahlen, wenn Kacheln verschwinden/entstehen (die erste Kachel wechselt ohne Scroll-Ereignis)
+try{new MutationObserver(totopSoon).observe(document.querySelector('.wrap'),{childList:true,subtree:true});}catch(e){}
+
 let showPast = localStorage.getItem('familienplaner-show-past') === 'true';
 function applyPast() {
   document.body.classList.toggle('show-past', showPast);
   pastBtn.title = showPast ? 'Vergangene Tage verbergen' : 'Vergangene Tage anzeigen';
+  totopSoon();   // RUNDE 85: mit eingeblendeten Vergangenheitstagen ist eine andere Kachel die erste
 }
 pastBtn.onclick = () => {
   showPast = !showPast;
@@ -486,6 +544,7 @@ pastBtn.onclick = () => {
   applyPast();
 };
 applyPast();
+
 
 // ===== Leiste: Tabs links, Aktionen rechts — Tab pro Geraet gemerkt, Scroll nach oben beim Wechsel =====
 // "Infos" (Panel-ID tab-extras) ist der Sammelort fuer alle zusaetzlichen Info-Bereiche (Unterkuenfte, Informationen, ...)
@@ -498,6 +557,7 @@ function applyTab(){
   // "Vergangene Tage" und "Personen" betreffen nur die Tages-Kachel — Platz in der Leiste bleibt reserviert
   pastBtn.classList.toggle('gone',TAB!=='days');
   peopleBtn.classList.toggle('gone',TAB!=='days');
+  totopSoon();   // RUNDE 85: Nach-oben-Knopf haengt an der ersten Kachel des aktiven Tabs
 }
 document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
   b.onclick=function(){
@@ -1259,21 +1319,144 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
   return li;
 }
 
-// Label-Markup: [[Text|URL]] wird zum Maps-Link, **Text** wird Fettdruck
-function fillLabel(span,label){
+// ===== RUNDE 85: klickbare Textstellen in Fließtext =====
+// [[Text|URL]] -> Karten-Link (Pin-Icon), **Text** -> Fettdruck,
+// Datumsangabe -> Kalender-Link (Kalender-Icon, oeffnet Google-Kalender vorausgefuellet).
+// Datums-Links entstehen NUR, wenn ein Termin-Kontext mitgegeben wird (task/punkt/Info-Block) —
+// Tageskoepfe und Kachel-Titel bekommen ihn nicht und bleiben damit reine Beschriftung.
+var IC_CAL='<svg class="lnkicon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3.5v3.5M16 3.5v3.5"/></svg>';
+var IC_PIN='<svg class="lnkicon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.3c6.1-6 6.4-9.3 6.4-11.4A6.4 6.4 0 0 0 5.6 9.9c0 2.1.3 5.4 6.4 11.4z"/><circle cx="12" cy="9.8" r="2.4"/></svg>';
+function linkEl(href,icon,txt,title){
+  const a=document.createElement('a');a.className='lnk';a.href=href;a.target='_blank';a.rel='noopener';
+  if(title)a.title=title;
+  a.innerHTML=icon+'<span></span>';
+  a.lastChild.textContent=txt;
+  a.addEventListener('click',function(e){e.stopPropagation();});   // oeffnet NICHT den Text-Editor
+  return a;
+}
+// Markup aus einem Text herausloesen (fuer Titel/Beschreibung des Kalendertitels)
+function plainTxt(t){return String(t||'').replace(/\[\[([^\]|]+)\|[^\]]+\]\]/g,'$1').replace(/\*\*/g,'').trim();}
+// Jahr ergaenzen, wenn es im Text fehlt: aus dem Zeitraum der vorhandenen Tage, sonst naechster Termin
+function calYear(day,mon){
+  var keys=(typeof DAYS==='undefined'?[]:DAYS.map(function(d){return d.day_key})
+    .filter(function(k){return /^\d{4}-\d{2}-\d{2}$/.test(k)})).sort();
+  var now=new Date();
+  if(keys.length){
+    var lo=new Date(keys[0]+'T00:00:00'),hi=new Date(keys[keys.length-1]+'T23:59:59');
+    for(var y=lo.getFullYear()-1;y<=hi.getFullYear()+1;y++){var dt=new Date(y,mon-1,day);if(dt>=lo&&dt<=hi)return y;}
+  }
+  var yy=now.getFullYear();if(new Date(yy,mon-1,day)<now)yy++;return yy;
+}
+function realDate(y,m,d){var x=new Date(y,m-1,d);return x.getMonth()===m-1&&x.getDate()===d;}
+function p2(n){return (n<10?'0':'')+n;}
+function ymd(x){return x.getFullYear()+p2(x.getMonth()+1)+p2(x.getDate());}
+function ymdhm(x){return ymd(x)+'T'+p2(x.getHours())+p2(x.getMinutes())+'00';}
+// Datums-Muster: volle Bereichsform (31.12./1.1.), Kurz-Bereich (24.–26.12.), Einzel (29.12. / 29.12.2026)
+var D_TOKEN=/\d{1,2}\.\d{1,2}\.\s*[/\u2013\u2014]\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?|\d{1,2}\.\s*[\u2013\u2014]\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?|\d{1,2}\.\d{1,2}\.(?:\d{2,4})?/g;
+// Uhrzeiten im Text: 15:00–23:00 / 15:00 bis 18:00, sonst einzelne Zeit (plus eine Stunde)
+function calTimes(text){
+  var t=String(text||'');
+  var m=t.match(/([01]?\d|2[0-3]):([0-5]\d)\s*(?:[\u2013\u2014-]|bis)\s*([01]?\d|2[0-3]):([0-5]\d)/i);
+  if(m)return [[+m[1],+m[2]],[+m[3],+m[4]]];
+  m=t.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
+  if(m)return [[+m[1],+m[2]],[Math.min(23,+m[1]+1),+m[2]]];
+  return null;
+}
+// Google-Kalender-Vorlage fuer einen Datumsbrocken
+function calHref(token,ev){
+  var a=token.match(/^(\d{1,2})\.(\d{1,2})\.\s*[/\u2013\u2014]\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})?$/),d1,m1,d2,m2,yy='';
+  if(a){d1=+a[1];m1=+a[2];d2=+a[3];m2=+a[4];yy=a[5]?(a[5].length===2?2000+ +a[5]:+a[5]):'';}
+  else{
+    a=token.match(/^(\d{1,2})\.\s*[\u2013\u2014]\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})?$/);
+    if(a){d1=+a[1];d2=+a[2];m1=m2=+a[3];yy=a[4]?(a[4].length===2?2000+ +a[4]:+a[4]):'';}
+    else{
+      a=token.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})?$/);
+      if(!a)return '';
+      d1=d2=+a[1];m1=m2=+a[2];yy=a[3]?(a[3].length===2?2000+ +a[3]:+a[3]):'';
+    }
+  }
+  if(m1<1||m1>12||m2<1||m2>12)return '';
+  var y1=yy||calYear(d1,m1),y2=yy||calYear(d2,m2);
+  if(!realDate(y1,m1,d1)||!realDate(y2,m2,d2))return '';
+  var start=new Date(y1,m1-1,d1),end=new Date(y2,m2-1,d2);
+  var ts=calTimes(ev.text||token);
+  var dates;
+  if(ts){
+    var s=new Date(y1,m1-1,d1,ts[0][0],ts[0][1]);
+    var e=new Date(y2,m2-1,d2,ts[1][0],ts[1][1]);
+    if(e<=s)e=new Date(y2,m2-1,d2+1,ts[1][0],ts[1][1]);
+    dates=ymdhm(s)+'/'+ymdhm(e);
+  }else{
+    dates=ymd(start)+'/'+ymd(new Date(y2,m2-1,d2+1));
+  }
+  var title=(ev.title||plainTxt(ev.text)||'Termin').slice(0,90);
+  var det=plainTxt(ev.text);
+  if(ev.src)det+='\nFamilienplaner — '+ev.src;
+  if(ev.who)det+='\nDafuer eingeplant: '+ev.who;
+  if(ev.maps)det+='\nKarte: '+ev.maps;
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)
+    +'&dates='+dates+'&details='+encodeURIComponent(det)+(ev.loc?'&location='+encodeURIComponent(ev.loc):'');
+}
+// Termin-Kontext aus Rohtext + Herkunft zusammenstellen. `title` (optional) gewinnt —
+// Info-Kacheln behalten ihren Kachel-Titel, Aufgaben/Punkte bekommen den beschreibenden Auto-Titel.
+function calEvent(text,src,who,title){
+  var mk=String(text||'').match(/\[\[([^\]|]+)\|([^\]]+)\]\]/);
+  // Auto-Titel: Datumsbrocken raus (inkl. kleinem Wort davor wie "am"/"ab"), dann erster Satzteil
+  var body=plainTxt(text).replace(/\s+/g,' ').replace(D_TOKEN,'\u0001');
+  body=body.replace(/[(\[{«]\s*\u0001\s*[)\]}»]/g,'\u0001');   // "(29.12.)" -> komplett raus
+  body=body.replace(/[ ,;:]*(?:am|ab|bis|von|zum|zur|der|die|den|um)\s+\u0001/g,' \u0001');
+  body=body.replace(/\u0001\s*/g,' ').replace(/\s{2,}/g,' ').replace(/^[,;:\s\u2013\u2014-]+/,'');
+  var cut=(body.split(/\s[\u2014\u00b7]\s|[,;]/)[0]||body).trim();
+  if(cut.length>80)cut=cut.slice(0,77).trim()+'\u2026';
+  var fixed=(title===undefined||title===null)?'':String(title).replace(/\s+/g,' ').trim();
+  return {text:String(text||''),src:src||'',who:who||'',
+    maps:mk?mk[2]:'',loc:mk?mk[1]:'',title:(fixed||cut||'Termin').slice(0,90)};
+}
+// Termin-Kontext je Textort: Tages-Task, Packpunkt, Info-Block (Tageskoepfe/Titel bekommen ihn nicht)
+function taskCal(tk){
+  const p=personById(tk.who);
+  const dd=(typeof DAYS!=='undefined')?DAYS.find(function(d){return d.day_key===tk.day_key}):null;
+  return calEvent(tk.label,(dd?dd.title:tk.day_key)+' — Tagesaufgabe',p?p.name:'');
+}
+function itemCal(it){
+  const l=(typeof PL_LISTS!=='undefined')?PL_LISTS.find(function(x){return x.id===it.list_id}):null;
+  return calEvent(it.label,(l?l.title:'Packliste')+' — Packpunkt','');
+}
+function cardCal(c){return calEvent(c.info,c.title+' — Information','',c.title);}
+function fillLabel(span,label,cal){
   span.textContent='';
   const re=/\[\[([^\]|]+)\|([^\]]+)\]\]|\*\*([^*]+)\*\*/g;let last=0,m;
-  while((m=re.exec(label))!==null){
-    if(m.index>last)span.appendChild(document.createTextNode(label.slice(last,m.index)));
-    if(m[1]===undefined){const b=document.createElement('b');b.textContent=m[3];span.appendChild(b);}
-    else{
-      const a=document.createElement('a');a.href=m[2];a.textContent=m[1];
-      a.addEventListener('click',function(e){e.stopPropagation();});
-      span.appendChild(a);
+  const addText=function(txt){                  // Datumsbrocken im Fließtext verlinken
+    if(!cal||!txt){span.appendChild(document.createTextNode(txt));return;}
+    let i=0,t;D_TOKEN.lastIndex=0;
+    while((t=D_TOKEN.exec(txt))!==null){
+      const before=t.index>0?txt[t.index-1]:' ';
+      const after=t.index+t[0].length<txt.length?txt[t.index+t[0].length]:' ';
+      span.appendChild(document.createTextNode(txt.slice(i,t.index)));
+      if(/[\d:,.]/.test(before)||/[\d]/.test(after)){span.appendChild(document.createTextNode(t[0]));}
+      else{
+        const href=calHref(t[0],cal);
+        if(href)span.appendChild(linkEl(href,IC_CAL,t[0],'Termin in Google Kalender anlegen'));
+        else span.appendChild(document.createTextNode(t[0]));
+      }
+      i=t.index+t[0].length;
+      if(t[0].length===0)D_TOKEN.lastIndex++;
     }
+    span.appendChild(document.createTextNode(txt.slice(i)));
+  };
+  while((m=re.exec(label))!==null){
+    if(m.index>last)addText(label.slice(last,m.index));
+    if(m[1]===undefined){
+      const b=document.createElement('b');span.appendChild(b);addTextIn(b,m[3]);
+    }
+    else span.appendChild(linkEl(m[2],IC_PIN,m[1],m[1]+' — Karte oeffnen'));
     last=re.lastIndex;
   }
-  if(last<label.length)span.appendChild(document.createTextNode(label.slice(last)));
+  if(last<label.length)addText(label.slice(last));
+  function addTextIn(node,txt){                 // wie addText, fuegt in ein anderes Element ein
+    if(!cal){node.textContent=txt;return;}
+    const host=span;span=node;addText(txt);span=host;
+  }
 }
 
 // ===== Drag & Drop (Pointer-Events; Griff ✥ am Zeilenanfang; auch per Touch) =====
@@ -1394,7 +1577,7 @@ function taskRow(tk,doneBlock){
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in anderen Tag verschieben';
   const cb=document.createElement('span');cb.className='cb';cb.title=doneBlock?'Wieder offen machen':'Abhaken';
   const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Bearbeiten';
-  fillLabel(lbl,tk.label);
+  fillLabel(lbl,tk.label,taskCal(tk));
   li.append(hnd,cb,lbl);
   initDrag(li,hnd,'task');
   const ctrls=document.createElement('span');ctrls.className='ctrls';
@@ -1482,8 +1665,8 @@ function openTaskEditor(lbl,tk){
     if(!editing)return;
     editing=false;lbl.contentEditable='false';
     const v=lbl.textContent.trim();
-    if(!cancelled&&v&&v!==tk.label){tk.label=v;fillLabel(lbl,v);sbUpsert('tasks',{id:tk.id,label:v}).catch(function(){});}
-    else fillLabel(lbl,tk.label);
+    if(!cancelled&&v&&v!==tk.label){tk.label=v;fillLabel(lbl,v,taskCal(tk));sbUpsert('tasks',{id:tk.id,label:v}).catch(function(){});}
+    else fillLabel(lbl,tk.label,taskCal(tk));
   });
 }
 let SHOWDONE={};
@@ -2047,7 +2230,8 @@ function itemDelButton(it){
 function itemRow(it,doneBlock){
   const li=document.createElement('li');li.className='it';li.dataset.id=it.id;
   if(doneBlock)li.classList.add('done');
-  const lbl=document.createElement('span');lbl.className='lbl';lbl.textContent=it.label;lbl.title='Klicken zum Umbenennen';
+  const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Umbenennen';
+  fillLabel(lbl,it.label,itemCal(it)); /* RUNDE 85: Punkte wie Fließtext — Markup und Datums-Links jetzt auch hier */
   const cb=document.createElement('span');cb.className='cb';cb.title=doneBlock?'Wieder offen machen':'Abhaken';
   const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in andere Liste verschieben';
   li.append(hnd,cb,lbl);
@@ -2070,6 +2254,7 @@ function attachItemLabel(lbl,it){
   lbl.onclick=function(){
     if(lbl.contentEditable==='true')return;
     cancelled=false;
+    lbl.textContent=it.label;                 // RUNDE 85: Rohformat zeigen (wie bei den Tasks)
     lbl.contentEditable='true';lbl.focus();
     const range=document.createRange();range.selectNodeContents(lbl);
     const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
@@ -2081,8 +2266,8 @@ function attachItemLabel(lbl,it){
   lbl.addEventListener('blur',function(){
     lbl.contentEditable='false';
     const v=lbl.textContent.trim();
-    if(!cancelled&&v&&v!==it.label){it.label=v;sbUpsert('items',{id:it.id,label:v}).catch(function(){});}
-    else lbl.textContent=it.label;
+    if(!cancelled&&v&&v!==it.label){it.label=v;fillLabel(lbl,v,itemCal(it));sbUpsert('items',{id:it.id,label:v}).catch(function(){});}
+    else fillLabel(lbl,it.label,itemCal(it));
   });
 }
 // ===== Tageskarten: ✕ = hartesLöschen (RUNDE 82) + Auto-Ausblenden (82f; daynotes.hidden) =====
@@ -2407,7 +2592,7 @@ function infoCard(c){
   head.append(caret,cbtn,h4,del);card.appendChild(head);
   // Textblock (cards.info) — Zeilenumbrüche als Stichpunkte, Markup wie überall
   const txt=document.createElement('div');txt.className='infotext';
-  if(c.info){fillLabel(txt,c.info);txt.title='Klicken zum Bearbeiten';}
+  if(c.info){fillLabel(txt,c.info,cardCal(c));txt.title='Klicken zum Bearbeiten';}
   else{txt.textContent='＋ Text';txt.classList.add('empty');txt.title='Klicken zum Hinzufügen';}
   attachCardInfo(txt,c);
   card.appendChild(txt);
