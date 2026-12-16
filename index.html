@@ -327,7 +327,7 @@ li.dragging{opacity:.35}
    Caret-Kaestchen exakt wie in den Kartenkoepfen; der Klick oeffnet unseren eigenen
    Kalender (.calpop, Papeterie-Optik, unten). Das native date-Eingabefeld ist entfallen. */
 .day.daydraft{cursor:pointer}
-.daydraft .draftlabel{flex:1;color:var(--faint)}
+.daydraft .draftlabel{color:var(--faint)} /* R75: Icon steht vor dem Text — linksbuendig, kein flex:1 mehr */
 .calbtn{flex:none;width:16px;height:16px;border:1.5px solid #8d8478;border-radius:4px;background:var(--card);
   display:inline-flex;align-items:center;justify-content:center;color:var(--muted)} /* Kasten identisch den Kopf-Caret-Kaesten (R57/58) */
 .calbtn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -1853,17 +1853,18 @@ function flashNew(el){ // kurz sichtbarer Akzent-Ring auf der frischen/angesprun
   el.classList.remove('newflash');void el.offsetWidth;el.classList.add('newflash');
   setTimeout(function(){el.classList.remove('newflash');},1400);
 }
-// Entwurfskarte „＋ Neuer Tag" am Ende der Tagesliste — Runde 74: kein Schreibfeld mehr.
-// Die ganze Karte (Plus, Platzhalter, Caret-Kaestchen) oeffnet unseren eigenen Kalender;
-// Klick auf einen Tag legt sofort an (alter Commit-Flow: ISO-Key, Titel, ord-Renormierung, ↶).
+// Entwurfskarte „＋ Neuer Tag" am Ende der Tagesliste — kein Schreibfeld.
+// Runde 75: Kalender-Icon sitzt VOR dem Text (naheliegendes Klickziel) und der Popper
+// erscheint am KLIKTPUNKT — nicht mehr am Icon am Kartenende. Klick irgendwo auf die
+// Karte oeffnet den Kalender; Klick auf einen Tag legt sofort an (Commit-Flow unveraendert).
 function dayDraftCard(){
   const card=document.createElement('div');card.className='day daydraft';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
-  const lb=document.createElement('span');lb.className='draftlabel';lb.textContent='Neuer Tag';
   const bt=document.createElement('span');bt.className='calbtn';bt.title='Datum wählen — der Tag wird angelegt und nach Datum einsortiert';
   bt.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg>'; // Chevron wie die Kopf-Carets
-  card.append(pl,lb,bt);
-  card.addEventListener('click',function(){openCalPop(card,bt,addDayByDate);});
+  const lb=document.createElement('span');lb.className='draftlabel';lb.textContent='Neuer Tag';
+  card.append(pl,bt,lb);
+  card.addEventListener('click',function(e){openCalPop(e.clientX,e.clientY,addDayByDate);});
   return card;
 }
 // Tag zu ISO-Datum anlegen (oder zur vorhandenen Karte rollen) — wie R72, nur ohne input-Feld
@@ -1902,6 +1903,8 @@ function addDayByDate(v){
 // Monatsraster in Blatt-Optik (Aufbau/Farben wie .pmenu, Chevron-Kaestchen wie die Kopf-Icons),
 // Montag zuerst. Klick auf einen Tag = anlegen; Klick daneben oder Esc = schliessen;
 // „Heute" springt zum aktuellen Monat. Startet immer im Monat von heute.
+// Runde 75: Der Popper verankert am KLIKTPUNKT (cx/cy) — horizontal um den Klick zentriert,
+// knapp darunter; an der Unterkante klappt er ueber den Klickpunkt, seitlich klemmt er in den Viewport.
 function isoOf(dt){
   return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
 }
@@ -1915,17 +1918,17 @@ function calClose(){
 function calAway(e){if(CAL_POP&&!CAL_POP.contains(e.target))calClose();}
 function calEsc(e){if(e.key==='Escape')calClose();}
 const CAL_MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-function openCalPop(card,anchor,pick){
+function openCalPop(cx,cy,pick){
   calClose();
   const now=new Date();
   let y=now.getFullYear(),m=now.getMonth();
   const pop=document.createElement('div');pop.className='calpop';
   document.body.appendChild(pop);CAL_POP=pop;
   function place(){
-    const r=anchor.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
-    let left=Math.max(8,Math.min(r.left,window.innerWidth-w-8));
-    let top=r.bottom+6;
-    if(top+h>window.innerHeight-8)top=Math.max(8,r.top-h-6); // kein Platz nach unten -> ueber der Karte
+    const w=pop.offsetWidth,h=pop.offsetHeight;
+    const left=Math.max(8,Math.min(cx-w/2,window.innerWidth-w-8));
+    let top=cy+10;
+    if(top+h>window.innerHeight-8)top=Math.max(8,cy-h-10); // kein Platz nach unten -> ueber dem Klickpunkt
     pop.style.left=left+'px';pop.style.top=top+'px';
   }
   function paint(){
