@@ -287,26 +287,30 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Runde 46: Abstand nach oben auf 10 px vergrößert, darunter bleibt 0 px */
 li.donetog{cursor:pointer;margin-top:10px}
 ul.donelist{margin-top:0}
-/* RUNDE 102/103/104/105: Abhaken — die Durchstreichung zeichnet sich zuerst sichtbar (0,18 s) ueber
-   das Label (nur bis zum Textende — Breite --sw wird per Range ausgemessen), dann gleitet die Zeile
+/* RUNDE 102/103/104/105, RUNDE 123 (Nutzer): Durchstreichung auch bei MEHRZEILIGEN Labels —
+   das JS misst jede gerenderte Textzeile (Range-Rechtecke, nach Zeilenhoehe gruppiert; URL-Umbrüche
+   und mehrere Spalten einer Zeile ergeben einen Strich) und setzt pro Zeile einen absolut
+   positionierten Strich-Span (.sl, 1,5 px #a8a29e). ALLE Zeilen zeichnen GLEICHZEITIG von links
+   nach rechts (0,18 s, kein Versatz), jedes Ende am jeweiligen Zeilenende. Dann gleitet die Zeile
    nach unten und fadet aus (~0,36 s gesamt); sie landet in der zugeklappten Erledigtliste — das
    Feld oeffnet sich NICHT von selbst. Die Nachbarrutschen weich nach (snapRows/slideRows).
-   Zuruecksetzen (RUNDE 105, Nutzer): der Strich laeuft NICHT rueckwaerts ein — er wird am
-   gleichen Ort von links nach rechts raus radiert (strikeout = Beschnittkante wandert ueber
-   die Strichbreite), die Zeile fadet ein und wandert nach oben. Nur eigene
-   Bedienungen (Live-Sync der anderen Person bleibt ohne Animation); mehrzeilige Labels und
-   prefers-reduced-motion => sofortiger Umbau wie bisher. */
+   Zuruecksetzen (RUNDE 105): der Strich laeuft NICHT rueckwaerts ein — alle Linien werden am
+   gleichen Ort von links nach rechts raus radiert (strikeout = Beschnittkante wandert ueber die
+   Strichbreite), die Zeile fadet ein und wandert nach oben. Nur eigene Bedienungen (Live-Sync
+   der anderen Person bleibt ohne Animation); unsichtbare/ausgeklappte Zeilen und
+   prefers-reduced-motion => sofortiger Umbau (Gleiten/Faden ohne Strich — RUNDE 122).
+   Das fruehere Einzel-/::after-Modell mit --sw (nur einzeilig) ist entfallen. */
 li.strikeanim .lbl,li.strikeout .lbl{position:relative}
-li.strikeanim .lbl::after,li.strikeout .lbl::after{content:'';position:absolute;left:3px;top:50%;
-  width:var(--sw,90%);height:1.5px;background:#a8a29e;transform-origin:left center}
-li.strikeanim .lbl::after{transform:scaleX(0);animation:strikein .18s ease-out forwards}
+li.strikeanim .sl,li.strikeout .sl{position:absolute;height:1.5px;background:#a8a29e;
+  transform-origin:left center;pointer-events:none}
+li.strikeanim .sl{transform:scaleX(0);animation:strikein .18s ease-out forwards}
 @keyframes strikein{to{transform:scaleX(1)}}
-/* Rueckweg (RUNDE 105): der volle Strich liegt am selben Ort und wird von links nach rechts
-   raus radiert — eine Beschnittkante (clip-path) wandert ueber die ausgemessene Breite --sw
+/* Rueckweg (RUNDE 105/123): alle vollen Strich-Linien liegen am selben Ort und werden von links
+   nach rechts raus radiert — eine Beschnittkante (clip-path) wandert ueber die Zeilenbreite
    nach rechts, am Ende leicht ausfaden, damit das Ende weich verschwindet; die echte
-   CSS-Durchstreichung der erledigten Zeile bleibt so lange unterdrueckt */
-li.strikeout .lbl{text-decoration:none!important}
-li.strikeout .lbl::after{animation:strikeout .18s ease-in forwards}
+   CSS-Durchstreichung der erledigten Zeile bleibt so lange unterdrueckt (Label + alle Inhalte) */
+li.strikeout .lbl,li.strikeout .lbl *{text-decoration:none!important}
+li.strikeout .sl{animation:strikeout .18s ease-in forwards}
 @keyframes strikeout{0%{clip-path:inset(0 -3px 0 0);opacity:1}70%{opacity:1}
   100%{clip-path:inset(0 -3px 0 100%);opacity:0}}
 /* Aus-Gleitphase nach dem Strich: Zeile sinkt ein Stueck und fadet, dann baut der Re-Render um */
@@ -2598,26 +2602,53 @@ function doneToggleRow(n,open,onToggle,what,onDeleteAll,onReset){
   }
   return li;
 }
-// ===== RUNDE 102/103: Abhak-Animation — Strich bis Textende, Zeile gleitet aus; Rueckwaertspfad =====
+// ===== RUNDE 102/103 + RUNDE 123: Abhak-Animation — pro Textzeile ein Strich (alle parallel),
+// Zeile gleitet aus/fadet ein; Rueckwaertspfad radiert die Linien am selben Ort raus =====
 const REDUCED_MOTION=matchMedia('(prefers-reduced-motion: reduce)');
-// Misst die Breite des gerenderten Texts (Range ueber die Label-Inhalte) und setzt sie als --sw;
-// der Overlay-Strich endet damit am letzten Buchstaben, nicht an der Spaltenkante. Gibt false
-// zurueck => kein Overlay-Strich (mehrzeiliges Label — der Strich waere keine Linie, unsichtbare
-// Zeile); RUNDE 122: das Gleiten/Faden der Zeile laeuft unabhaengig davon trotzdem
-function setStrike(li){
-  const lbl=li.querySelector('.lbl');if(!lbl)return false;
-  const cs=getComputedStyle(lbl),box=lbl.getBoundingClientRect();
-  const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.3||20;
-  if(!(lh>0)||box.height>lh*1.6)return false;
-  let w=0;
-  try{const rg=document.createRange();rg.selectNodeContents(lbl);w=rg.getBoundingClientRect().width;}catch(err){}
-  if(!(w>0))return false;
-  lbl.style.setProperty('--sw',w+'px');
-  return true;
+// RUNDE 123 (Nutzer): der Strich endet nicht mehr an der Spaltenkante und ist nicht mehr
+// einzeilig begrenzt — gemessen werden die GERENDERTEN Textzeilen des Labels. Basis sind die
+// TEXT-KNOTEN (TreeWalker): Range-Rechtecke von Block-Spalten (Orts-/Datumszeile) wären
+// kastenbreit und der Strich würde über das Textende hinausreichen — Textknoten-Rechtecke sind
+// Tinten-Breiten. Rechtecke derselben Zeile (Spalten, Links, Umbruch-Fragmente langer Maps-URLs)
+// werden nach Zeilenhoehe zu EINER Zeile zusammengefasst (linkster Anfang, rechtest Ende).
+// Pro Zeile entsteht ein absolut positionierter .sl-Span (Optik wie der alte ::after-Strich).
+// Rueckgabe = Anzahl der Linien; 0 => kein Strich (unsichtbare/ausgeklappte Zeile, oder
+// Range-Lieferant fehlt) — Gleiten/Faden der Zeile laeuft trotzdem (Guard RUNDE 122).
+function paintStrike(li){
+  const lbl=li.querySelector('.lbl');if(!lbl)return 0;
+  const box=lbl.getBoundingClientRect();if(!(box.height>0))return 0;
+  const rects=[];
+  try{
+    const w=document.createTreeWalker(lbl,NodeFilter.SHOW_TEXT,null);let n;
+    while((n=w.nextNode())){
+      const txt=n.nodeValue;if(!txt||!txt.trim())continue;
+      const rg=document.createRange();rg.selectNodeContents(n);
+      for(const r of Array.from(rg.getClientRects())){if(r.width>1&&r.height>1)rects.push(r);}
+    }
+  }catch(err){return 0;}
+  if(!rects.length)return 0;
+  rects.sort(function(a,b){return a.top-b.top||a.left-b.left;});
+  const lines=[];
+  rects.forEach(function(r){
+    const g=lines[lines.length-1];
+    const cy=r.top+r.height/2;
+    if(g&&Math.abs(cy-(g.top+g.h/2))<g.h*0.55){   // dieselbe Textzeile -> Strich ausdehnen
+      g.left=Math.min(g.left,r.left);g.right=Math.max(g.right,r.left+r.width);
+      const top=Math.min(g.top,r.top),bot=Math.max(g.top+g.h,r.top+r.height);g.top=top;g.h=bot-top;
+    }else lines.push({left:r.left,right:r.left+r.width,top:r.top,h:r.height});
+  });
+  lines.forEach(function(g){
+    const s=document.createElement('span');s.className='sl';
+    s.style.left=(g.left-box.left)+'px';
+    s.style.top=((g.top+g.h/2)-box.top-0.75)+'px';
+    s.style.width=Math.max(4,g.right-g.left)+'px';
+    lbl.appendChild(s);
+  });
+  return lines.length;
 }
 function startStrike(li){
   if(REDUCED_MOTION.matches)return false;
-  if(!setStrike(li))return false;
+  if(!paintStrike(li))return false;
   li.classList.add('strikeanim');
   return true;
 }
@@ -2627,11 +2658,9 @@ function startStrike(li){
 // RUNDE 104: die Zeilen UNTER der entfernteten rutschen weich nach oben statt zu springen —
 // ihre Rechtecke werden vor dem Re-Render gemerkt (snapRows) und danach abgeglichen (slideRows)
 function checkFlow(li){
-  // RUNDE 122 (Nutzer-Fix Mobile): Aus-Gleiten, Aus-Faden und Nachbarrutschen laufen IMMER
-  // (nur prefers-reduced-motion bremst) — der Strich wird dagegen nur bei einzeiligem Label
-  // gezeichnet (setStrike). Mehrzeilige Labels — auf dem Handy wegen der schmalen Karten der
-  // Regelfall — gleiten ohne Strich sofort aus; vorher wurde die ganze Animation uebersprungen
-  // und die Zeile verschwand ploetzlich ("geht nur beim ersten Item").
+  // RUNDE 122/123: Aus-Gleiten, Aus-Faden und Nachbarrutschen laufen IMMER (nur reduced-motion
+  // bremst). Der Strich wird jetzt auch bei mehrzeiligen Labels gezeichnet — pro Textzeile
+  // einer, ALLE parallel (paintStrike); ohne Strich bleiben nur unsichtbare/ausgeklappte Zeilen.
   const glide=!REDUCED_MOTION.matches;
   const struck=glide&&startStrike(li);
   return {anim:glide,struck:struck,t0:Date.now(),
@@ -2647,19 +2676,20 @@ function checkFlow(li){
     }};
 }
 function waitThen(flow,fn){
-  // Vor dem Aus-Gleiten wird nur gewartet, wenn vorher der Strich gezeichnet wurde (180 ms);
-  // ohne Strich (mehrzeiliges Label, RUNDE 122) gleitet die Zeile sofort aus
+  // Vor dem Aus-Gleiten wird nur gewartet, wenn vorher der Strich gezeichnet wurde (180 ms,
+  // ein- UND mehrzeilig — RUNDE 123); ohne Strich (unsichtbare Zeile) gleitet sie sofort aus
   const pre=flow.struck?180:0;
   const wait=flow.anim?Math.max(0,pre-(Date.now()-flow.t0)):0;
   if(wait)setTimeout(fn,wait);else fn();
 }
-// Rueckweg (nur manuelles Zuruecksetzen — ↶/↷ und Live-Sync springen sofort): der Strich wird
-// von links nach rechts raus radiert (180 ms, RUNDE 105), dann Re-Render; die offene Zeile fadet
-// an alter Stelle ein und gleitet nach oben (slideRows mit focusId), ihre Nachbarn rutschen mit.
+// Rueckweg (nur manuelles Zuruecksetzen — ↶/↷ und Live-Sync springen sofort): die Strich-Linien
+// werden von links nach rechts raus radiert (180 ms, RUNDE 105; RUNDE 123: pro Label-Zeile eine,
+// alle parallel), dann Re-Render; die offene Zeile fadet an alter Stelle ein und gleitet nach oben
+// (slideRows mit focusId), ihre Nachbarn rutschen mit.
 // Gibt false zurueck => sofortiger Umbau; dann ruft der Aufrufer selbst neu
 function uncheckFlow(li,rerender,hostSel){
   if(REDUCED_MOTION.matches)return false;     // RUNDE 122: Ein-Faden + Aufwaertsgleiten laufen immer,
-  const struck=setStrike(li);                 // der radierte Strich nur bei einzeiligem Label
+  const struck=paintStrike(li);               // der radierte Strich nur, wenn Linien messbar sind
   if(struck)li.classList.add('strikeout');
   setTimeout(function(){
     const host=li.closest('.day,.info');
