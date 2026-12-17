@@ -332,7 +332,11 @@ li.donetog button.del{margin-left:auto;margin-top:2px;margin-right:7px} /* Runde
    (kein zweiter Zugriff am Kartenkopf, keine Doppelung); nacktes Zeichen wie die Zeilen-✕.
    Der Einzug (margin-left:auto) wandert vom ✕ auf das ↺, damit beide rechts nebeneinander stehen
    und das ✕ weiterhin exakt in der ✕-Spalte der Zeilen darunter fluchtet. */
-li.donetog button.rst{margin-left:auto;margin-top:2px;margin-right:0}
+li.donetog button.rst{margin-left:auto;margin-top:2px;margin-right:0;opacity:.85}
+li.donetog button.rst:hover{opacity:1} /* RUNDE 123d: Praezisierung — .lbtn:hover verliert sonst
+  gegen die hohere Spezifitaet der rst-Regel */
+li.donetog button.rst svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.5;
+  stroke-linecap:round;stroke-linejoin:round}
 li.donetog button.rst+button.del{margin-left:0}
 /* Farbtoene der Kacheln (Supabase-Spalte color, Picker Runde 19).
    Runde 61: --cbs = gleicher Ton in voller Saettigung — Rand der offenen Abhak-Kaestchen in dieser
@@ -999,6 +1003,7 @@ function applyStep(u,dir){
       }
       const saves=[sbUpsert('daynotes',u.row,'day_key')]
         .concat((u.tasks||[]).map(function(t){return sbUpsert('tasks',t);}));
+      mineAddRows(u.tasks); // RUNDE 123c: vom Geraet wieder eingefügte Tasks => kein Neu-Ring
       return Promise.all(saves).then(function(){
         DAYS.push(Object.assign({},u.row));
         (u.tasks||[]).forEach(function(t){TASKS.push(Object.assign({},t));});
@@ -1032,6 +1037,7 @@ function applyStep(u,dir){
         renderMeals();
       });
     }
+    if(u.table==='tasks')mineAdd(u.row.id); // RUNDE 123c: wiederhergestellte Task-Zeile => kein Neu-Ring
     return sbUpsert(u.table,u.row).then(function(){
       if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
       else if(u.table==='cards')CARDS.push(Object.assign({},u.row));
@@ -1070,6 +1076,7 @@ function applyStep(u,dir){
     });
   }else if(u.kind==='create'){
     if(redo){
+      if(u.table==='tasks')mineAdd(u.row.id); // RUNDE 123c: Redo fuegt die Zeile wieder ein
       const ps=[sbUpsert(u.table,u.row,conflictCol(u.table))];
       if(u.table==='meals'&&(u.items||[]).length)u.items.forEach(function(r){ps.push(sbUpsert('mealitems',r));}); // RUNDE 106: auch die mitgesetzten Zutaten stellen
       return Promise.all(ps).then(function(){
@@ -2450,7 +2457,25 @@ const VKEY='familienplaner-visit';
 const VISIT_MARK=Date.now();
 const LAST_VISIT=+(localStorage.getItem(VKEY)||VISIT_MARK); // erster Start nach Update = Basis, nichts "neu"
 try{localStorage.setItem(VKEY,String(VISIT_MARK));}catch(e){}
+// RUNDE 123c (Nutzer): den Ring soll nur sehen, wer die Anlage NICHT selbst getaetigt hat.
+// Dieses Geraet merkt sich jede Task-id, die ES selbst in die DB geschrieben hat (Entwurfszeile;
+// ↶/↷-Schritte, die Task-Zeilen wieder einfügen — deren created_at fällt auf "jetzt" zurück).
+// Speicher: localStorage id->Zeitstempel, aufgeraeumt nach 14 Tagen (gleiche Frist wie der Ring).
+// Grenze ohne Konten: Anlage auf einem ANDERN eigenen Geraet bleibt hier "fremd" (Ring bis zum
+// naechsten Besuch), Hermes schreibt anonym und wird wie ein anderer Geraet behandelt.
+const MKEY='familienplaner-mine';
+let MINE={};try{MINE=JSON.parse(localStorage.getItem(MKEY)||'{}')||{};}catch(e){MINE={};}
+(function(){ // alt aufraeumen + grobes Groessen-Kapp (sollte durch die Frist nie greifen)
+  const cut=Date.now()-14*24*3600*1000;
+  Object.keys(MINE).forEach(function(k){if(!(MINE[k]>cut))delete MINE[k];});
+})();
+function mineAdd(id){if(!id)return;MINE[id]=Date.now();
+  const ks=Object.keys(MINE);
+  if(ks.length>400)ks.sort(function(a,b){return MINE[a]-MINE[b];}).slice(0,ks.length-400).forEach(function(k){delete MINE[k];});
+  try{localStorage.setItem(MKEY,JSON.stringify(MINE));}catch(e){}}
+function mineAddRows(rows){(rows||[]).forEach(function(r){if(r&&r.id)mineAdd(r.id);});}
 function isNewTask(tk){
+  if(MINE[tk.id])return false;   // RUNDE 123c: selbst angelegt/restoret => nie markiert
   if(!tk.created_at)return false;
   const c=Date.parse(tk.created_at);
   if(isNaN(c)||c<=LAST_VISIT||c>VISIT_MARK)return false;
@@ -2589,8 +2614,12 @@ function doneToggleRow(n,open,onToggle,what,onDeleteAll,onReset){
   li.append(hsp,cb,num);
   li.title=n+' '+what+' erledigt — Klick '+(open?'klappt den Block zu':'zeigt sie');
   li.onclick=function(e){e.stopPropagation();onToggle();};
-  if(onReset){ // RUNDE 120: alle Haken dieser Liste zurück auf offen — ein ↶-Schritt
-    const rb=document.createElement('button');rb.className='lbtn rst';rb.textContent='↺';
+  if(onReset){ // RUNDE 120/123d: alle Haken zurück auf offen — ein ↶-Schritt. RUNDE 123d (Nutzer:
+    // das Textzeichen war auf Handy UND Desktop unsichtbar): kein Glyph mehr, sondern Linien-SVG
+    // (Kreisbogen gegen den Uhrzeigersinn + Pfeilspitze), 12 px, 1,5 px Strich — wie die andern
+    // nackten Symbole; Deckkraft hoher als die der Zeilen-✕ (CSS .rst), damit man es findet.
+    const rb=document.createElement('button');rb.className='lbtn rst';
+    rb.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8.65 3.35A3.75 3.75 0 1 0 6 2.25"/><path d="M7.3 1.45 6 2.25l1.3.8"/></svg>';
     rb.title='alle '+n+' erledigten '+what+' zurück auf offen — ↶ macht es rückgängig';
     rb.onclick=function(e){e.stopPropagation();onReset();};
     li.appendChild(rb);
@@ -2764,6 +2793,7 @@ function renderTasks(){
       const tk={id:newId('tk'),day_key:key,label:label,done:false,who:'D',ord:maxord+1,hidden:false,past:past};
       // optimistisch: Zeile sofort da, naechste leere Zeile fokussiert; DB-Schreibvorgang laeuft im Hintergrund
       TASKS.push(tk);
+      mineAdd(tk.id); // RUNDE 123c: eigene Anlage — dieser Geraet sieht dafuer nie den Neu-Ring
       setUndo({kind:'create',table:'tasks',id:tk.id,
         row:{id:tk.id,day_key:key,label:label,done:false,who:'D',ord:tk.ord,hidden:false},label:'Task „'+label.slice(0,40)+'" anlegen'});
       PENDINGFOCUS=key;renderTasks();
@@ -3349,7 +3379,9 @@ function packCard(l){
           setUndo({kind:'clear-done',table:'items',rows:rows,label:'alle '+rows.length+' erledigten Punkte löschen'});
           renderPack();
         }).catch(function(){});
-      },false,function(){ // RUNDE 120 (Backlog 14): alle Haken dieser Liste zurück auf offen — ein Schritt
+      },function(){ // RUNDE 120 (Backlog 14), RUNDE 123d FIX: der Aufruf uebergab ein falsches
+        // sechtes Argument (false) — der Reset-Knopf wurde NIE gerendert (Nutzer: Zeichen nirgends
+        // sichtbar). Jetzt korrekt als onReset uebergeben. Alle Haken dieser Liste zurueck auf offen.
         const rows=erledigte.map(function(i){return {id:i.id};});
         rows.forEach(function(r){const x=PL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=false;});
         setUndo({kind:'undone-all',table:'items',rows:rows,label:'alle '+rows.length+' erledigten Punkte zurückgesetzt'});
@@ -3738,6 +3770,18 @@ function mealCard(m){
           setUndo({kind:'clear-done',table:'mealitems',rows:rows,label:'alle '+rows.length+' erledigten Zutaten löschen'});
           renderMeals();
         }).catch(function(){});
+      },function(){ // RUNDE 123e (Nutzer): Reset auch pro Gericht — alle erledigten Zutaten
+        // dieses Gerichts zurück auf offen, ein Undo-Schritt (Muster wie Packliste R120)
+        const rows=erledigte.map(function(i){return {id:i.id};});
+        rows.forEach(function(r){const x=MEAL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=false;});
+        setUndo({kind:'undone-all',table:'mealitems',rows:rows,label:'alle '+rows.length+' erledigten Zutaten zurückgesetzt'});
+        renderMeals();
+        Promise.all(rows.map(function(r){return sbUpsert('mealitems',{id:r.id,done:false});}))
+          .catch(function(){
+            rows.forEach(function(r){const x=MEAL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=true;});
+            fstatus('Zurücksetzen fehlgeschlagen — keine Verbindung?');
+            renderMeals();
+          });
       }));
     if(SHOWDONEL[m.id]){
       const dul=document.createElement('ul');dul.className='donelist';
