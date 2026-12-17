@@ -58,7 +58,23 @@ jobs:
           pcode=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X DELETE \
             -H "apikey: $key" -H "Authorization: Bearer $key" "$url/backups?at=lt.$cutoff")
           echo "Aufraeumen aelter 14 Tage -> HTTP $pcode"
-          echo "Schnappschuesse $stamp: 6 Tabellen gespeichert, Aufraeumen HTTP $pcode (Wiederherstellung: Rezept in docs/hermes-api.md)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Schnappschuesse $stamp: 8 Tabellen gespeichert, Aufraeumen HTTP $pcode (Wiederherstellung: Rezept in docs/hermes-api.md)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Abraum tagesgebundener Inhalt (Aufbewahrung 60 Tage)   # RUNDE 100: nur daynotes + tasks mit ISO-day_key aelter als 60 Tage; niemals Zukunfts-Tage. Packlisten/Gerichte/Personen/Infos bleiben langfristig (Infos loescht der Nutzer per Hand). Laeuft bewusst NACH dem Schnappschuss — das Fangnetz (14 Tage) enthaelt den Bestand immer vor dem Abraum.
+        run: |
+          set -u
+          url="https://myecfezqculekkiovsyb.supabase.co/rest/v1"
+          key="sb_publishable_0bXH0qv97WXWEyuec0aZKw_h37atRJn"   # oeffentlicher Publishable-Key (steht in index.html)
+          cutoff=$(date -u -d '60 days ago' +%Y-%m-%d)
+          # nur echte ISO-Tage im Fenster [1900-01-01, cutoff) — Alt-IDs wie 'd…' verglichen lexikografisch
+          # grosser als jedes ISO-Datum und bleiben damit unangetastet; Zukunfts-Tage liegen ueber cutoff
+          q="day_key=gte.1900-01-01&day_key=lt.$cutoff"
+          for t in tasks daynotes; do
+            n=$(curl -sS --max-time 30 -o /dev/null -D - -H "apikey: $key" -H "Authorization: Bearer $key" -H "Prefer: count=exact" "$url/$t?select=id&$q" | tr -d '\r' | awk -F': ' 'tolower($1)=="content-range"{split($2,a,"/");print a[2]}')
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X DELETE -H "apikey: $key" -H "Authorization: Bearer $key" "$url/$t?$q")
+            echo "$t aelter $cutoff: ${n:-?} Zeilen -> DELETE HTTP $code"
+            case "$code" in 200|204) ;; *) echo "::error::Abraum $t fehlgeschlagen (HTTP $code)"; exit 1 ;; esac
+          done
+          echo "Abraum cutoff $cutoff: tasks+daynotes geleert (Bestand vorher im Tages-Schnappschuss; Packlisten/Gerichte/Personen/Infos unberuehrt)" >> "$GITHUB_STEP_SUMMARY"
       - name: Herzschlag-Commit auf Branch heartbeat
         env:
           GH_TK: ${{ secrets.GITHUB_TOKEN }}

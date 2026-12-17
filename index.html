@@ -227,6 +227,8 @@ i.who{cursor:pointer}
 .warn{color:#9a6b00}
 /* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
 body:not(.show-past) .day.past{display:none}
+/* RUNDE 100: vergangene Tage ausserhalb des 30-Tage-Anzeigefensters bleiben immer ausgeblendet */
+.day.past.aged{display:none}
 /* Dynamische Packlisten und Tasks */
 .packhead{display:flex;align-items:center;gap:10px;margin-bottom:6px;cursor:pointer;touch-action:manipulation} /* Runde 50: Kopf-Gap = Zeilen-Gap */
 .packhead h4{flex:0 1 auto;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:3.5px} /* Listenname auf Punkt-Textkante (Runde 50: neues Raster) */
@@ -598,10 +600,21 @@ function applyPast() {
   pastBtn.title = showPast ? 'Vergangene Tage verbergen' : 'Vergangene Tage anzeigen';
   totopSoon();   // RUNDE 86: Sicherheits-Nachzug (Regel selbst ist scrollY-basiert)
 }
+// RUNDE 100: beim Umschalten rueckt die heutige Karte in die Bildschirmmitte — von dort liest man
+// die Vergangenheit nach oben und den Plan nach unten. Ohne heutige Karte (nur Altbestand) bleibt
+// die Scrollposition unveraendert.
+function centerToday(){
+  if(TAB!=='days')return;
+  const c=document.querySelector('#tab-days .day.today');if(!c||!c.offsetParent)return;
+  const r=c.getBoundingClientRect();
+  const y=Math.round(window.scrollY+r.top-(innerHeight-r.height)/2);
+  window.scrollTo(0,Math.max(0,y));
+}
 pastBtn.onclick = () => {
   showPast = !showPast;
   localStorage.setItem('familienplaner-show-past', showPast);
   applyPast();
+  centerToday();
 };
 applyPast();
 
@@ -754,6 +767,12 @@ document.getElementById('collapse-all').onclick=function(){
 
 const d0=new Date(),pad=function(n){return String(n).padStart(2,'0');};
 const TODAY=d0.getFullYear()+'-'+pad(d0.getMonth()+1)+'-'+pad(d0.getDate());
+// RUNDE 100: Anzeigefenster der Vergangenheit — bei „Vergangene Tage einblenden" erscheinen nur
+// die letzten PAST_SHOW_DAYS vergangenen Tage (aeltere Karten bleiben ausgeblendet). Aufbraeumen
+// ist Sache des Keepalive-Workflows (60 Tage, nur daynotes + ISO-tasks) — hier wird nichts geloescht.
+const PAST_SHOW_DAYS=30;
+const _pc=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()-PAST_SHOW_DAYS);
+const PAST_CUTOFF=_pc.getFullYear()+'-'+pad(_pc.getMonth()+1)+'-'+pad(_pc.getDate());
 // Runde 71: past/today-Klassen setzt dayCard() beim Rendern aus der DB — kein statischer Durchlauf mehr
 
 const SB_URL='https://myecfezqculekkiovsyb.supabase.co';
@@ -3032,7 +3051,12 @@ function dayCard(d){
   div.appendChild(h3);
   // Manuell angelegte Alt-Tage (ID d<Zeitstempel>) vergleichen als String gegen TODAY (ISO) — 'd…' >
   // '2026-…', sie bleiben damit immer "Zukunft" (weder past noch today); echte ISO-Tage zaehlen normal
-  if(d.day_key<TODAY)div.classList.add('past');
+  if(d.day_key<TODAY){
+    div.classList.add('past');
+    // RUNDE 100: ausserhalb des 30-Tage-Anzeigefensters — Karte bleibt auch bei eingeblendeter
+    // Vergangenheit weg (Daten bleiben in der DB, geloescht wird nur im Keepalive-Workflow)
+    if(d.day_key<PAST_CUTOFF)div.classList.add('aged');
+  }
   else if(d.day_key===TODAY)div.classList.add('today');
   return div;
 }
@@ -3063,14 +3087,17 @@ function dayDraftCard(){
 function addDayByDate(v){
   if(!v)return;
   const dr=DAYS.find(function(d){return d.day_key===v;});
+  // RUNDE 100: der Picker kann auch Tage ausserhalb des 30-Tage-Anzeigefensters waehlen (immer ISO) —
+  // die Karte existiert, ist aber nicht sichtbar; ohne Hinweis wirkte die Bedienung folgenlos
+  const aged=v<PAST_CUTOFF;
   if(dr){ // Tag existiert schon — hinrollen statt doppelt anlegen
     if(dr.hidden){
       dr.hidden=false;DAYHIDDEN[v]=false;setDayHidden(v,false);
       sbUpsert('daynotes',{day_key:v,hidden:false},'day_key').catch(function(){});
-      fstatus('Tag „'+(dr.title||v)+'" wieder eingeblendet');
-    }else fstatus('Tag „'+(dr.title||v)+'" gibt es schon — Karte gezeigt');
+      fstatus('Tag „'+(dr.title||v)+'" wieder eingeblendet'+(aged?' — liegt außerhalb des 30-Tage-Fensters (nicht sichtbar)':''));
+    }else fstatus('Tag „'+(dr.title||v)+'" gibt es schon —'+(aged?' liegt außerhalb des 30-Tage-Fensters (nicht sichtbar)':' Karte gezeigt'));
     const el=document.querySelector('#tab-days .day[data-date="'+v+'"]');
-    if(el){el.classList.remove('hiddenday');el.scrollIntoView({block:'center',behavior:'smooth'});flashNew(el);}
+    if(el&&!aged){el.classList.remove('hiddenday');el.scrollIntoView({block:'center',behavior:'smooth'});flashNew(el);}
     return;
   }
   const row={day_key:v,title:dayTitleFrom(v),ord:0,color:null,hidden:false};
@@ -3088,7 +3115,9 @@ function addDayByDate(v){
   setUndo({kind:'create',table:'daynotes',id:v,row:row,ords:ords,label:'Tag „'+row.title+'" anlegen'});
   renderDays();
   const el=document.querySelector('#tab-days .day[data-date="'+v+'"]');
-  if(el){el.scrollIntoView({block:'center',behavior:'smooth'});flashNew(el);}
+  if(v<PAST_CUTOFF) // RUNDE 100: ausserhalb des Anzeigefensters — angelegt, aber kein Sichtbarkeits-Effekt
+    fstatus('Tag „'+row.title+'" angelegt — liegt außerhalb des 30-Tage-Fensters (nicht sichtbar)');
+  else if(el){el.scrollIntoView({block:'center',behavior:'smooth'});flashNew(el);}
   sbUpsert('daynotes',row,'day_key')
     .then(function(){return Promise.all(ords.map(function(o){return sbUpsert('daynotes',{day_key:o.day_key,ord:o.nw},'day_key');}));})
     .catch(function(){
