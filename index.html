@@ -142,17 +142,11 @@ li:last-child{border-bottom:none}
 li input[type=checkbox]{margin-top:4px;accent-color:var(--green);width:15px;height:15px;flex:none;cursor:pointer}
 li.done span:not(.handle):not(.cb):not(.ctrls){text-decoration:line-through;color:var(--faint)}
 .who{display:inline-flex;align-items:center;justify-content:center;font-size:.66rem;width:20px;height:18px;border-radius:99px;white-space:nowrap;flex:none;background:var(--card);color:var(--ink);font-style:normal}
-li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus):not(.hsp):not(.pbtn):not(.phsp){flex:1}
+li>span:not(.cb):not(.handle):not(.ctrls):not(.spacer):not(.draftplus):not(.hsp){flex:1}
 li .ctrls{flex:none}
-/* RUNDE 119: Prio-Markierung (Backlog 11) — 16-px-Kastenspalte AM Zeilenanfang der Task-Zeilen
-   (Geometrie wie .cb/.handle, Rand wie .cb inkl. Ton über --cbs); an = gefüllt --faint.
-   .phsp = Leerspalte, damit Kopf, erledigte Zeilen, Entwurfs- und Umschaltzeile einspalten. */
-.pbtn{display:inline-block;width:16px;height:16px;box-sizing:border-box;flex:none;margin:3px 0 0 0;
-  border:1.5px solid var(--cbs,#d6d3d1);border-radius:4px;cursor:pointer}
-.pbtn.on{background:var(--faint)}
-.phsp{width:16px;height:16px;flex:none;margin:3px 0 0 0}
-.dayhead .phsp{margin-top:0}
-.task.prio .lbl{font-weight:650} /* „eine Nuance dunkler": --ink ist schon die dunkelste Stufe — Schnitt 650 wie Links/Auswahlen */
+/* RUNDE 122: die Prio-Markierung aus Runde 119 (.pbtn/.phsp/.task.prio) ist nach Nutzertest
+   ersatzlos entfallen — Tageskarten kembali zum alten 69-px-Raster. Die Spalte tasks.prio
+   bleibt in der Datenbank stehen (kein UI-Weg, kein Seiten-Schrieb mehr). */
 /* RUNDE 85/86/87/88: klickbare Textstellen (Karten- und Kalender-Links) — selbe Farbe wie der
    umgebende Text (getoente Kacheln aendern sich also nicht), nur ein Schnitt fetter,
    keine Unterlinie; Vorzeichen = Emoji im Linktext (Karte/Pin), in der Anzeige entsaettigt. */
@@ -193,6 +187,18 @@ li a{color:inherit}
 .who[data-tone="mint"]{background:var(--smint);color:var(--ink)}
 .who[data-tone="sky"]{background:var(--ssky);color:var(--ink)}
 .who[data-tone="violet"]{background:var(--sviolet);color:var(--ink)}
+/* RUNDE 122 (Umbau der RUNDE 118): "Neu"-Markierung nicht mehr als Tupfer — die Wer-Blase
+   neuer offener Tasks bekommt einen dicken farbigen Aussen-Ring (3 px, dreifach so stark wie
+   die normale 1-px-Aussenlinie) im Ton der zugewiesenen Person; ohne Person neutral --faint.
+   Reine Anzeige: kein Klickziel, kein Undo-Schritt, Regeln wie Runde 118 (Besuchsmarke,
+   nur offene Zeilen, max 14 Tage). Geometrie der Blase (20×18) bleibt — nur box-shadow. */
+.who.isnew{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--faint)}
+.who.isnew[data-tone="rose"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--srose)}
+.who.isnew[data-tone="amber"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--samber)}
+.who.isnew[data-tone="lime"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--slime)}
+.who.isnew[data-tone="mint"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--smint)}
+.who.isnew[data-tone="sky"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--ssky)}
+.who.isnew[data-tone="violet"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--sviolet)}
 .cb{display:inline-block;width:16px;height:16px;border:1.5px solid var(--cbs,#d6d3d1);border-radius:4px;vertical-align:-3px;margin-right:0;flex:none;margin-top:3px} /* Runde 50: Spaltenabstand kommt jetzt uniform aus dem li-gap (10px) — Runde 61: Rand = voller Farbton der Kachel (--cbs), ohne Ton wie bisher #d6d3d1 */
 /* erledigter Haken dezent grau (wie das Kopf-Check), nicht gruen */
 li.done .cb{border-color:#c9c2b9;position:relative}
@@ -408,9 +414,8 @@ li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;b
 /* Controls rechts (Runde 50): gleiche Abstaende wie links — 10px Text->Chip (li-gap), 10px Chip->✕, ~10px ✕->Kartenrand */
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;margin-right:7px;padding-top:2px;padding-left:0}
 .ctrls .del{margin-left:6px}
-/* RUNDE 118: "Neu"-Punkt — dezenter 7-px-Tupfer vor dem ✕ (nur offene Zeilen, nur seit dem
-   letzten Besuch DIESES Geraets, max 14 Tage alt); reines Anzeichen, kein Klickziel */
-.newdot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
+/* RUNDE 122: der 7-px-"Neu"-Tupfer aus RUNDE 118 entfällt — die Markierung sitzt jetzt als
+   dicker farbiger Ring an der Wer-Blase (CSS-Block bei .who.isnew weiter oben) */
 /* (Runde 43: „Erledigt:"-Pill entfallen — die erledigten Zeilen folgen direkt unter der Umschaltzeile) */
 /* Loesch-Kreuz: zwei CSS-Balken (Runde 50: 1px duenn statt 2px, 10px lang) wie das Plus der Entwurfszeile, kein Fontzeichen */
 button.del{position:relative}
@@ -1108,7 +1113,8 @@ function applyStep(u,dir){
       else{const i=PL_ITEMS.find(function(x){return x.id===u.id;});if(i)i.done=val;}
       renderFor(u.table);
     });
-  }else if(u.kind==='task-prio'){ // RUNDE 119: Markierung ein/aus — ein Schritt, beide Richtungen
+  }else if(u.kind==='task-prio'){ // RUNDE 122: Prio-UI entfallen — der Zweig bleibt nur noch fuer
+    // Geraete, deren 7-Tage-Stapel Runde-119-Schritte enthalten (neue Schritte entstehen nie)
     const val=redo?u.now:u.was;
     return sbUpsert('tasks',{id:u.id,prio:val}).then(function(){
       const t=TASKS.find(function(x){return x.id===u.id;});if(t)t.prio=val;
@@ -2419,7 +2425,7 @@ function taskDelButton(tk){
   const del=document.createElement('button');del.className='lbtn del';del.title='Task endgültig löschen';
   del.onclick=function(e){
     e.stopPropagation();
-    const copy={id:tk.id,day_key:tk.day_key,label:tk.label,who:tk.who,done:tk.done,ord:tk.ord,hidden:false,prio:!!tk.prio};
+    const copy={id:tk.id,day_key:tk.day_key,label:tk.label,who:tk.who,done:tk.done,ord:tk.ord,hidden:false};
     sbDelete('tasks',tk.id).then(function(){
       TASKS=TASKS.filter(function(x){return x.id!==tk.id;});
       setUndo({kind:'delete',table:'tasks',row:copy,label:'Task „'+copy.label.slice(0,40)+'" löschen'});
@@ -2429,10 +2435,11 @@ function taskDelButton(tk){
   };
   return del;
 }
-// RUNDE 118 (Backlog 12): "Neu"-Markierung — pro Geraet eine Besuchs-Marke im localStorage.
-// Ein Punkt erscheint an offenen Tasks, die NACH dem letzten Besuch dieses Geraets angelegt
-// wurden, aber schon VOR Start dieser Sitzung bestanden (was live auftaucht, sieht man gerade —
-// kein Punkt, keine Doppelung). Beim naechsten Oeffnen ist die Marke frisch => Punkt weg.
+// RUNDE 118 (Backlog 12), in RUNDE 122 umgebaut: "Neu"-Markierung — pro Geraet eine
+// Besuchs-Marke im localStorage. Ein dicker farbiger Ring an der Wer-Blase (CSS .who.isnew)
+// erscheint an offenen Tasks, die NACH dem letzten Besuch dieses Geraets angelegt wurden, aber
+// schon VOR Start dieser Sitzung bestanden (was live auftaucht, sieht man gerade — kein Ring,
+// keine Doppelung). Beim naechsten Oeffnen ist die Marke frisch => Ring weg.
 // Guard: nur Tasks der letzten 14 Tage. Reines Anzeichen: kein Undo-Schritt, kein DB-Schrieb.
 const VKEY='familienplaner-visit';
 const VISIT_MARK=Date.now();
@@ -2444,18 +2451,9 @@ function isNewTask(tk){
   if(isNaN(c)||c<=LAST_VISIT||c>VISIT_MARK)return false;
   return VISIT_MARK-c<14*24*3600*1000;
 }
-// RUNDE 119 (Backlog 11): Priorität — ein Klick am Markierungs-Kasten schaltet ein/aus, EIN
-// Undo-Schritt 'task-prio' in beide Richtungen. Nur die ANZEIGE sortiert Prio-Tasks vorn;
-// die Speicher-Reihenfolge (ord) bleibt unangetastet. Hermes kann prio direkt per REST setzen.
-function toggleTaskPrio(tk,li){
-  const was=!!tk.prio,now=!was;
-  setUndo({kind:'task-prio',id:tk.id,was:was,now:now,label:'Task „'+tk.label.slice(0,40)+'" '+(now?'wichtig markiert':'Markierung „wichtig" genommen')});
-  tk.prio=now;
-  if(li){li.classList.toggle('prio',now);const pb=li.querySelector('.pbtn');if(pb){pb.classList.toggle('on',now);
-    pb.title=now?'Wichtig — Tippen nimmt die Markierung (↶ stellt sie zurück)':'Wichtig markieren — der Task rückt in der Anzeige nach vorn';}}
-  sbUpsert('tasks',{id:tk.id,prio:now}).then(function(){renderTasks();})
-    .catch(function(){tk.prio=was;renderTasks();});
-}
+// RUNDE 122: die Prio-Schaltung aus RUNDE 119 (toggleTaskPrio, Markierungs-Kasten, Anzeige-
+// sortierung) ist nach Nutzertest ersatzlos entfallen — die Spalte tasks.prio bleibt in der
+// Datenbank, wird von der Seite aber nicht mehr gelesen oder geschrieben.
 function taskRow(tk,doneBlock){
   const li=document.createElement('li');li.className='task';li.dataset.id=tk.id;
   if(doneBlock)li.classList.add('done');
@@ -2463,18 +2461,7 @@ function taskRow(tk,doneBlock){
   const cb=document.createElement('span');cb.className='cb';cb.title=doneBlock?'Wieder offen machen':'Abhaken';
   const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Bearbeiten';
   fillLabel(lbl,tk.label,taskCal(tk),true);   // RUNDE 90: Datum-Zeile, dann Orts-Zeile, dann Text (oben)
-  // RUNDE 119: Prio-Kasten ganz links (nur offene Zeilen); erledigte Zeilen tragen die Leerspalte,
-  // damit alle Zeilen einer Karte dieselbe Textkante behalten
-  if(!doneBlock){
-    const pbtn=document.createElement('span');pbtn.className='pbtn';
-    if(tk.prio){pbtn.classList.add('on');li.classList.add('prio');} // Label-Schnitt 650 am Re-Render (CSS .task.prio .lbl)
-    pbtn.title=tk.prio?'Wichtig — Tippen nimmt die Markierung (↶ stellt sie zurück)':'Wichtig markieren — der Task rückt in der Anzeige nach vorn';
-    pbtn.onclick=function(e){e.stopPropagation();toggleTaskPrio(tk,li);};
-    li.append(pbtn,hnd,cb,lbl);
-  }else{
-    const ph=document.createElement('span');ph.className='phsp';
-    li.append(ph,hnd,cb,lbl);
-  }
+  li.append(hnd,cb,lbl);
   initDrag(li,hnd,'task');
   const ctrls=document.createElement('span');ctrls.className='ctrls';
   li.dataset.who=personById(tk.who)?tk.who:''; // RUNDE 97: keine Person bleibt leer (kein Daniel-Rueckfall)
@@ -2509,6 +2496,10 @@ function taskRow(tk,doneBlock){
     // Runde 80: bei genau zwei sichtbaren Personen (PEOPLE traegt keine hidden) ist der normale
     // Klick der Direkt-Wechsel — der Tooltip nennt dann die Aktion, nicht das Pop-up.
     if(PEOPLE.length===2&&wp)who.title=((personById(li.dataset.who)||wp).name||'?')+' — Klick: weiter schalten';
+    // RUNDE 122 (Umbau RUNDE 118): neuer Task seit dem letzten Besuch dieses Geraets =>
+    // dicker farbiger Aussen-Ring an der Blase (Ton der Person, ohne Person --faint; CSS .who.isnew).
+    // Nach dem R80-Tooltip setzen, sonst ueberschreibt der den Neu-Zusatz
+    if(isNewTask(tk)){who.classList.add('isnew');who.title+=' — neu seit deinem letzten Besuch auf diesem Gerät';}
     who.onclick=function(e){
       e.stopPropagation();
       function assign(pid){
@@ -2528,12 +2519,8 @@ function taskRow(tk,doneBlock){
     };
     ctrls.append(who);
   }
-  // RUNDE 118: "Neu"-Tupfer zwischen Wer-Blase und ✕ (nur offene Zeilen, siehe isNewTask)
-  if(!doneBlock&&isNewTask(tk)){
-    const nd=document.createElement('span');nd.className='newdot';
-    nd.title='Neu — angelegt seit deinem letzten Besuch auf diesem Gerät';
-    ctrls.append(nd);
-  }
+  // RUNDE 122: der "Neu"-Tupfer zwischen Blase und ✕ (RUNDE 118) entfällt — die Markierung
+  // ist jetzt der farbige Ring an der Blase oben (kein eigenes Element, keine Luecke im Raster)
   ctrls.append(taskDelButton(tk));
   li.appendChild(ctrls);
   // Klick aufs Kaestchen = Abhaken bzw. (bei erledigten) wieder offen
@@ -2589,10 +2576,9 @@ const erledigtAnzahl={};
 // Erledigt-Umschaltung (Runde 43): Zeile am Ende der offenen Liste — Kästchen exakt in der
 // Kästchen-Spalte der Zeilen, Anzahl bündig zur Textkante; Klick klappt die erledigten Zeilen auf/zu.
 // Runde 48: rechts in der ✕-Spalte ein zweites ✕ — löscht alle erledigten Einträge auf einmal (↶ stellt sie her)
-function doneToggleRow(n,open,onToggle,what,onDeleteAll,extraSp,onReset){
+function doneToggleRow(n,open,onToggle,what,onDeleteAll,onReset){
   const li=document.createElement('li');li.className='donetog';
   const hsp=document.createElement('span');hsp.className='hsp';
-  if(extraSp){const sp2=document.createElement('span');sp2.className='hsp';li.append(hsp,sp2);} // RUNDE 119: Prio-Spalte (nur Tageskarten)
   const cb=document.createElement('span');cb.className='cb'+(open?' on':'');
   const num=document.createElement('span');num.className='num';num.textContent=String(n);
   li.append(hsp,cb,num);
@@ -2616,7 +2602,8 @@ function doneToggleRow(n,open,onToggle,what,onDeleteAll,extraSp,onReset){
 const REDUCED_MOTION=matchMedia('(prefers-reduced-motion: reduce)');
 // Misst die Breite des gerenderten Texts (Range ueber die Label-Inhalte) und setzt sie als --sw;
 // der Overlay-Strich endet damit am letzten Buchstaben, nicht an der Spaltenkante. Gibt false
-// zurueck => sofortiger Umbau wie bisher (mehrzeiliges Label — der Strich waere keine Linie)
+// zurueck => kein Overlay-Strich (mehrzeiliges Label — der Strich waere keine Linie, unsichtbare
+// Zeile); RUNDE 122: das Gleiten/Faden der Zeile laeuft unabhaengig davon trotzdem
 function setStrike(li){
   const lbl=li.querySelector('.lbl');if(!lbl)return false;
   const cs=getComputedStyle(lbl),box=lbl.getBoundingClientRect();
@@ -2640,10 +2627,16 @@ function startStrike(li){
 // RUNDE 104: die Zeilen UNTER der entfernteten rutschen weich nach oben statt zu springen —
 // ihre Rechtecke werden vor dem Re-Render gemerkt (snapRows) und danach abgeglichen (slideRows)
 function checkFlow(li){
-  const anim=startStrike(li);
-  return {anim:anim,t0:Date.now(),
+  // RUNDE 122 (Nutzer-Fix Mobile): Aus-Gleiten, Aus-Faden und Nachbarrutschen laufen IMMER
+  // (nur prefers-reduced-motion bremst) — der Strich wird dagegen nur bei einzeiligem Label
+  // gezeichnet (setStrike). Mehrzeilige Labels — auf dem Handy wegen der schmalen Karten der
+  // Regelfall — gleiten ohne Strich sofort aus; vorher wurde die ganze Animation uebersprungen
+  // und die Zeile verschwand ploetzlich ("geht nur beim ersten Item").
+  const glide=!REDUCED_MOTION.matches;
+  const struck=glide&&startStrike(li);
+  return {anim:glide,struck:struck,t0:Date.now(),
     finish:function(rerender,hostSel){
-      if(!anim){rerender();return;}
+      if(!glide){rerender();return;}
       li.classList.add('checkout');
       setTimeout(function(){
         const host=li.closest('.day,.info');
@@ -2654,7 +2647,10 @@ function checkFlow(li){
     }};
 }
 function waitThen(flow,fn){
-  const wait=flow.anim?Math.max(0,180-(Date.now()-flow.t0)):0;
+  // Vor dem Aus-Gleiten wird nur gewartet, wenn vorher der Strich gezeichnet wurde (180 ms);
+  // ohne Strich (mehrzeiliges Label, RUNDE 122) gleitet die Zeile sofort aus
+  const pre=flow.struck?180:0;
+  const wait=flow.anim?Math.max(0,pre-(Date.now()-flow.t0)):0;
   if(wait)setTimeout(fn,wait);else fn();
 }
 // Rueckweg (nur manuelles Zuruecksetzen — ↶/↷ und Live-Sync springen sofort): der Strich wird
@@ -2662,16 +2658,16 @@ function waitThen(flow,fn){
 // an alter Stelle ein und gleitet nach oben (slideRows mit focusId), ihre Nachbarn rutschen mit.
 // Gibt false zurueck => sofortiger Umbau; dann ruft der Aufrufer selbst neu
 function uncheckFlow(li,rerender,hostSel){
-  if(REDUCED_MOTION.matches)return false;
-  if(!setStrike(li))return false;
-  li.classList.add('strikeout');
+  if(REDUCED_MOTION.matches)return false;     // RUNDE 122: Ein-Faden + Aufwaertsgleiten laufen immer,
+  const struck=setStrike(li);                 // der radierte Strich nur bei einzeiligem Label
+  if(struck)li.classList.add('strikeout');
   setTimeout(function(){
     const host=li.closest('.day,.info');
     const snap=host?snapRows(host):null;
     const fid=(li.dataset||{}).id||null;
     rerender();
     if(snap&&hostSel){const nh=document.querySelector(hostSel);if(nh)slideRows(nh,snap,fid);}
-  },180);
+  },struck?180:0);
   return true;
 }
 // RUNDE 104: Zeilen-Rechtecke einer Karte merken/neu abgleichen. Schluessel = data-id,
@@ -2716,9 +2712,7 @@ function renderTasks(){
         function(c){if(c)DAYCOLORS[key]=c;else delete DAYCOLORS[key];
           const dr=DAYS.find(function(d){return d.day_key===key;});if(dr)dr.color=c||null;},function(){return {};});
       const del=dayDelButton(div,key);
-      // RUNDE 119: Leerspalte für die Prio-Kasten-Spalte — Farb-Kreis bleibt über der Kästchen-Spalte
-      const ph=document.createElement('span');ph.className='phsp';
-      div.insertBefore(head,h3);head.append(caret,ph,cbtn,h3,del);
+      div.insertBefore(head,h3);head.append(caret,cbtn,h3,del);
       // Klick auf den Kopf (ausser auf Buttons) klappt die ganze Karte ein/aus
       head.onclick=function(e){
         if(e.target.closest('button'))return;
@@ -2730,10 +2724,8 @@ function renderTasks(){
     let ul=div.querySelector('ul.tasks');
     if(!ul){ul=document.createElement('ul');ul.className='tasks';div.appendChild(ul);}
     ul.innerHTML='';
-    // RUNDE 119: in der ANZEIGE rücken Prio-Tasks vorn (dann ord); die gespeicherte
-    // Reihenfolge (tasks.ord) bleibt davon unberührt — Drag/Undo arbeiten weiter auf ord
     const offen=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&!t.done;})
-      .sort(function(a,b){return ((b.prio?1:0)-(a.prio?1:0))||(a.ord-b.ord);});
+      .sort(function(a,b){return a.ord-b.ord;});
     offen.forEach(function(t){t.past=past;ul.appendChild(taskRow(t,false));});
     // Standige Entwurfszeile direkt nach den offenen Tasks (vor dem Erledigt-Block)
     const dft=buildDraftRow(ul,'task','Neuer Task',function(label){
@@ -2747,8 +2739,6 @@ function renderTasks(){
       sbUpsert('tasks',{id:tk.id,day_key:key,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
         .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderTasks();});
     });
-    // RUNDE 119: zweite Leerspalte (Prio-Kasten-Spalte) — das ＋ bleibt in der Kästchen-Spalte
-    const pcol=document.createElement('span');pcol.className='spacer';dft.insertBefore(pcol,dft.querySelector('.draftplus'));
     if(PENDINGFOCUS===key){if(refocusAllowed())dft.querySelector('input').focus();PENDINGFOCUS=null;} // RUNDE 83: nach Abbruch-Klick nicht nachfokussieren
     // erledigte Tasks — Umschaltzeile am Ende der Liste, der Block klappt darunter auf (Runde 43)
     const erledigt=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&t.done;})
@@ -2758,13 +2748,13 @@ function renderTasks(){
     if(erledigt.length){
       ul.appendChild(doneToggleRow(erledigt.length,!!SHOWDONE[key],function(){SHOWDONE[key]=!SHOWDONE[key];renderTasks();},'Tasks',
         function(){ // Runde 48: alle erledigten Tasks des Tages auf einmal loeschen (↶ stellt sie her)
-          const rows=erledigt.map(function(t){return {id:t.id,day_key:key,label:t.label,done:true,who:t.who||'D',ord:t.ord,hidden:false,prio:!!t.prio};});
+          const rows=erledigt.map(function(t){return {id:t.id,day_key:key,label:t.label,done:true,who:t.who||'D',ord:t.ord,hidden:false};});
           Promise.all(rows.map(function(r){return sbDelete('tasks',r.id);})).then(function(){
             TASKS=TASKS.filter(function(t){return !(t.day_key===key&&t.done);});
             setUndo({kind:'clear-done',table:'tasks',rows:rows,label:'alle '+rows.length+' erledigten Tasks löschen'});
             renderTasks();
           }).catch(function(){});
-        },true)); // RUNDE 119: true = Prio-Leerspalte auch in der Umschaltzeile
+        }));
       if(SHOWDONE[key]){
         const dul=document.createElement('ul');dul.className='tasks donelist';
         erledigt.forEach(function(t){t.past=past;dul.appendChild(taskRow(t,true));});
@@ -2775,7 +2765,7 @@ function renderTasks(){
   applyCollapsed();
 }
 function loadTasks(){ /* Runde 64: benannt, damit der Live-Sync nachziehen kann */
-  sbGet('tasks?select=id,day_key,label,done,who,ord,hidden,created_at,prio&order=ord.asc')
+  sbGet('tasks?select=id,day_key,label,done,who,ord,hidden,created_at&order=ord.asc') // RUNDE 122: prio nicht mehr gelesen (Spalte bleibt in der DB)
     .then(function(rows){TASKS=rows;renderTasks();})
     .catch(function(){});
 }
