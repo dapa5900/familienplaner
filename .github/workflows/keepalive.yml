@@ -69,8 +69,9 @@ jobs:
           # grosser als jedes ISO-Datum und bleiben damit unangetastet; Zukunfts-Tage liegen ueber cutoff
           q="day_key=gte.1900-01-01&day_key=lt.$cutoff"
           for t in tasks daynotes; do
-            # Anzahl vor dem Loeschen: direkt aus dem JSON-Body (bei 0 Zeilen fehlt der Content-Range-Header)
-            n=$(curl -sS --max-time 30 -H "apikey: $key" -H "Authorization: Bearer $key" -H "cache-control: no-store" "$url/$t?select=id&$q" | jq 'length')
+            # Anzahl vor dem Loeschen: direkt aus dem JSON-Body (bei 0 Zeilen fehlt der Content-Range-Header);
+            # daynotes hat keine id-Spalte — der PK ist day_key, das zaehlt man auch bei tasks
+            n=$(curl -sS --max-time 30 -H "apikey: $key" -H "Authorization: Bearer $key" -H "cache-control: no-store" "$url/$t?select=day_key&$q" | jq 'if type=="array" then length else -1 end')
             code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X DELETE -H "apikey: $key" -H "Authorization: Bearer $key" "$url/$t?$q")
             echo "$t aelter $cutoff: ${n:-?} Zeilen -> DELETE HTTP $code"
             case "$code" in 200|204) ;; *) echo "::error::Abraum $t fehlgeschlagen (HTTP $code)"; exit 1 ;; esac
