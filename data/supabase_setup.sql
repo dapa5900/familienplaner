@@ -32,10 +32,12 @@ create table if not exists public.tasks (
   done boolean default false,
   ord int default 0,
   hidden boolean default false,
-  created_at timestamptz default now()  -- RUNDE 118: 'Neu'-Markierung (Teil-Upserts ueberschreiben sie nie)
+  created_at timestamptz default now(),  -- RUNDE 118: 'Neu'-Markierung (Teil-Upserts ueberschreiben sie nie)
+  prio boolean default false             -- RUNDE 119: Prioritaet (Anzeige sortiert vorn, ord bleibt)
 );
--- RUNDE 118: Bestandsdatenbank bekommt die Spalte idempotent nachtraeglich
+-- RUNDE 118/119: Bestandsdatenbank bekommt die Spalten idempotent nachtraeglich
 alter table public.tasks add column if not exists created_at timestamptz default now();
+alter table public.tasks add column if not exists prio boolean default false;
 create table if not exists public.lists (
   id text primary key,
   title text,
