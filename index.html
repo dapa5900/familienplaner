@@ -530,20 +530,16 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 .qbtns{display:flex;gap:8px;margin-top:10px}
 .qbtns button{font:inherit;font-size:.8rem;padding:5px 12px;border-radius:6px;cursor:pointer;
   border:1px solid #8d8478;background:var(--bg);color:var(--ink)}
-/* RUNDE 106/107: Gerichtsauswahl-Popper — Papeterie wie .pmenu. An leeren Tagen: Schreibfeld
-   „Neu eingeben" + Bibliothek. An vollen Tagen zusäzlich oben: „An diesem Tag" mit vorbelegtem
-   Namensfeld (Umbenennen, nie Neuanlage) — der Titel-Klick auf der Kachel öffnet denselben Popper.
-   Zeile = Bibliothekstitel, nacktes ✕ am Ende loescht den Bibliothekseintrag */
+/* RUNDE 106/107: Gerichtsauswahl-Popper — Papeterie wie .pmenu. RUNDE 116 (Nutzer): der obere
+   Block „An diesem Tag" mit vorbelegtem Namensfeld ist entfallen (dasselbe Gericht steht schon in
+   der Liste und die Liste zeigt den aktuellen Eintrag) — uebrig bleiben die eine Überschrift
+   „Neues Gericht hinzufügen" (an leeren wie vollen Tagen), das Schreibfeld und die Bibliothek.
+   Zeile = Bibliothekstitel, nacktes ✕ am Ende loescht den Bibliothekseintrag; der Stift benennt um */
 .dpop{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
   padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.16);font-size:.86rem;max-height:60vh;overflow:auto}
 .dpop .dhead{font-weight:650;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:3px 6px 6px}
 .dpop .dnew{display:flex;align-items:center;gap:8px;padding:7px 6px;cursor:text;color:var(--faint)}
 .dpop .dnew:hover{color:var(--ink)}
-.dpop .dcur{padding:7px 6px}
-.dpop .dcur input{width:100%;font:inherit;color:var(--ink);border:1.5px solid transparent;
-  background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
-.dpop .dcur input::placeholder{color:var(--faint)}
-.dpop .dcur input:focus{outline:none;border-color:var(--accent);background:var(--bg)}
 .dpop .dnew input{flex:1;font:inherit;color:var(--ink);border:1.5px solid transparent;
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
 .dpop .dnew input::placeholder{color:var(--faint)}
@@ -551,7 +547,10 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 .dpop .drow{display:flex;align-items:center;gap:8px;padding:7px 6px;cursor:pointer}
 .dpop .drow:hover{background:var(--bg)}
 .dpop .drow .dname{flex:1;min-width:0;overflow-wrap:anywhere}
-.dpop .drow.now .dname{font-weight:650} /* RUNDE 107: der Eintrag, aus dem das Tagesgericht stammt */
+.dpop .drow.now .dname{font-weight:650;text-transform:uppercase;letter-spacing:.04em}
+   /* RUNDE 107: der Eintrag, aus dem das Tagesgericht stammt; RUNDE 116 (Nutzer): zusaetzlich
+      Versalien + Laufweite wie die Popper-Ueberschriften — deutlichere Markierung,
+      nur in der Anzeige (Datenbank, Stift-Feld und Tooltip bleiben normale Schreibweise) */
 .dpop .del{width:14px;height:14px;min-width:14px;flex:none;border:none;background:none;cursor:pointer;opacity:.75}
 /* RUNDE 112: Stift pro Bibliothekszeile — Inline-Umbenennen im Popper; dedit = das Schreibfeld in der Zeile.
    RUNDE 113 (Nutzer: das fruehere Stift-Icon im Nutzer-Menue war schoener): kein 2-px-Linien-SVG mehr,
@@ -1536,7 +1535,8 @@ function alignInkCenters(root){
     const rc=_capCenter(inp),pc=_glyphCenter(pl,'＋');
     if(rc!=null&&pc!=null)set(pl,rc-pc);
   });
-  // 3) Gericht-Popper: ＋ der „Neu eingeben"-Zeile gegen Text, Stift gegen den Titel
+  // 3) Gericht-Popper: ＋ der neuen Zeile (RUNDE 116: Platzhalter „Name eingeben") gegen Text,
+  //    Stift gegen den Titel
   (root.matches&&root.matches('.dpop')?[root]:root.querySelectorAll('.dpop')).forEach(function(pop){
     const nw=pop.querySelector('.dnew');
     if(nw){const inp=nw.querySelector('input'),pl=nw.querySelector('span');
@@ -3228,50 +3228,21 @@ function dishAutofill(title,items){
   sbUpsert('dishes',row).catch(function(){});
   return row.id;
 }
-// RUNDE 107: Popper für JEDEN Tag — leer: Schreibfeld „Neu eingeben" + Bibliothek;
-// voll: oben „An diesem Tag" mit vorbelegtem Namensfeld (Umbenennen = gleiches Gericht,
-// gleiche Zutaten, NIE Neuanlage) und darunter die Bibliothek zum Ersetzen.
+// RUNDE 107: Popper für JEDEN Tag — oben das Schreibfeld für ein neues Gericht, darunter die
+// Bibliothek zum Einsetzen. RUNDE 116 (Nutzer): der obere Block „An diesem Tag" mit vorbelegtem
+// Namensfeld ist entfallen — die Liste enthält dasselbe Gericht schon und hebt den aktuellen
+// Eintrag hervor (fett + Versalien); Umbenennen läuft über den Stift der Bibliothekszeile
+// (Runden 112/113, ein ↶-Schritt für Eintrag und alle Wochen-Gerichte darauf).
 // anchor = Element, unter dem der Popper verankert wird (Entwurfs- oder Gerichtskarte).
-// RUNDE 114: Bibliothekszeilen nach einer Umbenennung am OFFENEN Popper in place
-// aktualisieren (alphabetische Sortierung greift erst beim nächsten Öffnen — Muster Runde 112)
-function syncDrowLabels(pop){
-  pop.querySelectorAll('.drow').forEach(function(r){
-    const g=DISHES.find(function(x){return x.id===r.dataset.gid;});
-    if(g){const s=r.querySelector('.dname');if(s&&s.textContent!==g.title)s.textContent=g.title;}
-  });
-}
 function openDishPop(anchor,d){
   closePop();closePMenu();closeQPop();closeDishPop();
   const cur=MEALS.find(function(m){return m.day_key===d&&!m.hidden;});
   const pop=document.createElement('div');pop.className='dpop';
-  if(cur){
-    const h1=document.createElement('div');h1.className='dhead';h1.textContent='An diesem Tag';pop.appendChild(h1);
-    const box=document.createElement('div');box.className='dcur';
-    const inp=document.createElement('input');inp.type='text';inp.value=cur.title;
-    inp.placeholder='Namen ändern — Enter speichert';
-    let esc=false;
-    // RUNDE 114 (Nutzer): Rausklicken beendet nur das Feld — der Commit benennt um, aber der
-    // Popper bleibt offen; erst der nächste Rausklick schließt ihn (Muster Abbruch-Wächter).
-    // Einmal-Schutz entfällt, stattdessen Inhaltsprüfung (gleicher Name = nichts tun) —
-    // sonst würde ein zweiter Edit desselben Feldes verschluckt. Enter speichert, offen.
-    function commit(){
-      if(esc)return;
-      const v=inp.value.trim();
-      if(!v||v===cur.title){inp.value=cur.title;return;}
-      renameDayDish(cur,v);syncDrowLabels(pop);
-    }
-    inp.addEventListener('keydown',function(e){
-      if(e.key==='Enter'){e.preventDefault();commit();}
-      else if(e.key==='Escape'){esc=true;closeDishPop();}
-    });
-    inp.addEventListener('blur',commit); // Rausklikn = übernehmen (Muster Entwurfszeilen)
-    box.appendChild(inp);pop.appendChild(box);
-    const h2=document.createElement('div');h2.className='dhead';h2.textContent='Anderes Gericht einsetzen';pop.appendChild(h2);
-  }
+  const h1=document.createElement('div');h1.className='dhead';h1.textContent='Neues Gericht hinzufügen';pop.appendChild(h1);
   const nw=document.createElement('div');nw.className='dnew';
   const plus=document.createElement('span');plus.textContent='＋';
   const ninp=document.createElement('input');ninp.type='text';
-  ninp.placeholder=cur?'Neues Gericht — ersetzt das aktuelle':'Neues Gericht';
+  ninp.placeholder=cur?'Name eingeben — ersetzt das aktuelle':'Name eingeben';
   nw.append(plus,ninp);
   let newDone=false,newEsc=false;
   // RUNDE 114: leeres Feld + Rausklick = nichts (Popper bleibt offen); Feld mit Text =
@@ -3290,7 +3261,7 @@ function openDishPop(anchor,d){
   ninp.addEventListener('blur',commitNew);
   pop.appendChild(nw);
   DISHES.slice().sort(dishSort).forEach(function(g){
-    const row=document.createElement('div');row.className='drow';row.dataset.gid=g.id; // RUNDE 114: Zeile liegt am Modell, Beschriftung bleibt nachhaltig
+    const row=document.createElement('div');row.className='drow';row.dataset.gid=g.id; // Zeile liegt am Modell (data-gid bleibt als Modell-Haken)
     if(cur&&(cur.src_id===g.id||(cur.src_id==null&&(g.title||'').trim().toLowerCase()===(cur.title||'').trim().toLowerCase())))row.classList.add('now'); // RUNDE 107: Herkunft hervorheben (Bestandsgerichte ohne src_id: Titelentsprechung)
     const nm=document.createElement('span');nm.className='dname';nm.textContent=g.title;
     // RUNDE 112: Stift zwischen Titel und ✕ — Bibliothekseintrag direkt im Popper
@@ -3343,46 +3314,11 @@ function createDayDish(d,v){
   sbUpsert('meals',mrow).catch(function(){
     MEALS=MEALS.filter(function(x){return x.id!==mrow.id;});renderMeals();});
 }
-// RUNDE 107: Titelfeld im Popper — gleiches Gericht (id + Zutaten bleiben), nur der Name ändert
-// sich; die Bibliothek führt DEN Eintrag um, aus dem das Gericht stammt (src_id) — bzw. den mit
-// dem alten Titel. Kein zweiter Bibliothekseintrag (alter Pizza-Test-Fall).
-function renameDayDish(m,newTitle){
-  const oldTitle=m.title;
-  const wasSrc=m.src_id||null;
-  m.title=newTitle;
-  const labels=mealItemLabels(m.id);
-  const nowIso=new Date().toISOString();
-  let src=wasSrc?DISHES.find(function(x){return x.id===wasSrc;}):null;
-  if(!src)src=DISHES.find(function(x){return (x.title||'').trim().toLowerCase()===oldTitle.toLowerCase();});
-  const conflict=DISHES.find(function(x){return x!==src&&(x.title||'').trim().toLowerCase()===newTitle.toLowerCase();});
-  const lib={srcSnap:src?Object.assign({},src):null, conflictSnap:conflict?Object.assign({},conflict):null,
-    created:null, removed:null, srcId:src?src.id:(conflict?conflict.id:null)};
-  if(src){
-    src.title=newTitle;src.items=labels;src.at=nowIso;
-    if(conflict){
-      // Namensklipps: der vorhandene Eintrag gewinnt; der alte bleibt nur stehen,
-      // wenn ein ANDERES geplante Gericht auf ihm zeigt — sonst entfällt er
-      const usedElsewhere=MEALS.some(function(x){return x.id!==m.id&&x.src_id===src.id;});
-      if(!usedElsewhere){
-        lib.removed=Object.assign({},src,{title:oldTitle});lib.srcId=conflict.id;
-        DISHES=DISHES.filter(function(x){return x.id!==src.id;});
-        sbDelete('dishes',src.id).catch(function(){});
-        m.src_id=conflict.id;
-      }
-    }
-    sbUpsert('dishes',Object.assign({},src,{title:newTitle,items:labels,at:nowIso})).catch(function(){});
-    if(src.id===lib.srcId&&m.src_id!==lib.srcId)m.src_id=lib.srcId;
-  }else{
-    const gid=newId('g');const grow={id:gid,title:newTitle,items:labels,at:nowIso};
-    DISHES.push(grow);lib.created=Object.assign({},grow);lib.srcId=gid;m.src_id=gid;
-    sbUpsert('dishes',grow).catch(function(){});
-  }
-  setUndo({kind:'meal-rename',id:m.id,was:oldTitle,now:newTitle,wasSrc:wasSrc,lib:lib,
-    label:'Gericht „'+oldTitle.slice(0,30)+'" umbenannt in „'+newTitle.slice(0,30)+'"'});
-  const body={id:m.id,title:newTitle,src_id:m.src_id};
-  sbUpsert('meals',body).then(function(){renderMeals();})
-    .catch(function(){m.title=oldTitle;m.src_id=wasSrc;renderMeals();});
-}
+// RUNDE 107 hatte hier renameDayDish (Titelfeld „An diesem Tag" im Popper). RUNDE 116 (Nutzer):
+// das Feld ist entfallen, damit entfällt auch diese Funktion — Umbenennen läuft über den Stift der
+// Bibliothekszeile (startRowRename → renameDishEntry: ein Eintrag, alle Wochen-Gerichte darauf,
+// ein Undo-Schritt dish-rename). Der Undo-Zweig 'meal-rename' bleibt bewusst stehen: Schritte in
+// den Geräte-Stapeln sind 7 Tage haltbar und müssen weiter rückgängig/wiederherstellbar sein.
 function chooseDish(d,g){
   const cur=MEALS.find(function(m){return m.day_key===d&&!m.hidden;});
   const nowIso=new Date().toISOString();
@@ -3578,15 +3514,15 @@ function mealDelButton(m){
   return del;
 }
 // Titel = Gerichtname: RUNDE 107 — Klick öffnet den Auswahl-Popper für diesen Tag
-// (Namensfeld „An diesem Tag" + Bibliothek). Der frühere Inline-Editor auf der Kachel
-// entfällt: ein Gerichtsnamen ändern geht nur noch dort, und dabei wird NIE ein neues
-// Gericht angelegt — weder in der Woche noch in der Bibliothek.
+// (Schreibfeld für ein neues Gericht + Bibliothek). Der frühere Inline-Editor auf der Kachel
+// entfällt; RUNDE 116: auch das Namensfeld im Popper ist entfallen — Namen ändern geht über den
+// Stift der Bibliothekszeile (benennt den Eintrag und alle Wochen-Gerichte darauf um).
 function attachMealTitle(h4,m){
   h4.onclick=function(e){
     e.stopPropagation();
     openDishPop(h4,m.day_key);
   };
-  h4.title='Klicken: Gericht wählen oder umbenennen';
+  h4.title='Klicken: Gericht einsetzen oder neues hinzufügen — Name ändern im Popper am Stift';
 }
 function mealItemDelButton(it){
   const del=document.createElement('button');del.className='lbtn del';del.title='Zutat endgültig löschen';
