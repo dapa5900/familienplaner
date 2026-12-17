@@ -413,7 +413,9 @@ create table if not exists public.meals(
   title text,
   color text,
   ord int,
-  hidden boolean default false
+  hidden boolean default false,
+  src_id text   -- RUNDE 107: dishes.id, aus dem das Gericht eingesetzt/angelegt wurde;
+                -- Umbenennen schreibt genau diesen Eintrag um (kein Duplikat in der Bibliothek)
 );
 create table if not exists public.mealitems(
   id text primary key,

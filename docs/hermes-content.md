@@ -121,6 +121,9 @@ Bestandsbeispiel (so soll es aussehen): Task-Label
    (`id='g'+Zeitstempel`, `title`, `items` = Zutaten-Labels als JSONB-Array, `at` = ISO-Jetzt).
    Die Seite führt `dishes` bei eigenen Bedienungen automatisch nach — Hermes-Neuanlagen sieht sie
    erst beim nächsten Laden, Duplikate dasselbe Titel-Feld verschmelzen beim nächsten Seiten-Autofill.
+   Seit Runde 107 zusätzlich: beim Planen eines Bibliotheksgerichts `meals.src_id` auf `dishes.id`
+   setzen; ein Gericht umbenennen = `meals.title` UND den `dishes`-Eintrag mit derselben id
+   (bzw. dem alten Titel) umschreiben — nie einen zweiten Bibliothekstitel anlegen.
 
 ## Lern-Loop (verbindlich)
 

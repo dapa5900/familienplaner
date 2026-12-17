@@ -421,22 +421,33 @@ li.dragging{opacity:.35}
 /* Entwurfskarte für neue Listen (am Ende des Rasters) — Runde 71: derselbe Aufbau für
    „＋ Neuer Tag" am Ende der Tagesliste (.day.daydraft) */
 .info.listdraft,.info.mealdraft,.day.daydraft{display:flex;align-items:center;gap:10px;padding:10px 13px;cursor:text} /* Runde 50: Plus in der Griffe-Spalte des neuen Rasters; Tageskarte R74: cursor:pointer (unten); RUNDE 94: mealdraft wie listdraft */
-.mealdraft{margin-top:2px;cursor:pointer} /* RUNDE 106: Karte antippen oeffnet die Auswahl; das Schreibfeld behaelt cursor:text */
+.mealdraft{margin-top:2px;cursor:pointer} /* RUNDE 106/107: Karte antippen oeffnet die Auswahl — die ganze Karte ist Klickziel, kein Schreibfeld mehr */
 .listdraft .draftplus,.mealdraft .draftplus,.daydraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
   font-size:.95rem;font-weight:600;line-height:1;color:var(--faint)}
-.listdraft input.draftinput,.mealdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
+.listdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
   background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
-.listdraft input.draftinput::placeholder,.mealdraft input.draftinput::placeholder{color:var(--faint)}
-.listdraft input.draftinput:focus,.mealdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
+.listdraft input.draftinput::placeholder{color:var(--faint)}
+.listdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
 /* Runde 74: Tages-Entwurfskarte ohne Schreibfeld — nur Plus, Platzhalter-Text und ein
    Caret-Kaestchen exakt wie in den Kartenkoepfen; der Klick oeffnet unseren eigenen
    Kalender (.calpop, Papeterie-Optik, unten). Das native date-Eingabefeld ist entfallen. */
 .day.daydraft{cursor:pointer}
 .daydraft .draftlabel{color:var(--faint)} /* R75: Icon steht vor dem Text — linksbuendig, kein flex:1 mehr */
+/* RUNDE 107: Entwurfskarten (Tag + Gericht) sind klickbare Ganzkarten — Hand-Cursor
+   und dezenter Hover: Platzhalter/＋/Icon dunkeln von --faint auf Textfarbe.
+   Kein Rahmen, keine Flächenänderung (Papeterie bleibt flach); auf dem Handy wirkungslos. */
+.mealdraft .draftlabel{color:var(--faint)}
+.mealdraft:hover .draftlabel,.daydraft:hover .draftlabel{color:var(--ink)}
+.mealdraft:hover .draftplus,.daydraft:hover .draftplus{color:var(--ink)}
+.mealdraft:hover .dishbtn,.daydraft:hover .calbtn{color:var(--ink)}
 /* RUNDE 77: nacktes Kalender-Icon ohne Kasten — hoehenparallel zum Platzhaltertext.
    (Kasten mit Rand/Radius wie in R74–76 entfallen; Abstand kommt aus dem Karten-gap:10px) */
 .calbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
 .calbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* RUNDE 107: Speise-Icon (Teller + Besteck) auf der Gerichts-Entwurfskarte — nackte 16-px-Linie
+   wie das Kalender-Icon der Tageskarte; Farbe --faint, Hover dunkelt (Hover-Regel weiter oben) */
+.dishbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--faint)}
+.dishbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* ===== Runde 74: eigener Kalender-Popper statt Browser-Popup (nur Feld+Icon waren themebar) =====
    Aufbau wie .pmenu (Flaeche --card, 1px #8d8478, Radius --radius), Monatsraster Montag zuerst,
    Kopf mit Linien-Chevrons, „Heute" als Sprung; Klick auf einen Tag legt sofort an */
@@ -506,16 +517,28 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 .qbtns{display:flex;gap:8px;margin-top:10px}
 .qbtns button{font:inherit;font-size:.8rem;padding:5px 12px;border-radius:6px;cursor:pointer;
   border:1px solid #8d8478;background:var(--bg);color:var(--ink)}
-/* RUNDE 106: Gerichtsauswahl-Popper (leerer ESSEN-Tag, Klick auf die Entwurfskarte) —
-   Papeterie wie .pmenu; Zeile = Bibliothekstitel, nacktes ✕ am Ende loescht den Bibliothekseintrag */
+/* RUNDE 106/107: Gerichtsauswahl-Popper — Papeterie wie .pmenu. An leeren Tagen: Schreibfeld
+   „Neu eingeben" + Bibliothek. An vollen Tagen zusäzlich oben: „An diesem Tag" mit vorbelegtem
+   Namensfeld (Umbenennen, nie Neuanlage) — der Titel-Klick auf der Kachel öffnet denselben Popper.
+   Zeile = Bibliothekstitel, nacktes ✕ am Ende loescht den Bibliothekseintrag */
 .dpop{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
   padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.16);font-size:.86rem;max-height:60vh;overflow:auto}
 .dpop .dhead{font-weight:650;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:3px 6px 6px}
-.dpop .dnew{display:flex;align-items:center;gap:8px;padding:7px 6px;cursor:pointer;color:var(--faint)}
+.dpop .dnew{display:flex;align-items:center;gap:8px;padding:7px 6px;cursor:text;color:var(--faint)}
 .dpop .dnew:hover{color:var(--ink)}
+.dpop .dcur{padding:7px 6px}
+.dpop .dcur input{width:100%;font:inherit;color:var(--ink);border:1.5px solid transparent;
+  background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
+.dpop .dcur input::placeholder{color:var(--faint)}
+.dpop .dcur input:focus{outline:none;border-color:var(--accent);background:var(--bg)}
+.dpop .dnew input{flex:1;font:inherit;color:var(--ink);border:1.5px solid transparent;
+  background:transparent;border-radius:3px;padding:1px 5px;min-width:0;cursor:text}
+.dpop .dnew input::placeholder{color:var(--faint)}
+.dpop .dnew input:focus{outline:none;border-color:var(--accent);background:var(--bg)}
 .dpop .drow{display:flex;align-items:center;gap:8px;padding:7px 6px;cursor:pointer}
 .dpop .drow:hover{background:var(--bg)}
 .dpop .drow .dname{flex:1;min-width:0;overflow-wrap:anywhere}
+.dpop .drow.now .dname{font-weight:650} /* RUNDE 107: der Eintrag, aus dem das Tagesgericht stammt */
 .dpop .del{width:14px;height:14px;min-width:14px;flex:none;border:none;background:none;cursor:pointer;opacity:.75}
 .qbtns .qyes{background:var(--band);color:var(--card)}
 .pmenu .phint{display:block;color:var(--muted);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 4px 6px}
@@ -1077,6 +1100,57 @@ function applyStep(u,dir){
     // Wochen-Gericht mit demselben Namen wurde nie angefasst), ↷ loescht erneut
     if(redo)return sbDelete('dishes',u.row.id).then(function(){DISHES=DISHES.filter(function(x){return x.id!==u.row.id;});});
     return sbUpsert('dishes',u.row).then(function(){DISHES.push(Object.assign({},u.row));});
+  }else if(u.kind==='meal-swap'){
+    // RUNDE 107: Ersetzen an vollem Tag — ↶: neues Gericht (+Zutaten) weg, altes samt Zutaten
+    // zurueck; ↷: alte Zeile(n) weg, neue(n) wieder rein. Ein Schritt, beide Richtungen.
+    if(redo){
+      const ps=[sbDelete('meals',u.out.row.id)];
+      (u.out.items||[]).forEach(function(r){ps.push(sbDelete('mealitems',r.id));});
+      ps.push(sbUpsert('meals',u.in.row));
+      (u.in.items||[]).forEach(function(r){ps.push(sbUpsert('mealitems',r));});
+      return Promise.all(ps).then(function(){
+        MEALS=MEALS.filter(function(x){return x.id!==u.out.row.id;});
+        MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.meal_id!==u.out.row.id;});
+        if(!MEALS.some(function(x){return x.id===u.in.row.id;}))MEALS.push(Object.assign({},u.in.row));
+        (u.in.items||[]).forEach(function(r){if(!MEAL_ITEMS.some(function(y){return y.id===r.id;}))MEAL_ITEMS.push(Object.assign({},r));});
+        renderMeals();
+      });
+    }
+    const ps=[sbDelete('meals',u.in.row.id)];
+    (u.in.items||[]).forEach(function(r){ps.push(sbDelete('mealitems',r.id));});
+    ps.push(sbUpsert('meals',u.out.row));
+    (u.out.items||[]).forEach(function(r){ps.push(sbUpsert('mealitems',r));});
+    return Promise.all(ps).then(function(){
+      MEALS=MEALS.filter(function(x){return x.id!==u.in.row.id;});
+      MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.meal_id!==u.in.row.id;});
+      if(!MEALS.some(function(x){return x.id===u.out.row.id;}))MEALS.push(Object.assign({},u.out.row));
+      (u.out.items||[]).forEach(function(r){if(!MEAL_ITEMS.some(function(y){return y.id===r.id;}))MEAL_ITEMS.push(Object.assign({},r));});
+      renderMeals();
+    });
+  }else if(u.kind==='meal-rename'){
+    // RUNDE 107: Gericht umbenannt — ↶ stellt Titel (+ src_id) UND den gefuehrten
+    // Bibliothekseintrag wieder her (inkl. etwaiger Titel-Kollision); ↷ benennt erneut um.
+    function libApply(which){ // which='undo': alte Bibliothekslage, 'redo': neue
+      const L=u.lib||{};const m=MEALS.find(function(x){return x.id===u.id;});
+      const ps=[];
+      const rm=function(arr,id){return arr.filter(function(x){return x.id!==id;});};
+      if(which==='undo'){
+        if(L.created)DISHES=rm(DISHES,L.created.id);
+        if(L.srcSnap){DISHES=rm(DISHES,L.srcSnap.id);DISHES.push(Object.assign({},L.srcSnap));ps.push(sbUpsert('dishes',L.srcSnap));}
+        if(L.conflictSnap&&!DISHES.some(function(x){return x.id===L.conflictSnap.id;})){DISHES.push(Object.assign({},L.conflictSnap));ps.push(sbUpsert('dishes',L.conflictSnap));}
+        if(L.removed)ps.push(sbUpsert('dishes',L.removed));
+        if(m)m.src_id=L.wasSrc||null;
+        if(m)m.title=u.was;
+        return Promise.all(ps).then(function(){return sbUpsert('meals',{id:u.id,title:u.was,src_id:L.wasSrc||null});});
+      }
+      if(L.removed)ps.push(sbDelete('dishes',L.removed.id));
+      if(L.srcSnap&&!L.removed){const cur=DISHES.find(function(x){return x.id===L.srcSnap.id;});
+        if(cur){cur.title=u.now;cur.items=(L.srcSnap.items||[]);ps.push(sbUpsert('dishes',{id:cur.id,title:u.now,items:cur.items,at:cur.at}));}}
+      if(L.created&&!DISHES.some(function(x){return x.id===L.created.id;})){DISHES.push(Object.assign({},L.created));ps.push(sbUpsert('dishes',L.created));}
+      if(m){m.title=u.now;m.src_id=L.srcId||m.src_id||null;}
+      return Promise.all(ps).then(function(){return sbUpsert('meals',{id:u.id,title:u.now,src_id:L.srcId||null});});
+    }
+    return libApply(redo?'redo':'undo').then(function(){renderMeals();});
   }else if(u.kind==='day-hide'){
     // Tag aus-/einblenden (Runde 38): nur der Schalter in daynotes, Tasks bleiben unangetastet
     const val=redo?u.now:u.was;
@@ -2992,38 +3066,80 @@ function mealItemLabels(mid){
 }
 // Bibliothek fortschreiben (KEIN Undo-Schritt — die Bibliothek ist Bestand, nicht Inhalt):
 // existierender Titel aktualisiert Zutaten+Zeit, neuer Titel legt einen Eintrag an.
+// RUNDE 107: gibt die id des (bestehenden oder neuen) Eintrags zurück — der Anlege-Weg
+// schreibt sie als meals.src_id aufs Gericht, damit späteres Umbenennen DENSELBEN Eintrag führt.
 function dishAutofill(title,items){
-  const t=(title||'').trim();if(!t)return;
+  const t=(title||'').trim();if(!t)return null;
   const labels=(items||[]).filter(function(s){return typeof s==='string'&&s.trim();});
   const nowIso=new Date().toISOString();
   const g=DISHES.find(function(x){return (x.title||'').trim().toLowerCase()===t.toLowerCase();});
-  if(g){g.title=t;g.items=labels;g.at=nowIso;sbUpsert('dishes',g).catch(function(){});}
-  else{const row={id:newId('g'),title:t,items:labels,at:nowIso};DISHES.push(row);sbUpsert('dishes',row).catch(function(){});}
+  if(g){g.title=t;g.items=labels;g.at=nowIso;sbUpsert('dishes',g).catch(function(){});return g.id;}
+  const row={id:newId('g'),title:t,items:labels,at:nowIso};DISHES.push(row);
+  sbUpsert('dishes',row).catch(function(){});
+  return row.id;
 }
-function openDishPop(card,d,inp){
+// RUNDE 107: Popper für JEDEN Tag — leer: Schreibfeld „Neu eingeben" + Bibliothek;
+// voll: oben „An diesem Tag" mit vorbelegtem Namensfeld (Umbenennen = gleiches Gericht,
+// gleiche Zutaten, NIE Neuanlage) und darunter die Bibliothek zum Ersetzen.
+// anchor = Element, unter dem der Popper verankert wird (Entwurfs- oder Gerichtskarte).
+function openDishPop(anchor,d){
   closePop();closePMenu();closeQPop();closeDishPop();
+  const cur=MEALS.find(function(m){return m.day_key===d&&!m.hidden;});
   const pop=document.createElement('div');pop.className='dpop';
-  const hd=document.createElement('div');hd.className='dhead';hd.textContent='Gericht wählen';pop.appendChild(hd);
+  if(cur){
+    const h1=document.createElement('div');h1.className='dhead';h1.textContent='An diesem Tag';pop.appendChild(h1);
+    const box=document.createElement('div');box.className='dcur';
+    const inp=document.createElement('input');inp.type='text';inp.value=cur.title;
+    inp.placeholder='Namen ändern — Enter speichert';
+    let committed=false,esc=false;
+    function commit(){
+      if(committed||esc)return;committed=true;
+      const v=inp.value.trim();
+      if(!v||v===cur.title){inp.value=cur.title;closeDishPop();return;}
+      closeDishPop();renameDayDish(cur,v);
+    }
+    inp.addEventListener('keydown',function(e){
+      if(e.key==='Enter'){e.preventDefault();commit();}
+      else if(e.key==='Escape'){esc=true;closeDishPop();}
+    });
+    inp.addEventListener('blur',commit); // Rausklikn = übernehmen (Muster Entwurfszeilen)
+    box.appendChild(inp);pop.appendChild(box);
+    const h2=document.createElement('div');h2.className='dhead';h2.textContent='Anderes Gericht einsetzen';pop.appendChild(h2);
+  }
   const nw=document.createElement('div');nw.className='dnew';
   const plus=document.createElement('span');plus.textContent='＋';
-  const nwt=document.createElement('span');nwt.textContent='Neu eingeben';
-  nw.append(plus,nwt);
-  nw.onclick=function(e){e.stopPropagation();closeDishPop();inp.focus();};
+  const ninp=document.createElement('input');ninp.type='text';
+  ninp.placeholder=cur?'Neues Gericht — ersetzt das aktuelle':'Neues Gericht';
+  nw.append(plus,ninp);
+  let newDone=false,newEsc=false;
+  function commitNew(){
+    if(newDone||newEsc)return;newDone=true;
+    const v=ninp.value.trim();
+    if(!v){closeDishPop();return;}
+    closeDishPop();createDayDish(d,v);
+  }
+  ninp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();commitNew();}
+    else if(e.key==='Escape'){newEsc=true;closeDishPop();}
+  });
+  ninp.addEventListener('blur',commitNew);
   pop.appendChild(nw);
   DISHES.slice().sort(dishSort).forEach(function(g){
     const row=document.createElement('div');row.className='drow';
+    if(cur&&(cur.src_id===g.id||(cur.src_id==null&&(g.title||'').trim().toLowerCase()===(cur.title||'').trim().toLowerCase())))row.classList.add('now'); // RUNDE 107: Herkunft hervorheben (Bestandsgerichte ohne src_id: Titelentsprechung)
     const nm=document.createElement('span');nm.className='dname';nm.textContent=g.title;
     const del=document.createElement('button');del.className='del';del.title='„'+g.title.slice(0,40)+'" aus der Bibliothek löschen — ↶ stellt sie zurück';
     row.append(nm,del);
-    row.onclick=function(e){if(e.target===del)return;closeDishPop();chooseDish(d,g);};
+    row.onclick=function(e){if(e.target===del||e.target.tagName==='INPUT')return;closeDishPop();chooseDish(d,g);};
     del.onclick=function(e){e.stopPropagation();deleteDish(g,row);};
     pop.appendChild(row);
   });
   document.body.appendChild(pop);
-  // Verankerung wie der Kalender: unter der Karte, seitlich in den Viewport geklemmt,
+  // Verankerung wie der Kalender: unter dem Anker, seitlich in den Viewport geklemmt,
   // nach oben geklappt wenn unten kein Platz
-  const r=card.getBoundingClientRect();
-  const w=Math.min(Math.max(190,r.width),window.innerWidth-16);
+  const r=anchor.getBoundingClientRect();
+  const host=(anchor.closest&&anchor.closest('.info'))||anchor;
+  const w=Math.min(Math.max(190,host.getBoundingClientRect().width),window.innerWidth-16);
   pop.style.width=w+'px';
   pop.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';
   let top=r.bottom+6;
@@ -3031,23 +3147,102 @@ function openDishPop(card,d,inp){
   pop.style.top=top+'px';
   DPOP=pop;
 }
-function chooseDish(d,g){
-  if(MEALS.some(function(m){return m.day_key===d&&!m.hidden;}))return; // voller Tag — nichts einzusetzen
-  const nowIso=new Date().toISOString();
-  const mrow={id:newId('m'),day_key:d,title:g.title,ord:1,color:null,hidden:false};
-  const irows=(g.items||[]).filter(function(s){return typeof s==='string'&&s.trim();})
-    .map(function(lb,i){return {id:newId('mi'),meal_id:mrow.id,label:lb.trim(),done:false,ord:i+1,hidden:false};});
-  MEALS.push(mrow);irows.forEach(function(r){MEAL_ITEMS.push(r);});
-  setUndo({kind:'create',table:'meals',id:mrow.id,row:mrow,items:irows,
-    label:'Gericht „'+g.title.slice(0,40)+'" eingefügt'});
-  renderMeals();
-  sbUpsert('meals',mrow).then(function(){
-    return Promise.all(irows.map(function(r){return sbUpsert('mealitems',r);}));
-  }).catch(function(){
-    MEALS=MEALS.filter(function(x){return x.id!==mrow.id;});
-    MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.meal_id!==mrow.id;});
+// RUNDE 107: neues Gericht per Schreibfeld im Popper — leerer Tag: anlegen (Herkunft src_id
+// gemerkt); voller Tag: dasselbe, aber das bisherige Gericht des Tages weicht (ein ↶-Schritt).
+function createDayDish(d,v){
+  const cur=MEALS.find(function(m){return m.day_key===d&&!m.hidden;});
+  const gid=dishAutofill(v,[]);
+  const mrow={id:newId('m'),day_key:d,title:v,ord:1,color:null,hidden:false,src_id:gid};
+  MEALS.push(mrow);
+  if(cur){
+    const oldRow=Object.assign({},cur);
+    const oldItems=MEAL_ITEMS.filter(function(i){return i.meal_id===cur.id;}).map(function(i){return Object.assign({},i);});
+    MEALS=MEALS.filter(function(x){return x.id!==cur.id;});
+    MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.meal_id!==cur.id;});
+    setUndo({kind:'meal-swap',out:{row:oldRow,items:oldItems},in:{row:mrow,items:[]},
+      label:'Gericht „'+oldRow.title.slice(0,30)+'" → „'+v.slice(0,30)+'" (neu)'});
     renderMeals();
-  });
+    Promise.all([sbDelete('meals',cur.id),sbDeleteWhere('mealitems','meal_id',cur.id),
+      sbUpsert('meals',mrow)]).catch(function(){renderMeals();});
+    return;
+  }
+  setUndo({kind:'create',table:'meals',id:mrow.id,row:mrow,label:'Gericht „'+v.slice(0,40)+'" anlegen'});
+  renderMeals();
+  sbUpsert('meals',mrow).catch(function(){
+    MEALS=MEALS.filter(function(x){return x.id!==mrow.id;});renderMeals();});
+}
+// RUNDE 107: Titelfeld im Popper — gleiches Gericht (id + Zutaten bleiben), nur der Name ändert
+// sich; die Bibliothek führt DEN Eintrag um, aus dem das Gericht stammt (src_id) — bzw. den mit
+// dem alten Titel. Kein zweiter Bibliothekseintrag (alter Pizza-Test-Fall).
+function renameDayDish(m,newTitle){
+  const oldTitle=m.title;
+  const wasSrc=m.src_id||null;
+  m.title=newTitle;
+  const labels=mealItemLabels(m.id);
+  const nowIso=new Date().toISOString();
+  let src=wasSrc?DISHES.find(function(x){return x.id===wasSrc;}):null;
+  if(!src)src=DISHES.find(function(x){return (x.title||'').trim().toLowerCase()===oldTitle.toLowerCase();});
+  const conflict=DISHES.find(function(x){return x!==src&&(x.title||'').trim().toLowerCase()===newTitle.toLowerCase();});
+  const lib={srcSnap:src?Object.assign({},src):null, conflictSnap:conflict?Object.assign({},conflict):null,
+    created:null, removed:null, srcId:src?src.id:(conflict?conflict.id:null)};
+  if(src){
+    src.title=newTitle;src.items=labels;src.at=nowIso;
+    if(conflict){
+      // Namensklipps: der vorhandene Eintrag gewinnt; der alte bleibt nur stehen,
+      // wenn ein ANDERES geplante Gericht auf ihm zeigt — sonst entfällt er
+      const usedElsewhere=MEALS.some(function(x){return x.id!==m.id&&x.src_id===src.id;});
+      if(!usedElsewhere){
+        lib.removed=Object.assign({},src,{title:oldTitle});lib.srcId=conflict.id;
+        DISHES=DISHES.filter(function(x){return x.id!==src.id;});
+        sbDelete('dishes',src.id).catch(function(){});
+        m.src_id=conflict.id;
+      }
+    }
+    sbUpsert('dishes',Object.assign({},src,{title:newTitle,items:labels,at:nowIso})).catch(function(){});
+    if(src.id===lib.srcId&&m.src_id!==lib.srcId)m.src_id=lib.srcId;
+  }else{
+    const gid=newId('g');const grow={id:gid,title:newTitle,items:labels,at:nowIso};
+    DISHES.push(grow);lib.created=Object.assign({},grow);lib.srcId=gid;m.src_id=gid;
+    sbUpsert('dishes',grow).catch(function(){});
+  }
+  setUndo({kind:'meal-rename',id:m.id,was:oldTitle,now:newTitle,wasSrc:wasSrc,lib:lib,
+    label:'Gericht „'+oldTitle.slice(0,30)+'" umbenannt in „'+newTitle.slice(0,30)+'"'});
+  const body={id:m.id,title:newTitle,src_id:m.src_id};
+  sbUpsert('meals',body).then(function(){renderMeals();})
+    .catch(function(){m.title=oldTitle;m.src_id=wasSrc;renderMeals();});
+}
+function chooseDish(d,g){
+  const cur=MEALS.find(function(m){return m.day_key===d&&!m.hidden;});
+  const nowIso=new Date().toISOString();
+  const mrow={id:newId('m'),day_key:d,title:g.title,ord:1,color:null,hidden:false,src_id:g.id};
+  const irows=(g.items||[]).filter(function(s){return typeof s==='string'&&s.trim();})
+    .map(function(lb,i){return {id:newId('mi')+'_'+i,meal_id:mrow.id,label:lb.trim(),done:false,ord:i+1,hidden:false};});
+    // RUNDE 107 (Fix): neuer ID pro Zeile mit Index-Suffix — Date.now() allein kollidiert innerhalb
+    // derselben Millisekunde, merge-duplicates verschmolz die Zutaten zu ein/zwei Zeilen (R106-Bug)
+  MEALS.push(mrow);irows.forEach(function(r){MEAL_ITEMS.push(r);});
+  if(cur){ // RUNDE 107: voller Tag — Ersetzen; das alte Gericht (incl. Zutaten) weicht, ein ↶-Schritt
+    const oldRow=Object.assign({},cur);
+    const oldItems=MEAL_ITEMS.filter(function(i){return i.meal_id===cur.id;}).map(function(i){return Object.assign({},i);});
+    MEALS=MEALS.filter(function(x){return x.id!==cur.id;});
+    MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.meal_id!==cur.id;});
+    setUndo({kind:'meal-swap',out:{row:oldRow,items:oldItems},in:{row:mrow,items:irows},
+      label:'Gericht „'+oldRow.title.slice(0,30)+'" → „'+g.title.slice(0,30)+'"'});
+    renderMeals();
+    Promise.all([sbDelete('meals',cur.id),sbDeleteWhere('mealitems','meal_id',cur.id),
+      sbUpsert('meals',mrow)].concat(irows.map(function(r){return sbUpsert('mealitems',r);}))
+    ).catch(function(){renderMeals();});
+  }else{
+    setUndo({kind:'create',table:'meals',id:mrow.id,row:mrow,items:irows,
+      label:'Gericht „'+g.title.slice(0,40)+'" eingefügt'});
+    renderMeals();
+    sbUpsert('meals',mrow).then(function(){
+      return Promise.all(irows.map(function(r){return sbUpsert('mealitems',r);}));
+    }).catch(function(){
+      MEALS=MEALS.filter(function(x){return x.id!==mrow.id;});
+      MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.meal_id!==mrow.id;});
+      renderMeals();
+    });
+  }
   // Bibliothekseinsatz merkt nur die Benutzung (at) — sortiert wird alphabetisch
   const dg=DISHES.find(function(x){return x.id===g.id;});
   if(dg)dg.at=nowIso;
@@ -3078,7 +3273,7 @@ function renderMeals(){
   });
   if(MEALFOCUS){
     if(refocusAllowed()){ // RUNDE 83-Muster: nach Abbruch-Klick nicht nachfokussieren
-      if(MEALFOCUS.draft){const el=wrap.querySelector('.mealdraft[data-day="'+MEALFOCUS.draft+'"] input');if(el)el.focus();}
+      if(MEALFOCUS.draft){/* RUNDE 107: die Entwurfskarte hat kein Feld mehr — Kette laeuft ins Zutat-Feld der neuen Gerichtskachel */const el=wrap.querySelector('.info[data-meal] li.draft input');if(el)el.focus();}
       else{const el=wrap.querySelector('.info[data-meal="'+MEALFOCUS.item+'"] li.draft input');if(el)el.focus();}
     }
     MEALFOCUS=null;
@@ -3162,27 +3357,16 @@ function mealDelButton(m){
   };
   return del;
 }
-// Titel = Gerichtname: Klick = Umbenennen (Enter speichert, Esc bricht ab)
+// Titel = Gerichtname: RUNDE 107 — Klick öffnet den Auswahl-Popper für diesen Tag
+// (Namensfeld „An diesem Tag" + Bibliothek). Der frühere Inline-Editor auf der Kachel
+// entfällt: ein Gerichtsnamen ändern geht nur noch dort, und dabei wird NIE ein neues
+// Gericht angelegt — weder in der Woche noch in der Bibliothek.
 function attachMealTitle(h4,m){
-  let cancelled=false;
   h4.onclick=function(e){
     e.stopPropagation();
-    if(h4.contentEditable==='true')return;
-    cancelled=false;
-    h4.contentEditable='true';h4.focus();
-    const range=document.createRange();range.selectNodeContents(h4);
-    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+    openDishPop(h4,m.day_key);
   };
-  h4.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();h4.blur();}
-    if(e.key==='Escape'){cancelled=true;h4.blur();}
-  });
-  h4.addEventListener('blur',function(){
-    h4.contentEditable='false';
-    const v=h4.textContent.trim();
-    if(!cancelled&&v&&v!==m.title){m.title=v;sbUpsert('meals',{id:m.id,title:v}).then(function(){dishAutofill(v,mealItemLabels(m.id));}).catch(function(){});}
-    else h4.textContent=m.title;
-  });
+  h4.title='Klicken: Gericht wählen oder umbenennen';
 }
 function mealItemDelButton(it){
   const del=document.createElement('button');del.className='lbtn del';del.title='Zutat endgültig löschen';
@@ -3251,32 +3435,17 @@ function attachMealItemLabel(lbl,it){
     else fillLabel(lbl,it.label,null,true);
   });
 }
-// Entwurfskarte "Neues Gericht" am Ende jedes leeren Tages. RUNDE 106: Karte antippen oeffnet
-// den Auswahl-Popper (Bibliothek alphabetisch / „Neu eingeben"); das Schreibfeld bleibt fuer den
-// Neueingabe-Weg (Enter/Rausklick legt an wie bei den Listen-Entwuerfen) und speist die Bibliothek.
+// Entwurfskarte "Neues Gericht" am Ende jedes leeren Tages. RUNDE 107: wie „＋ Neuer Tag" —
+// eine klickbare Ganzkarte (Hand-Cursor, dezenter Hover) mit ＋, Besteck-Icon und Platzhalter;
+// der Schreibfeld-Weg („Neu eingeben") sitzt im Popper selbst, nicht mehr auf der Karte.
 function mealDraftCard(d){
   const card=document.createElement('div');card.className='info mealdraft';card.dataset.day=d;
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
-  const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neues Gericht';
-  card.append(pl,inp);
-  card.addEventListener('click',function(e){e.stopPropagation();if(e.target!==inp)openDishPop(card,d,inp);}); // stopPropagation: der Doc-Fallback wuerde den frisch offenen Popper sonst sofort wieder schliessen
-  function commit(){
-    const v=inp.value.trim();
-    if(!v)return;
-    inp.value='';
-    let maxord=0;MEALS.forEach(function(m){if(m.day_key===d&&m.ord>maxord)maxord=m.ord;});
-    const row={id:newId('m'),day_key:d,title:v,ord:maxord+1,color:null,hidden:false};
-    MEALS.push(row); // optimistisch: Karte sofort da, DB laeuft im Hintergrund
-    setUndo({kind:'create',table:'meals',id:row.id,row:row,label:'Gericht „'+v.slice(0,40)+'" anlegen'});
-    MEALFOCUS={draft:d};renderMeals();
-    sbUpsert('meals',row).then(function(){dishAutofill(v,[]);}).catch(function(){
-      MEALS=MEALS.filter(function(x){return x.id!==row.id;});renderMeals();});
-  }
-  inp.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();commit();}
-    else if(e.key==='Escape'){inp.value='';}
-  });
-  inp.addEventListener('blur',commit);
+  const ic=document.createElement('span');ic.className='dishbtn';ic.setAttribute('aria-hidden','true');
+  ic.innerHTML='<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.6"/><path d="M1.7 2.4v3.2m-1.2-1.2h2.4m-1.2 1.2v2"/><path d="M14.3 2.4c-1 1.2-1.4 3-.9 4.4l.5 1"/></svg>';
+  const lb=document.createElement('span');lb.className='draftlabel';lb.textContent='Neues Gericht';
+  card.append(pl,ic,lb);
+  card.addEventListener('click',function(e){e.stopPropagation();openDishPop(card,d);}); // stopPropagation: der Doc-Fallback wuerde den frisch offenen Popper sonst sofort wieder schliessen
   return card;
 }
 // Gericht-Kachel ziehen: longPressCardDrag mit Tagesköpfen als Separatoren (RUNDE 94)
