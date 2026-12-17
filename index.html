@@ -1030,6 +1030,42 @@ function applyStep(u,dir){
       tgt.forEach(function(e){const m=MEALS.find(function(x){return x.id===e.id;});if(m){m.day_key=e.day_key;m.ord=e.ord;}});
       renderMeals();
     });
+  }else if(u.kind==='task-move'){
+    // RUNDE 99: Zeilen-Drag eines Tasks (sortieren oder Tag-Wechsel) — EIN Schritt stellt die
+    // Vorher-/Nachher-Werte aller beteiligten Tasks her; u.days sichert ausserdem die Auto-
+    // Ausblendung der Quell-/Ziel-Tage aus R82 (82f) mit zurueck, damit ein wieder geoeffneter
+    // Task nicht unter einem ausgeblendeten Tag verschwindet
+    const tgt=redo?u.after:u.before;
+    const ps=tgt.map(function(e){return sbUpsert('tasks',{id:e.id,day_key:e.day_key,ord:e.ord});});
+    if(u.days&&u.days.length&&!redo)u.days.forEach(function(d){
+      const dr=DAYS.find(function(x){return x.day_key===d.day_key;});if(dr)dr.hidden=d.hidden;
+    });
+    return Promise.all(ps.concat((u.days||[]).map(function(d){
+      return sbUpsert('daynotes',{day_key:d.day_key,hidden:redo?!!DAYHIDDEN[d.day_key]:d.hidden},'day_key');
+    }))).then(function(){
+      if(u.days&&!redo)u.days.forEach(function(d){DAYHIDDEN[d.day_key]=d.hidden;setDayHidden(d.day_key,d.hidden);});
+      tgt.forEach(function(e){const t=TASKS.find(function(x){return x.id===e.id;});
+        if(t){t.day_key=e.day_key;t.ord=e.ord;
+          // past nur im Modell (die Tabelle kennt keine past-Spalte) — nach dem Karten-Tag richten
+          const dd=document.querySelector('.day[data-date="'+e.day_key+'"]');
+          if(dd)t.past=dd.classList.contains('past');}});
+      renderTasks();
+    });
+  }else if(u.kind==='row-move'){
+    // RUNDE 99: Zeilen-Drag eines Packpunkts oder einer Zutat — EIN Schritt stellt Fremdschluessel
+    // (list_id / meal_id) UND ord aller beteiligten Zeilen her (vorher: kein Rueckweg)
+    const tgt=redo?u.after:u.before;
+    const arr=u.table==='items'?PL_ITEMS:MEAL_ITEMS;
+    const ps=tgt.map(function(e){
+      const body=Object.assign({},e);
+      const cur=arr.find(function(x){return x.id===e.id;});
+      if(cur&&cur.label!=null)body.label=cur.label;   // label mitgeben (NOT NULL-Reserve)
+      return sbUpsert(u.table,body);
+    });
+    return Promise.all(ps).then(function(){
+      tgt.forEach(function(e){const x=arr.find(function(p){return p.id===e.id;});if(x){x[u.fk]=e[u.fk];x.ord=e.ord;}});
+      renderFor(u.table);
+    });
   }
   return Promise.resolve();
 }
@@ -1727,6 +1763,10 @@ function initDrag(li,handle,kind){
       if(!active){
         if(Math.abs(ev.clientX-sx)<8&&Math.abs(ev.clientY-sy)<8)return;
         active=true;li.classList.add('dragging');
+        // RUNDE 99: Zeiger-Capture auf dem Griff — der Browser darf die Geste nicht mehr als
+        // Scrollen deuten (nur der Griff selbst traegt touch-action:none, nicht die ganze Zeile,
+        // damit normales waagerechte/mitelsen Scrollen der Seite erhalten bleibt)
+        try{handle.setPointerCapture(id);}catch(err){}
         DROP_MARKER=document.createElement('li');DROP_MARKER.className='dropline';
       }
       target=pickTarget(ev.clientX,ev.clientY,kind);
@@ -1754,16 +1794,36 @@ function initDrag(li,handle,kind){
 }
 function pickTarget(x,y,kind){
   // RUNDE 94: 'mealitem' = Zutaten-Zeilen — Ziel ist eine Gericht-Kachel (sortieren/verschieben)
+  // RUNDE 99: Ziel-Wahl nur noch SENKRECHT — die Zeile folgt im Drag nicht waagerecht, deshalb
+  // zaehlt allein der y-Weg (Karte deren Box y enthaelt, sonst naechste Karte bis LP_SNAP);
+  // bei vollbreiten Karten (TAGE/ESSEN) und einspaltigen LISTEN ist das eindeutig
   const sel=kind==='task'?'.day[data-date]':kind==='mealitem'?'.meallist .info[data-meal]':'#packlist .info[data-list]';
-  for(const c of document.querySelectorAll(sel)){
-    const r=c.getBoundingClientRect();
-    if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){
-      const rowSel=kind==='task'?'ul.tasks > li.task:not(.dragging)':'ul > li.it:not(.dragging)';
-      const rows=[...c.querySelectorAll(rowSel)];
-      let before=null;
-      for(const row of rows){const rr=row.getBoundingClientRect();if(y<rr.top+rr.height/2){before=row;break;}}
-      return {container:c,before};
+  // RUNDE 99: die Zeile folgt im Drag nicht waagerecht — bei den VOLLBREITEN Zonen (TAGE, ESSEN)
+  // zaehlt deshalb nur das y: die Einfuegestelle folgt dem Daumen auch dann, wenn er seitlich
+  // auswandert. Bei den LISTEN (drei Schmalkarten untereinander) bleibt der x-Treffer Pflicht,
+  // sonst waere das Ziel mehrdeutig (drei Karten in derselben Zeile)
+  const verticalOnly=kind!=='item';
+  const cards=[...document.querySelectorAll(sel)].filter(function(c){return c.offsetParent;});
+  if(!cards.length)return null;
+  let c=null;
+  for(const k of cards){const r=k.getBoundingClientRect();
+    if(y>=r.top&&y<=r.bottom&&(verticalOnly||(x>=r.left&&x<=r.right))){c=k;break;}}
+  if(!c){ // y ausserhalb aller Karten: naechste Karte allein nach dem y-Abstand
+    let bd=1e9;
+    for(const k of cards){
+      const r=k.getBoundingClientRect();
+      if(!verticalOnly&&!(x>=r.left&&x<=r.right))continue;
+      const dy=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;
+      if(dy<bd){bd=dy;c=k;}
     }
+    if(bd>LP_SNAP)return null;
+  }
+  if(c){
+    const rowSel=kind==='task'?'ul.tasks > li.task:not(.dragging)':kind==='mealitem'?'ul > li:not(.dragging)':'ul > li.it:not(.dragging)';
+    const rows=[...c.querySelectorAll(rowSel)];
+    let before=null;
+    for(const row of rows){const rr=row.getBoundingClientRect();if(y<rr.top+rr.height/2){before=row;break;}}
+    return {container:c,before};
   }
   return null;
 }
@@ -1776,43 +1836,98 @@ function applyDrop(li,kind,target){
   else order.push(li);
   const newIndex=order.indexOf(li)+1;
   if(kind==='task'){
+    // RUNDE 99: neu geschrieben — der alte Zweig nummerierte bei einem Tag-Wechsel auch die
+    // Zeilen der QUELL-Karte neu (DOM der Zielkarte enthaelt sie nie) und liess Luecken in
+    // tasks.ord zurück (in der DB nachgewiesen). Jetzt: Ziel-Seqenz aus den Ziel-Zeilen,
+    // Quell-Tag logisch nachgerechnet; zusaetzlich EIN Undo-Schritt 'task-move' (vorher gab
+    // es fuer den Zeilen-Drag gar keinen Rueckweg)
     const day=target.container,key=day.dataset.date;
     const tk=TASKS.find(function(t){return t.id===id;});
     const src=tk?tk.day_key:null; // R82 (82f): Quell- und Ziel-Tag auf „alle erledigt" pruefen
+    const srcOrd=tk?tk.ord:null;  // RUNDE 99: Vorher-Position VOR allen Umschreibungen merken
+    const crossDay=!!(src&&src!==key);
+    // Ziel-Tag: Zeilen dieser Karte in DOM-Reihenfolge; die gezogene Zeile haengt beim Drop
+    // noch in der Quellkarte und ist hier bereits rausgefiltert
+    const tIds=rows.map(function(l){return l.dataset.id;});
+    const tTasks=tIds.map(function(x){return TASKS.find(function(t){return t.id===x;});}).filter(Boolean);
+    const before=tTasks.map(function(t){return {id:t.id,day_key:key,ord:t.ord};});
+    if(!crossDay&&tk)before.push({id:id,day_key:key,ord:srcOrd}); // gleicher Tag: Vorher-Position der gezogenen Zeile
+    // Fuegestelle: vor einer Ziel-Zeile oder am Ende
+    let insertAt=tTasks.length;
+    if(target.before){const bi=tIds.indexOf(target.before.dataset.id);if(bi>=0)insertAt=bi;}
+    const newSeq=tTasks.slice();
+    newSeq.splice(insertAt,0,tk);
+    const newIndex=insertAt+1;
     if(tk){tk.day_key=key;tk.past=(day.dataset.end||key)<TODAY;}
-    order.forEach(function(row,i){
-      const t=TASKS.find(function(x){return x.id===row.dataset.id;});
-      if(!t)return;
-      if(t.ord!==i+1){t.ord=i+1;sbUpsert('tasks',{id:t.id,ord:i+1}).catch(function(){});}
+    const after=newSeq.map(function(t,i){
+      if(t.ord!==i+1){t.ord=i+1;sbUpsert('tasks',{id:t.id,day_key:key,ord:i+1}).catch(function(){});}
+      return {id:t.id,day_key:key,ord:i+1};
     });
-    if(tk)sbUpsert('tasks',{id:id,day_key:key,ord:newIndex}).catch(function(){});
-    if(tk){autoHideDayIfDone(key);if(src&&src!==key)autoHideDayIfDone(src);}
+    // Quell-Tag (nur bei echtem Tag-Wechsel): Zeilen ohne die gezogene, ord fortlaufend
+    if(crossDay&&tk){
+      const srcTasks=TASKS.filter(function(t){return t.day_key===src&&t.id!==id;})
+        .sort(function(a,b){return (a.ord||0)-(b.ord||0);});
+      before.push({id:id,day_key:src,ord:srcOrd});
+      srcTasks.forEach(function(t,i){
+        before.push({id:t.id,day_key:src,ord:t.ord});
+        if(t.ord!==i+1){t.ord=i+1;sbUpsert('tasks',{id:t.id,day_key:src,ord:i+1}).catch(function(){});}
+        after.push({id:t.id,day_key:src,ord:i+1}); // RUNDE 99: Quell-Tag-Nachher auch in den Redo-Zweig
+      });
+      tk.ord=newIndex;
+    }
+    const dayWas=[...new Set([src,key].filter(Boolean))].map(function(k){return {day_key:k,hidden:!!DAYHIDDEN[k]};});
+    if(tk){autoHideDayIfDone(key);if(crossDay)autoHideDayIfDone(src);}
+    setUndo({kind:'task-move',id:id,label:'Task „'+(tk&&tk.label?tk.label.slice(0,40):id)+'" verschoben',
+      before:before,after:after,days:dayWas});
     renderTasks();
   } else if(kind==='mealitem'){ /* RUNDE 94: Zutat sortieren oder in anderes Gericht verschieben */
     const mealId=target.container.dataset.meal;
     const it=MEAL_ITEMS.find(function(i){return i.id===id;});
     if(!it||!mealId)return;
+    // RUNDE 99: Vorher/Nachher fuer EINEN Undo-Schritt 'row-move' (Zutat) — vorher gab es hier
+    // keinen Rueckweg, obwohl die ESSEN-Doku ↶/↷ verspricht
+    const srcMeal=it.meal_id, srcOrd2=it.ord;
+    const mRows=rows.map(function(l){return MEAL_ITEMS.find(function(p){return p.id===l.dataset.id;});}).filter(Boolean);
+    const mBefore=mRows.map(function(x){return {id:x.id,meal_id:mealId,ord:x.ord};});
+    mBefore.push({id:id,meal_id:srcMeal,ord:srcOrd2});
     it.meal_id=mealId;
     const msaves=[];
     order.forEach(function(row,i){
       const x=MEAL_ITEMS.find(function(p){return p.id===row.dataset.id;});
       if(!x)return;
-      if(x.ord!==i+1){x.ord=i+1;msaves.push(sbUpsert('mealitems',{id:x.id,ord:i+1}));}
+      if(x.ord!==i+1){x.ord=i+1;msaves.push(sbUpsert('mealitems',{id:x.id,meal_id:mealId,ord:i+1}));}
     });
     msaves.push(sbUpsert('mealitems',{id:id,meal_id:mealId,ord:newIndex}));
+    const mAfter=order.map(function(row,i){
+      const x=MEAL_ITEMS.find(function(p){return p.id===row.dataset.id;});
+      return x?{id:x.id,meal_id:mealId,ord:i+1}:null;
+    }).filter(Boolean);
+    setUndo({kind:'row-move',table:'mealitems',id:id,fk:'meal_id',fkVal:mealId,
+      label:'Zutat „'+(it.label?it.label.slice(0,40):id)+'" verschoben',before:mBefore,after:mAfter});
     Promise.all(msaves).catch(function(){}).then(loadMeals);
   } else {
     const listId=target.container.dataset.list;
     const it=PL_ITEMS.find(function(i){return i.id===id;});
     if(!it||!listId)return;
-    const oldList=it.list_id;it.list_id=listId;
+    // RUNDE 99: gleicher Undo-Schritt 'row-move' fuer Packpunkte (vorher ohne Rueckweg)
+    const srcList=it.list_id, srcOrd3=it.ord;
+    const iRows=rows.map(function(l){return PL_ITEMS.find(function(p){return p.id===l.dataset.id;});}).filter(Boolean);
+    const iBefore=iRows.map(function(x){return {id:x.id,list_id:listId,ord:x.ord};});
+    iBefore.push({id:id,list_id:srcList,ord:srcOrd3});
+    it.list_id=listId;
     const saves=[];
     order.forEach(function(row,i){
       const x=PL_ITEMS.find(function(p){return p.id===row.dataset.id;});
       if(!x)return;
-      if(x.ord!==i+1){x.ord=i+1;saves.push(sbUpsert('items',{id:x.id,ord:i+1}));}
+      if(x.ord!==i+1){x.ord=i+1;saves.push(sbUpsert('items',{id:x.id,list_id:listId,ord:i+1}));}
     });
     saves.push(sbUpsert('items',{id:id,list_id:listId,ord:newIndex}));
+    const iAfter=order.map(function(row,i){
+      const x=PL_ITEMS.find(function(p){return p.id===row.dataset.id;});
+      return x?{id:x.id,list_id:listId,ord:i+1}:null;
+    }).filter(Boolean);
+    setUndo({kind:'row-move',table:'items',id:id,fk:'list_id',fkVal:listId,
+      label:'Punkt „'+(it.label?it.label.slice(0,40):id)+'" verschoben',before:iBefore,after:iAfter});
     Promise.all(saves).catch(function(){}).then(loadPack);
   }
 }
@@ -2179,10 +2294,15 @@ function longPressCardDrag(card,sel,apply,sepSel){
   card.addEventListener('pointerdown',function(e){
     if(e.button!==undefined&&e.button!==0)return;
     if(e.target.closest('[contenteditable="true"]'))return; // offener Editor: tippen, nicht ziehen
+    // RUNDE 99: Der Zeilen-Griff (⠿) und die Knopfe der Zeile/Kachel gehoren NICHT dem Karten-Drag —
+    // sonst startete nach 400 ms Halten ZUGLEICH der Karten-Langpress-Drag (Raster faltet, Karte
+    // wandert), wahrend der Nutzer nur eine Zeile verschieben wollte
+    if(e.target.closest('.handle,button,input,textarea'))return;
     const id=e.pointerId,sx=e.clientX,sy=e.clientY,touch=e.pointerType==='touch';
     let lx=sx,ly=sy;
     let active=false,timer=null,cancelled=false,flipOld=null;
     let ph=null,gx=0,gy=0; // Runde 70: Platzhalter im Fluss + greifpunktgenaue Karten-Begleitung (RUNDE 93)
+    let ghostX=null;       // RUNDE 99: feste Wasser-Achse des Geists (Spalten-Links) — senkrechter Drag
     let rects=null,byEl=null;        // Nachbar-Geometrie in Dokumentkoordinaten (Cache, Runde 61)
     let lastMove=null,lastSide=null; // Anti-Pendel-Sperre (LP_GUARD)
     let autoScroll=null;             // RUNDE 82 (82c): Scroll-Impuls auch bei stehendem Finger
@@ -2197,7 +2317,10 @@ function longPressCardDrag(card,sel,apply,sepSel){
     // (ghostCx/ghostCy) — „wo bin ich im Stapel" und „was muss weichen" nutzen dieselbe sichtbare
     // Position der gezogenen Kachel. Das gab die Hakelfreiheit aus 92; die Trefferzonen selbst
     // kommen weiter aus der Layout-Box (rectOf), damit FLIP sie nicht verschiebt.
-    function ghostCx(){return lx-gx+card.offsetWidth/2+window.scrollX;}
+    // RUNDE 99: der Geist faehrt NUR senkrecht — seine Wasser-Achse (ghostX) liegt fest auf der
+    // Spalte, in der er beim Aufnehmen landet; nur ghostY folgt dem Finger. Entscheidung gegen
+    // die Geist-Mitte bleibt unveraendert (RUNDE 93), sie nutzt jetzt die festgehaltene x-Achse.
+    function ghostCx(){return (ghostX===null?lx-gx:ghostX)+card.offsetWidth/2+window.scrollX;}
     function ghostCy(){return ly-gy+card.offsetHeight/2+window.scrollY;}
     // RUNDE 83: EIN Setter für die Geist-Position. Aufgerufen bei jeder Zeigerbewegung, nach
     // jedem Umbruch (place/flipPlay) und in jedem Auto-Scroll-Takt. soft=true nur beim Aufnehmen
@@ -2208,7 +2331,7 @@ function longPressCardDrag(card,sel,apply,sepSel){
         card.style.transition='left .12s ease,top .12s ease';
         setTimeout(function(){card.style.transition='';},150);
       }else if(card.style.transition)card.style.transition='';
-      card.style.left=(lx-gx)+'px';card.style.top=(ly-gy)+'px';
+      card.style.left=(ghostX===null?lx-gx:ghostX)+'px';card.style.top=(ly-gy)+'px';
     }
     card.classList.add('lpdrag');
     function mdown(ev){ // Kopier-/Auswahl-Modus waehrend des Haltens gar nicht erst entstehen lassen
@@ -2293,7 +2416,10 @@ function longPressCardDrag(card,sel,apply,sepSel){
       // Finger; ab dann gilt: Kopf unter dem Finger, entschieden gegen die Geist-Mitte.
       gx=Math.max(8,Math.min(r.width-8,lx-r.left));
       gy=Math.max(6,Math.min(r.height-6,ly-r.top));
-      card.style.left=r0.left+'px';card.style.top=r0.top+'px';
+      // RUNDE 99: Wasser-Achse des Geists = Spalten-Links der gefalteten Einfuegebahn. Sie bleibt
+      // waehrend des ganzen Drags fix — der Geist folgt nur noch senkrecht dem Finger.
+      ghostX=r.left;
+      card.style.left=r.left+'px';card.style.top=r0.top+'px';
       posGhost(true);
       card.classList.add('dragging');
       buildRects();                          // Endpositionen der gefalteten Nachbarn (ohne Transform)
