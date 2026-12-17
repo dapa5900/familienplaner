@@ -187,18 +187,19 @@ li a{color:inherit}
 .who[data-tone="mint"]{background:var(--smint);color:var(--ink)}
 .who[data-tone="sky"]{background:var(--ssky);color:var(--ink)}
 .who[data-tone="violet"]{background:var(--sviolet);color:var(--ink)}
-/* RUNDE 122 (Umbau der RUNDE 118): "Neu"-Markierung nicht mehr als Tupfer — die Wer-Blase
-   neuer offener Tasks bekommt einen dicken farbigen Aussen-Ring (3 px, dreifach so stark wie
-   die normale 1-px-Aussenlinie) im Ton der zugewiesenen Person; ohne Person neutral --faint.
+/* RUNDE 122 (Umbau der RUNDE 118), RUNDE 123b (Nutzer: 3 px wirkte zu dick): "Neu"-Markierung
+   nicht mehr als Tupfer — die Wer-Blase neuer offener Tasks bekommt einen farbigen Aussen-Ring
+   (2 px, doppelt so stark wie die normale 1-px-Aussenlinie) im Ton der zugewiesenen Person;
+   ohne Person neutral --faint. Der helle 1,5-px-Ring bleibt wie bei allen Blasen.
    Reine Anzeige: kein Klickziel, kein Undo-Schritt, Regeln wie Runde 118 (Besuchsmarke,
    nur offene Zeilen, max 14 Tage). Geometrie der Blase (20×18) bleibt — nur box-shadow. */
-.who.isnew{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--faint)}
-.who.isnew[data-tone="rose"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--srose)}
-.who.isnew[data-tone="amber"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--samber)}
-.who.isnew[data-tone="lime"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--slime)}
-.who.isnew[data-tone="mint"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--smint)}
-.who.isnew[data-tone="sky"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--ssky)}
-.who.isnew[data-tone="violet"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--sviolet)}
+.who.isnew{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--faint)}
+.who.isnew[data-tone="rose"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--srose)}
+.who.isnew[data-tone="amber"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--samber)}
+.who.isnew[data-tone="lime"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--slime)}
+.who.isnew[data-tone="mint"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--smint)}
+.who.isnew[data-tone="sky"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--ssky)}
+.who.isnew[data-tone="violet"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--sviolet)}
 .cb{display:inline-block;width:16px;height:16px;border:1.5px solid var(--cbs,#d6d3d1);border-radius:4px;vertical-align:-3px;margin-right:0;flex:none;margin-top:3px} /* Runde 50: Spaltenabstand kommt jetzt uniform aus dem li-gap (10px) — Runde 61: Rand = voller Farbton der Kachel (--cbs), ohne Ton wie bisher #d6d3d1 */
 /* erledigter Haken dezent grau (wie das Kopf-Check), nicht gruen */
 li.done .cb{border-color:#c9c2b9;position:relative}
@@ -419,7 +420,7 @@ li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;b
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;margin-right:7px;padding-top:2px;padding-left:0}
 .ctrls .del{margin-left:6px}
 /* RUNDE 122: der 7-px-"Neu"-Tupfer aus RUNDE 118 entfällt — die Markierung sitzt jetzt als
-   dicker farbiger Ring an der Wer-Blase (CSS-Block bei .who.isnew weiter oben) */
+   farbiger Ring (2 px, RUNDE 123b) an der Wer-Blase (CSS-Block bei .who.isnew weiter oben) */
 /* (Runde 43: „Erledigt:"-Pill entfallen — die erledigten Zeilen folgen direkt unter der Umschaltzeile) */
 /* Loesch-Kreuz: zwei CSS-Balken (Runde 50: 1px duenn statt 2px, 10px lang) wie das Plus der Entwurfszeile, kein Fontzeichen */
 button.del{position:relative}
@@ -2440,7 +2441,7 @@ function taskDelButton(tk){
   return del;
 }
 // RUNDE 118 (Backlog 12), in RUNDE 122 umgebaut: "Neu"-Markierung — pro Geraet eine
-// Besuchs-Marke im localStorage. Ein dicker farbiger Ring an der Wer-Blase (CSS .who.isnew)
+// Besuchs-Marke im localStorage. Ein farbiger Ring (2 px, RUNDE 123b) an der Wer-Blase (CSS .who.isnew)
 // erscheint an offenen Tasks, die NACH dem letzten Besuch dieses Geraets angelegt wurden, aber
 // schon VOR Start dieser Sitzung bestanden (was live auftaucht, sieht man gerade — kein Ring,
 // keine Doppelung). Beim naechsten Oeffnen ist die Marke frisch => Ring weg.
@@ -2501,7 +2502,7 @@ function taskRow(tk,doneBlock){
     // Klick der Direkt-Wechsel — der Tooltip nennt dann die Aktion, nicht das Pop-up.
     if(PEOPLE.length===2&&wp)who.title=((personById(li.dataset.who)||wp).name||'?')+' — Klick: weiter schalten';
     // RUNDE 122 (Umbau RUNDE 118): neuer Task seit dem letzten Besuch dieses Geraets =>
-    // dicker farbiger Aussen-Ring an der Blase (Ton der Person, ohne Person --faint; CSS .who.isnew).
+    // farbiger Aussen-Ring (2 px, RUNDE 123b) an der Blase (Ton der Person, ohne Person --faint; CSS .who.isnew).
     // Nach dem R80-Tooltip setzen, sonst ueberschreibt der den Neu-Zusatz
     if(isNewTask(tk)){who.classList.add('isnew');who.title+=' — neu seit deinem letzten Besuch auf diesem Gerät';}
     who.onclick=function(e){
