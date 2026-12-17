@@ -187,19 +187,19 @@ li a{color:inherit}
 .who[data-tone="mint"]{background:var(--smint);color:var(--ink)}
 .who[data-tone="sky"]{background:var(--ssky);color:var(--ink)}
 .who[data-tone="violet"]{background:var(--sviolet);color:var(--ink)}
-/* RUNDE 122 (Umbau der RUNDE 118), RUNDE 123b (Nutzer: 3 px wirkte zu dick): "Neu"-Markierung
-   nicht mehr als Tupfer — die Wer-Blase neuer offener Tasks bekommt einen farbigen Aussen-Ring
-   (2 px, doppelt so stark wie die normale 1-px-Aussenlinie) im Ton der zugewiesenen Person;
+/* RUNDE 122 (Umbau der RUNDE 118), RUNDE 123b (2 px), RUNDE 123i (Nutzer: 2 px zu subtil —
+   zurück auf 3 px wie vor 123b): "Neu"-Markierung nicht mehr als Tupfer — die Wer-Blase neuer
+   offener Tasks bekommt einen farbigen Aussen-Ring (3 px) im Ton der zugewiesenen Person;
    ohne Person neutral --faint. Der helle 1,5-px-Ring bleibt wie bei allen Blasen.
    Reine Anzeige: kein Klickziel, kein Undo-Schritt, Regeln wie Runde 118 (Besuchsmarke,
    nur offene Zeilen, max 14 Tage). Geometrie der Blase (20×18) bleibt — nur box-shadow. */
-.who.isnew{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--faint)}
-.who.isnew[data-tone="rose"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--srose)}
-.who.isnew[data-tone="amber"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--samber)}
-.who.isnew[data-tone="lime"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--slime)}
-.who.isnew[data-tone="mint"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--smint)}
-.who.isnew[data-tone="sky"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--ssky)}
-.who.isnew[data-tone="violet"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 3.5px var(--sviolet)}
+.who.isnew{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--faint)}
+.who.isnew[data-tone="rose"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--srose)}
+.who.isnew[data-tone="amber"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--samber)}
+.who.isnew[data-tone="lime"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--slime)}
+.who.isnew[data-tone="mint"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--smint)}
+.who.isnew[data-tone="sky"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--ssky)}
+.who.isnew[data-tone="violet"]{box-shadow:0 0 0 1.5px var(--card),0 0 0 4.5px var(--sviolet)}
 .cb{display:inline-block;width:16px;height:16px;border:1.5px solid var(--cbs,#d6d3d1);border-radius:4px;vertical-align:-3px;margin-right:0;flex:none;margin-top:3px} /* Runde 50: Spaltenabstand kommt jetzt uniform aus dem li-gap (10px) — Runde 61: Rand = voller Farbton der Kachel (--cbs), ohne Ton wie bisher #d6d3d1 */
 /* erledigter Haken dezent grau (wie das Kopf-Check), nicht gruen */
 li.done .cb{border-color:#c9c2b9;position:relative}
@@ -332,10 +332,16 @@ li.donetog button.del{margin-left:auto;margin-top:2px;margin-right:7px} /* Runde
    (kein zweiter Zugriff am Kartenkopf, keine Doppelung); nacktes Zeichen wie die Zeilen-✕.
    Der Einzug (margin-left:auto) wandert vom ✕ auf das ↺, damit beide rechts nebeneinander stehen
    und das ✕ weiterhin exakt in der ✕-Spalte der Zeilen darunter fluchtet. */
-li.donetog button.rst{margin-left:auto;margin-top:2px;margin-right:0;opacity:.85}
-li.donetog button.rst:hover{opacity:1} /* RUNDE 123d: Praezisierung — .lbtn:hover verliert sonst
-  gegen die hohere Spezifitaet der rst-Regel */
-li.donetog button.rst svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.5;
+li.donetog button.rst{margin-left:auto;margin-top:2px;margin-right:0;color:var(--faint);opacity:1} /* RUNDE 123i (Nutzer: „zu dunkel — wie das ＋/Listen-Icon"): Grau = --faint bei voller
+   Deckkraft (die .lbtn-Grunddeckkraft .5 würde den Ton halbieren — das ＋ ist auch volles --faint) */
+li.donetog button.rst:hover{color:var(--ink)} /* RUNDE 123i: Hover dunkelt wie die Draft-Card-Icons
+  (höhere Spezifität schlägt .lbtn:hover — sonst gewinnt die alte Deckkraft-Regel) */
+/* RUNDE 123f/123i (Nutzer: „wie die Vor-/Zurückpfeile, nur eckig mit abgerundeten Ecken";
+   123i: „Kreis nicht ganz geschlossen — links oben deutlich offen, sonst nicht erkennbar"):
+   Umlauf aus geraden Schenkeln + gerundeten 90°-Ecken, Lücke oben LINKS (von der linken
+   Kante durch die obere linke Ecke bis knapp rechts von der Mitte), Pfeilspitze am oberen
+   Endpunkt nach links — Duktus wie die Leisten-Icons. 13 px, optisch ~1,5 px Strich. */
+li.donetog button.rst svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.4;
   stroke-linecap:round;stroke-linejoin:round}
 li.donetog button.rst+button.del{margin-left:0}
 /* Farbtoene der Kacheln (Supabase-Spalte color, Picker Runde 19).
@@ -424,7 +430,7 @@ li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;b
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;margin-right:7px;padding-top:2px;padding-left:0}
 .ctrls .del{margin-left:6px}
 /* RUNDE 122: der 7-px-"Neu"-Tupfer aus RUNDE 118 entfällt — die Markierung sitzt jetzt als
-   farbiger Ring (2 px, RUNDE 123b) an der Wer-Blase (CSS-Block bei .who.isnew weiter oben) */
+   farbiger Ring (3 px, RUNDE 123i) an der Wer-Blase (CSS-Block bei .who.isnew weiter oben) */
 /* (Runde 43: „Erledigt:"-Pill entfallen — die erledigten Zeilen folgen direkt unter der Umschaltzeile) */
 /* Loesch-Kreuz: zwei CSS-Balken (Runde 50: 1px duenn statt 2px, 10px lang) wie das Plus der Entwurfszeile, kein Fontzeichen */
 button.del{position:relative}
@@ -451,6 +457,9 @@ li.dragging{opacity:.95;box-shadow:0 0 0 2px var(--accent),0 6px 16px rgba(0,0,0
 li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0}
 .info.dragging{opacity:.95;transform:scale(1.02);box-shadow:0 0 0 2px var(--accent),0 8px 20px rgba(0,0,0,.18);cursor:grabbing}
 .dragph{border:none;background:transparent;pointer-events:none}
+/* RUNDE 123j: Empfänger-Karte während des Zeilen-Drags — dezenter Akzent-Ring (das Ziel wird
+   in packSeq-Folge erwandert; reine Anzeige, kein Klickziel, kein Undo-Schritt, kein DB-Schrieb) */
+.day.droptarget,.info.droptarget{box-shadow:0 0 0 1.5px var(--accent)}
 /* Runde 46: während des Langdrucks keine Textauswahl (Kacheln ziehen wie bei Google Keep) */
 .info.lpdrag{user-select:none;-webkit-user-select:none}
 /* .dropline-v entfallen (Runde 60): Kachel-Drag zeigt die Live-Position der Kachel selbst, kein Marker */
@@ -1610,6 +1619,19 @@ function alignInkCenters(root){
         if(rc!=null&&pc!=null)set(pen,rc-pc);}
     });
   });
+  // 4) RUNDE 123f (Nutzer: „check das Alignment zu dem ＋ und dem Text daneben"): Erledigt-
+  //    Umschaltzeile — das Reset-Symbol auf die Versal-Mittellinie der Zahl daneben (SVG
+  //    geometrisch über Begrenzungskasten + Bildschirmmatrix, wie die Icon-Icons der
+  //    Entwurfskarten). Das ✕ rechts sitzt per CSS auf derselben Linie (gleiches margin-top
+  //    wie zuvor, R120/R50) — es wird im Test gegen gemessen, nicht verschoben.
+  (root.matches&&root.matches('li.donetog')?[root]:root.querySelectorAll('li.donetog')).forEach(function(row){
+    const num=row.querySelector('.num'),rb=row.querySelector('button.rst');
+    if(!num||!rb)return;
+    const svg=rb.querySelector('svg');if(!svg)return;
+    const rc=_capCenter(num);if(rc==null)return;
+    rb.style.transform='none';
+    set(rb,rc-_svgInkCenter(svg));
+  });
 }
 function alignSoon(root){ // RUNDE 115: zweiter Frame nachziehen — die Geometrie des Erstlayouts
   // kann beim Laden noch um Subpixel wandern (Zeilenboxen setzen sich erst final)
@@ -2119,30 +2141,44 @@ function fillLabel(span,label,cal,mapline){
 // (Trefferzonen aus der Layout-Box, transform-frei — Muster R92), mit derselben toten Zone
 // (LP_HYST) und demselben Anti-Pendel (LP_GUARD) wie der Kachel-Drag. Commit/Undo bleiben die
 // bestehenden Schritte task-move / row-move — der Commit liest nur die Platzhalter-Stelle.
-// Achse: TAGE/ESSEN senkrecht fix (R99: „Ziehen soll senkrecht laufen"), LISTEN auch waagerecht,
-// weil das Ziel dort sonst nicht erreichbar wäre (drei Schmalkarten nebeneinander).
+// RUNDE 123j (Nutzer: LISTEN dürfen beim Punkte-Drag nicht einspaltig umgebaut werden — die
+// Karten bleiben stehen): entschieden wird NICHT mehr gegen alle Zeilen gleichzeitig, sondern
+// sequenz-geführt: innerhalb der aktuellen Karte gegen deren Zeilen (insertStep, Achse y), und
+// unter/über der Karten-Band wandert das Ziel in LOGISCHER Karten-Reihenfolge (packSeq) eine
+// Karte weiter — auf dem Desktop also auch seitlich stehende Nachbarkarten, ohne dass sich am
+// Bild etwas umbaut. Die Empfänger-Karte trägt während des Drags einen dezenten Akzent-Ring
+// (.droptarget). Achse: immer senkrecht fix (123g), in ALLEN Zonen.
 function initDrag(li,handle,kind){
   handle.addEventListener('pointerdown',function(e){
     if(e.button!==undefined&&e.button!==0)return;
     const id=e.pointerId,sx=e.clientX,sy=e.clientY;
     const sel=kind==='task'?'.day[data-date]':kind==='mealitem'?'.meallist .info[data-meal]':'#packlist .info[data-list]';
     const rowSel=kind==='task'?'ul.tasks > li.task':kind==='mealitem'?'ul > li':'ul > li.it';
-    let active=false,ph=null,rects=null,byEl=null,flipOld=null,lastMove=null,lastSide=null,autoScroll=null;
+    let active=false,ph=null,seqCards=null,byEl=null,flipOld=null,lastMove=null,lastSide=null,autoScroll=null;
+    let targetCard=null,lastJumpY=null; // RUNDE 123j: Karten-Wanderung (Ziel-Ring + Ein-Schritt-Kadenz)
     let gx=0,gy=0,ghostX=0,lx=sx,ly=sy,justOn=false;
     function rectOf(el){ // Layout-Kasten (offset-Aufstieg): ignoriert FLIP-Transforms, dokumentrelativ
       let x=0,y=0,n=el;
       while(n){x+=n.offsetLeft;y+=n.offsetTop;n=n.offsetParent;}
       return {el:el,l:x,r:x+el.offsetWidth,t:y,b:y+el.offsetHeight,cx:x+el.offsetWidth/2,cy:y+el.offsetHeight/2};
     }
-    function buildRects(){ // offene Zeilen aller Zielkarten — erledigte, Entwurfs- und Umschaltzeile sind keine Ziele
-      rects=[];byEl=new Map();
-      document.querySelectorAll(sel).forEach(function(cardEl){
+    function cardOrder(){ // RUNDE 123j: Karten in LOGISCHER Reihenfolge — LISTEN wie der Commit
+      // (packSeq: Reihen um Reihen), TAGE/ESSEN schlicht DOM-Folge (die ist dort schon die Folge)
+      if(kind==='item'){const wrap=li.closest('#packlist');if(wrap)return packSeq(wrap);}
+      return [].slice.call(document.querySelectorAll(sel));
+    }
+    function buildSeq(){ // offene Zeilen JE Karte (erledigte, Entwurfs- und Umschaltzeile sind keine Ziele)
+      seqCards=[];byEl=new Map();
+      cardOrder().forEach(function(cardEl){
         if(!cardEl.offsetParent)return;
+        const rows=[];
         cardEl.querySelectorAll(rowSel).forEach(function(row){
           if(row===li||row.classList.contains('rowph')||row.classList.contains('draft')||
              row.classList.contains('donetog')||row.classList.contains('done'))return;
-          const q=rectOf(row);rects.push(q);byEl.set(row,q);
+          const q=rectOf(row);rows.push(q);byEl.set(row,q);
         });
+        const cb=rectOf(cardEl);
+        seqCards.push({el:cardEl,t:cb.t,b:cb.b,rows:rows});
       });
     }
     function posGhost(soft){
@@ -2179,22 +2215,13 @@ function initDrag(li,handle,kind){
       });
       flipOld=null;
     }
-    function place(){
-      if(!rects||!rects.length)return;
-      const x=ghostCx(),y=ghostCy();
-      let ref=null;
-      for(const q of rects){if(x>=q.l&&x<=q.r&&y>=q.t&&y<=q.b){ref=q;break;}}
-      if(!ref){ // Geist in Lücke/am Rand: nächste Zeile, aber nur bis LP_SNAP
-        let bd=1e9;
-        for(const q of rects){const d=Math.hypot(x-q.cx,y-q.cy);if(d<bd){bd=d;ref=q;}}
-        if(!ref||bd>LP_SNAP)return;
-      }
-      const mid=(ref.t+ref.b)/2,before=y<mid;
-      const cur=ref.el.previousElementSibling===ph?true:ref.el.nextElementSibling===ph?false:null;
-      if(cur===before)return;                                    // liegt schon genau dort
-      if(cur!==null&&Math.abs(y-mid)<=LP_HYST)return;             // tote Zone: Seite wechselt nicht
-      if(lastMove&&lastMove.el===ref.el&&lastSide!==before&&
-         Math.hypot(x-lastMove.x,y-lastMove.y)<LP_GUARD)return;   // Anti-Pendel
+    function markTarget(cardEl){ // RUNDE 123j: dezenter Akzent-Ring an der Empfänger-Karte
+      if(targetCard===cardEl)return;    // nur Anzeige — kein Klickziel, kein Undo, kein DB-Schrieb
+      if(targetCard)targetCard.classList.remove('droptarget');
+      targetCard=cardEl||null;
+      if(targetCard)targetCard.classList.add('droptarget');
+    }
+    function insertPh(ref,before){
       flipCapture();
       if(before)ref.el.parentNode.insertBefore(ph,ref.el);
       else ref.el.parentNode.insertBefore(ph,ref.el.nextSibling);
@@ -2202,9 +2229,42 @@ function initDrag(li,handle,kind){
       const pprev=ph.previousElementSibling;
       if(pprev&&(pprev.classList.contains('draft')||pprev.classList.contains('donetog')))
         pprev.parentNode.insertBefore(ph,pprev);
-      lastMove={el:ref.el,x:x,y:y};lastSide=before;
+      lastJumpY=null;
       flipPlay();
       posGhost();
+    }
+    function place(){
+      // RUNDE 123j (Nutzer: LISTEN bleiben stehen, Bewegung nur senkrecht): die Einfügestelle
+      // wandert ENTLANG DER LOGISCHEN KARTEN-FOLGE. Innerhalb der aktuellen Karte entscheidet
+      // der gemeinsame Kern (insertStep, Achse y) gegen deren Zeilen; unter-/oberhalb der
+      // Karten-Band rückt das Ziel um EINE Karte in packSeq-Folge (Kadenz: LP_HYST Ausstiegs-
+      // rand + LP_GUARD Zeigerweg — anti-pendel, ein Schritt pro bewusster Bewegung).Leer-Karten
+      // werden übersprungen. Auf dem Handy (alle Karten untereinander) entspricht das exakt
+      // dem bisherigen Verhalten.
+      const gcy=ghostCy();
+      const host=ph.parentNode.closest(sel);
+      let ci=-1;seqCards.forEach(function(c,i){if(c.el===host)ci=i;});
+      if(ci<0)return;
+      const c=seqCards[ci];
+      markTarget(c.el);
+      if(gcy>=c.t&&gcy<=c.b){
+        if(!c.rows.length)return;
+        const step=insertStep(c.rows,ghostCx(),gcy,ph,lastMove,lastSide,'y');
+        if(!step)return;
+        insertPh(step.ref,step.before);
+        lastMove={el:step.ref.el,x:ghostCx(),y:gcy};lastSide=step.before;
+        return;
+      }
+      const dir=gcy>c.b?1:-1;
+      if(dir>0?gcy<=c.b+LP_HYST:gcy>=c.t-LP_HYST)return;   // Band noch nicht deutlich verlassen
+      if(lastJumpY!==null&&Math.abs(gcy-lastJumpY.y)<LP_GUARD)return; // Ein-Schritt-Kadenz
+      let j=ci;
+      for(;;){j+=dir;if(j<0||j>=seqCards.length)return;if(seqCards[j].rows.length)break;}
+      const nc=seqCards[j];
+      if(dir>0)insertPh(nc.rows[0],true);
+      else insertPh(nc.rows[nc.rows.length-1],false);
+      markTarget(nc.el);   // Ring zeigt auf die Karte, in der der Platzhalter JETZT liegt
+      lastMove=null;lastSide=null;lastJumpY={y:gcy,dir:dir};
     }
     function activate(){
       active=true;
@@ -2213,26 +2273,30 @@ function initDrag(li,handle,kind){
       const ap=li.closest('.tabpanel');
       if(ap){ap.classList.remove('tin-l','tin-r');ap.style.transition='';ap.style.transform='';}
       panelRelease(swpPanel());swp=null;
-      const r0=li.getBoundingClientRect();
+      const rPre=li.getBoundingClientRect();   // Geist startet hier — kein Sprung beim Greifen
+      // RUNDE 123j: kein Raster-Umbau mehr — Bahn des Geists ist die Bildschirm-Box der Zeile
+      // (TAGE/ESSEN vollbreit, LISTEN-Schmalkarte bleibt schmalkartengroß an ihrem Ort).
+      const gW=rPre.width,gH=rPre.height,gLeft=rPre.left;
       const cardEl=li.closest(sel);
       if(cardEl)li.style.background=getComputedStyle(cardEl).backgroundColor; // Geist im Karten-Ton
       const cs=getComputedStyle(li);
       ph=document.createElement('li');ph.className='rowph';
-      ph.style.height=r0.height+'px';
+      ph.style.height=gH+'px';
       ph.style.margin=cs.marginTop+' 0 '+cs.marginBottom+' 0';
       ph.style.padding='0';
       li.parentNode.insertBefore(ph,li);   // Platzhalter hält die Flussstelle — nichts springt
       li.classList.add('dragging');
       li.style.touchAction='none';
       li.style.boxSizing='border-box';li.style.position='fixed';
-      li.style.width=r0.width+'px';li.style.height=r0.height+'px';
+      li.style.width=gW+'px';li.style.height=gH+'px';
       li.style.margin='0';li.style.zIndex='60';
-      gx=lx-r0.left;gy=ly-r0.top;
-      ghostX=r0.left;                      // LISTEN: folgt später dem Zeiger (move)
-      li.style.left=ghostX+'px';li.style.top=r0.top+'px';
+      gx=lx-rPre.left;gy=ly-rPre.top;
+      ghostX=gLeft;                    // RUNDE 123g: Achse für ALLE Zonen fest — der Finger kann
+      li.style.left=rPre.left+'px';li.style.top=rPre.top+'px';   // sie nie mehr überschreiben
       try{handle.setPointerCapture(id);}catch(err){}
-      posGhost(true);                      // in 120 ms weich unter den Zeiger — kein Sprung
-      buildRects();
+      posGhost(true);                      // in 120 ms weich auf Achse + Zeiger-Höhe — kein Sprung
+      buildSeq();                          // RUNDE 123j: Karten-Folge + Zeilen-Banden (Layout-Box)
+      markTarget(li.closest(sel));         // Anfangs trägt die Quell-Karte den Ziel-Ring
       // Rand-Auto-Scroll mit Eigen-Takt (Muster R82c) — bei stehendem Finger am Rand
       autoScroll=setInterval(function(){
         if(!active)return;
@@ -2250,7 +2314,8 @@ function initDrag(li,handle,kind){
         activate();justOn=true;
       }
       if(justOn){justOn=false;return;} // beim Aufnehmen wird nicht einsortiert (Muster R61)
-      if(kind==='item')ghostX=lx-gx;   // LISTEN: Zielkarte nur über x erreichbar
+      // RUNDE 123g: keine seitliche Mitfolge mehr — ghostX bleibt auf der beim Aufnehmen
+      // gemessenen Bahn sitzen (vorher: Sonderfall „item" in LISTEN)
       posGhost();
       place();
       if(ly<70)window.scrollBy(0,-14);
@@ -2275,6 +2340,7 @@ function initDrag(li,handle,kind){
         host.insertBefore(li,ph);ph.remove();ph=null;
         flipPlay();
       }
+      markTarget(null);   // RUNDE 123j: Ziel-Ring der Empfänger-Karte aus
       li.classList.remove('dragging');
       // RUNDE 121: kein Klick-Blocker nötig — der Klick nach dem Drop geht auf den gemeinsamen
       // Vorfahren von down (Griff) und up (Zeile), also NICHT auf das Label; der Editor öffnet
@@ -2448,7 +2514,7 @@ function taskDelButton(tk){
   return del;
 }
 // RUNDE 118 (Backlog 12), in RUNDE 122 umgebaut: "Neu"-Markierung — pro Geraet eine
-// Besuchs-Marke im localStorage. Ein farbiger Ring (2 px, RUNDE 123b) an der Wer-Blase (CSS .who.isnew)
+// Besuchs-Marke im localStorage. Ein farbiger Ring (3 px, RUNDE 123i) an der Wer-Blase (CSS .who.isnew)
 // erscheint an offenen Tasks, die NACH dem letzten Besuch dieses Geraets angelegt wurden, aber
 // schon VOR Start dieser Sitzung bestanden (was live auftaucht, sieht man gerade — kein Ring,
 // keine Doppelung). Beim naechsten Oeffnen ist die Marke frisch => Ring weg.
@@ -2527,7 +2593,7 @@ function taskRow(tk,doneBlock){
     // Klick der Direkt-Wechsel — der Tooltip nennt dann die Aktion, nicht das Pop-up.
     if(PEOPLE.length===2&&wp)who.title=((personById(li.dataset.who)||wp).name||'?')+' — Klick: weiter schalten';
     // RUNDE 122 (Umbau RUNDE 118): neuer Task seit dem letzten Besuch dieses Geraets =>
-    // farbiger Aussen-Ring (2 px, RUNDE 123b) an der Blase (Ton der Person, ohne Person --faint; CSS .who.isnew).
+    // farbiger Aussen-Ring (3 px, RUNDE 123i) an der Blase (Ton der Person, ohne Person --faint; CSS .who.isnew).
     // Nach dem R80-Tooltip setzen, sonst ueberschreibt der den Neu-Zusatz
     if(isNewTask(tk)){who.classList.add('isnew');who.title+=' — neu seit deinem letzten Besuch auf diesem Gerät';}
     who.onclick=function(e){
@@ -2615,11 +2681,15 @@ function doneToggleRow(n,open,onToggle,what,onDeleteAll,onReset){
   li.title=n+' '+what+' erledigt — Klick '+(open?'klappt den Block zu':'zeigt sie');
   li.onclick=function(e){e.stopPropagation();onToggle();};
   if(onReset){ // RUNDE 120/123d: alle Haken zurück auf offen — ein ↶-Schritt. RUNDE 123d (Nutzer:
-    // das Textzeichen war auf Handy UND Desktop unsichtbar): kein Glyph mehr, sondern Linien-SVG
-    // (Kreisbogen gegen den Uhrzeigersinn + Pfeilspitze), 12 px, 1,5 px Strich — wie die andern
-    // nackten Symbole; Deckkraft hoher als die der Zeilen-✕ (CSS .rst), damit man es findet.
+    // das Textzeichen war auf Handy UND Desktop unsichtbar): kein Glyph mehr, sondern Linien-SVG.
+    // RUNDE 123f/123i (Nutzer): eckiger Umlauf wie die Leisten-Pfeile, aber die 123f-Version war
+    // quasi geschlossen („links oben muss eine deutliche Öffnung sein") — jetzt offen: der Umlauf
+    // endet an der linken Kante, die obere linke Ecke ist frei; Pfeilspitze oben nach links.
+    // RUNDE 123i: Grauwert wie ＋/Listen-Icon (--faint, CSS .rst) — vorher dunkel + 85 %.
     const rb=document.createElement('button');rb.className='lbtn rst';
-    rb.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M8.65 3.35A3.75 3.75 0 1 0 6 2.25"/><path d="M7.3 1.45 6 2.25l1.3.8"/></svg>';
+    rb.innerHTML='<svg viewBox="0 0 12 12" aria-hidden="true">'
+      +'<path d="M6.4 2H7.6A2.4 2.4 0 0 1 10 4.4V7.6A2.4 2.4 0 0 1 7.6 10H4.4A2.4 2.4 0 0 1 2 7.6V4.2"/>'
+      +'<path d="M6.4 .6 4 2l2.4 1.4"/></svg>';
     rb.title='alle '+n+' erledigten '+what+' zurück auf offen — ↶ macht es rückgängig';
     rb.onclick=function(e){e.stopPropagation();onReset();};
     li.appendChild(rb);
@@ -2730,6 +2800,29 @@ function uncheckFlow(li,rerender,hostSel){
   },struck?180:0);
   return true;
 }
+// RUNDE 123h (Nutzer-Wunsch): Reset der Erledigt-Umschaltzeile — alle erledigten Zeilen DIESER
+// Karte radieren sich GLEICHZEITIG aus (pro Label-Textzeile ein Strich, Muster der einzelnen
+// Zurücknahme R105/123, ohne Versatz), dann ein gemeinsamer Umbau: alle geholten Zeilen faden
+// ein und gleiten an ihre offene Stelle, die Nachbarn rutschen weich nach (slideRows mit Menge).
+// Erledigtblock zugeklappt => Zeilen nicht im Bild, nur Nachbarn rutschen. reduced-motion =>
+// false (der Aufrufer baut sofort um). Gesamtdauer wie beim Einzelnen ~0,36 s.
+function uncheckAllFlow(card,ids,rerender,hostSel){
+  if(REDUCED_MOTION.matches||!card)return false;
+  const focus=new Set(ids);
+  let struck=0;
+  card.querySelectorAll('ul.donelist > li').forEach(function(row){
+    if(!focus.has(row.dataset.id))return;
+    if(paintStrike(row))struck++;
+    row.classList.add('strikeout');
+  });
+  setTimeout(function(){
+    const snap=snapRows(card);
+    rerender();
+    const nh=document.querySelector(hostSel);
+    if(snap&&nh)slideRows(nh,snap,focus);
+  },struck?180:0);
+  return true;
+}
 // RUNDE 104: Zeilen-Rechtecke einer Karte merken/neu abgleichen. Schluessel = data-id,
 // fuer Entwurfs-/Umschaltzeilen deren Klassenname (die wandern als Ganzes mit)
 function snapRows(host){
@@ -2744,7 +2837,9 @@ function slideRows(host,map,focusId){
     const r0=map.get(li.dataset.id||li.className);if(!r0)return;
     const r1=li.getBoundingClientRect();
     const dx=r0.left-r1.left,dy=r0.top-r1.top;
-    const focus=!!focusId&&li.dataset.id===focusId;   // die zurueckgeholte Zeile fadet zusatzlich ein
+    // RUNDE 123h: focusId kann eine einzelne id ODER eine Menge ids sein (Reset: alle
+    // wiederhergestellten Zeilen faden gemeinsam ein)
+    const focus=!!focusId&&(focusId.has?focusId.has(li.dataset.id):li.dataset.id===focusId);
     if(!focus&&Math.abs(dx)<1&&Math.abs(dy)<1)return;
     // RUNDE 104: Startwert einen Frame zeichnen, dann loslassen — erzwungener Reflow
     // (offsetHeight lesen) ist raF-unabhaengig und startet die Transition zuverlaessig
@@ -2973,6 +3068,34 @@ const LP_MS=400,LP_SLOP=8; /* Runde 60: 300→350 ms · Runde 71: 350→400 ms (
 // LP_GUARD = Zeigerweg, der nach einem Umbruch noetig ist, bevor derselbe Nachbar auf der
 // anderen Seite erneut einsortiert wird (A/B/A-Ping-Pong).
 const LP_SNAP=240,LP_HYST=14,LP_GUARD=24;
+// RUNDE 123g (Nutzer: „das wäre doch über alles hinweg eine gemeinsame Funktion"): der
+// Entscheidungs-Kern ist jetzt GEMEINSAM — Zeilen-Drag (initDrag) und Kachel-Drag
+// (longPressCardDrag) rufen dieselbe Einordnung auf: Ziel-Referenz aus dem Geometrie-Cache,
+// Einrastzone LP_SNAP, tote Zone LP_HYST, Anti-Pendel LP_GUARD. axis='y' zählt nur das
+// Senkrechte (Zeilen-Drag: der Daumen darf seitlich auswandern, ohne Ziel oder Reihenfolge zu
+// verändern — in LISTEN wird während des Drags einspaltig gefaltet, die Einfügestelle ist also
+// nie mehrdeutig); axis='xy' (Kachel-Drag, Verhalten unverändert) verlangt zusätzlich den
+// seitlichen Treffer. Rückgabe null => nichts tun (außerhalb der Einrastzone, liegt schon
+// genau dort, tote Zone oder zu kurzer Zeigerweg).
+function insertStep(rects,x,y,phEl,lastMove,lastSide,axis){
+  if(!rects||!rects.length)return null;
+  let ref=null;
+  if(axis==='y'){for(const q of rects){if(y>=q.t&&y<=q.b){ref=q;break;}}}
+  else{for(const q of rects){if(x>=q.l&&x<=q.r&&y>=q.t&&y<=q.b){ref=q;break;}}}
+  if(!ref){ // Lücke/am Rand: nächste Referenz, aber nur bis LP_SNAP (senkrecht: nur dy)
+    let bd=1e9;
+    for(const q of rects){const d=axis==='y'?Math.abs(y-q.cy):Math.hypot(x-q.cx,y-q.cy);if(d<bd){bd=d;ref=q;}}
+    if(!ref||bd>LP_SNAP)return null;
+  }
+  const mid=(ref.t+ref.b)/2,before=y<mid;
+  const cur=ref.el.previousElementSibling===phEl?true:ref.el.nextElementSibling===phEl?false:null;
+  if(cur===before)return null;                                // liegt schon genau dort
+  if(cur!==null&&Math.abs(y-mid)<=LP_HYST)return null;        // tote Zone: Seite wechselt nicht
+  if(lastMove&&lastMove.el===ref.el&&lastSide!==before&&
+     (axis==='y'?Math.abs(y-lastMove.y):Math.hypot(x-lastMove.x,y-lastMove.y))<LP_GUARD)
+    return null;                                              // Anti-Pendel
+  return {ref:ref,before:before};
+}
 // RUNDE 94: optionales sepSel — NICHT ziehbare Trenner im Fluss (in ESSEN die Tagesköpfe
 // .mealday). Sie wirken als Referenzkasten in der Trefferzonen-Ermittlung mit (Einordnen
 // vor/hinter einem Kopf = Tagzuordnung) und gleiten per FLIP mit; Entwürfe (.mealdraft)
@@ -3155,24 +3278,11 @@ function longPressCardDrag(card,sel,apply,sepSel){
     // x,y = Dokumentkoordinaten der Geist-Mitte (RUNDE 92/93 — die sichtbare Position der
     // gezogenen Kachel, nicht der nackte Zeiger); entschieden wird ausschliesslich gegen den Cache
     function place(x,y){
-      if(!rects||!rects.length)return;
-      let ref=null;
-      for(const q of rects){if(x>=q.l&&x<=q.r&&y>=q.t&&y<=q.b){ref=q;break;}}
-      if(!ref){ // Zeiger in Luecke/am Rand: naechste Kachel, aber nur bis LP_SNAP
-        let bd=1e9;
-        for(const q of rects){const d=Math.hypot(x-q.cx,y-q.cy);if(d<bd){bd=d;ref=q;}}
-        if(!ref||bd>LP_SNAP)return;
-      }
-      const mid=(ref.t+ref.b)/2, before=y<mid;
-      // Tote Zone (Runde 61): liegt die eigene Kachel bereits direkt vor/hinter diesem Nachbarn,
-      // wechselt die Einsortierung erst ausserhalb von LP_HYST px um die Mitte — in diesem Band
-      // haengt der Zeiger, dort darf nichts hin- und herspringen
-      const cur=ref.el.previousElementSibling===ph?true:ref.el.nextElementSibling===ph?false:null;
-      if(cur===before)return; // liegt schon genau dort — nichts tun
-      if(cur!==null&&Math.abs(y-mid)<=LP_HYST)return; // tote Zone: Seite wechselt nicht
-      // Anti-Pendel (Runde 61): derselbe Nachbar, andere Seite — erst ab LP_GUARD px Zeigerweg
-      if(lastMove&&lastMove.el===ref.el&&lastSide!==before&&
-         Math.hypot(x-lastMove.x,y-lastMove.y)<LP_GUARD)return;
+      // RUNDE 123g: Entscheidungs-Kern ausgelagert (insertStep) — derselbe Code wie im
+      // Zeilen-Drag; hier mit axis='xy' (seitlicher Treffer zählt, Verhalten unverändert)
+      const step=insertStep(rects,x,y,ph,lastMove,lastSide,'xy');
+      if(!step)return;
+      const ref=step.ref,before=step.before;
       flipCapture();
       // Runde 70: einsortiert wird der Platzhalter — die sichtbare Karte bleibt am Zeiger.
       // Runde 72: Einfuegen immer am Eltern des Referenzkindes (Packkarten liegen in Spalten)
@@ -3382,10 +3492,13 @@ function packCard(l){
       },function(){ // RUNDE 120 (Backlog 14), RUNDE 123d FIX: der Aufruf uebergab ein falsches
         // sechtes Argument (false) — der Reset-Knopf wurde NIE gerendert (Nutzer: Zeichen nirgends
         // sichtbar). Jetzt korrekt als onReset uebergeben. Alle Haken dieser Liste zurueck auf offen.
+        // RUNDE 123h: vor dem Umbau radieren sich alle erledigten Zeilen gleichzeitig aus.
         const rows=erledigte.map(function(i){return {id:i.id};});
+        const ids=rows.map(function(r){return r.id;});
+        const selCard='.info[data-list="'+l.id+'"]';
         rows.forEach(function(r){const x=PL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=false;});
         setUndo({kind:'undone-all',table:'items',rows:rows,label:'alle '+rows.length+' erledigten Punkte zurückgesetzt'});
-        renderPack();
+        if(!uncheckAllFlow(document.querySelector(selCard),ids,renderPack,selCard))renderPack();
         Promise.all(rows.map(function(r){return sbUpsert('items',{id:r.id,done:false});}))
           .catch(function(){
             rows.forEach(function(r){const x=PL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=true;});
@@ -3771,11 +3884,14 @@ function mealCard(m){
           renderMeals();
         }).catch(function(){});
       },function(){ // RUNDE 123e (Nutzer): Reset auch pro Gericht — alle erledigten Zutaten
-        // dieses Gerichts zurück auf offen, ein Undo-Schritt (Muster wie Packliste R120)
+        // dieses Gerichts zurück auf offen, ein Undo-Schritt (Muster wie Packliste R120).
+        // RUNDE 123h: die Zutaten-Striche werden zuerst GEMEINSAM raus radiert, dann umgebaut.
         const rows=erledigte.map(function(i){return {id:i.id};});
+        const ids=rows.map(function(r){return r.id;});
+        const selCard='.info[data-meal="'+m.id+'"]';
         rows.forEach(function(r){const x=MEAL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=false;});
         setUndo({kind:'undone-all',table:'mealitems',rows:rows,label:'alle '+rows.length+' erledigten Zutaten zurückgesetzt'});
-        renderMeals();
+        if(!uncheckAllFlow(document.querySelector(selCard),ids,renderMeals,selCard))renderMeals();
         Promise.all(rows.map(function(r){return sbUpsert('mealitems',{id:r.id,done:false});}))
           .catch(function(){
             rows.forEach(function(r){const x=MEAL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=true;});
