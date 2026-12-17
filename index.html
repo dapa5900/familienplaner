@@ -393,6 +393,9 @@ li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;b
 /* Controls rechts (Runde 50): gleiche Abstaende wie links — 10px Text->Chip (li-gap), 10px Chip->✕, ~10px ✕->Kartenrand */
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;margin-right:7px;padding-top:2px;padding-left:0}
 .ctrls .del{margin-left:6px}
+/* RUNDE 118: "Neu"-Punkt — dezenter 7-px-Tupfer vor dem ✕ (nur offene Zeilen, nur seit dem
+   letzten Besuch DIESES Geraets, max 14 Tage alt); reines Anzeichen, kein Klickziel */
+.newdot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex:none}
 /* (Runde 43: „Erledigt:"-Pill entfallen — die erledigten Zeilen folgen direkt unter der Umschaltzeile) */
 /* Loesch-Kreuz: zwei CSS-Balken (Runde 50: 1px duenn statt 2px, 10px lang) wie das Plus der Entwurfszeile, kein Fontzeichen */
 button.del{position:relative}
@@ -2269,6 +2272,21 @@ function taskDelButton(tk){
   };
   return del;
 }
+// RUNDE 118 (Backlog 12): "Neu"-Markierung — pro Geraet eine Besuchs-Marke im localStorage.
+// Ein Punkt erscheint an offenen Tasks, die NACH dem letzten Besuch dieses Geraets angelegt
+// wurden, aber schon VOR Start dieser Sitzung bestanden (was live auftaucht, sieht man gerade —
+// kein Punkt, keine Doppelung). Beim naechsten Oeffnen ist die Marke frisch => Punkt weg.
+// Guard: nur Tasks der letzten 14 Tage. Reines Anzeichen: kein Undo-Schritt, kein DB-Schrieb.
+const VKEY='familienplaner-visit';
+const VISIT_MARK=Date.now();
+const LAST_VISIT=+(localStorage.getItem(VKEY)||VISIT_MARK); // erster Start nach Update = Basis, nichts "neu"
+try{localStorage.setItem(VKEY,String(VISIT_MARK));}catch(e){}
+function isNewTask(tk){
+  if(!tk.created_at)return false;
+  const c=Date.parse(tk.created_at);
+  if(isNaN(c)||c<=LAST_VISIT||c>VISIT_MARK)return false;
+  return VISIT_MARK-c<14*24*3600*1000;
+}
 function taskRow(tk,doneBlock){
   const li=document.createElement('li');li.className='task';li.dataset.id=tk.id;
   if(doneBlock)li.classList.add('done');
@@ -2329,6 +2347,12 @@ function taskRow(tk,doneBlock){
       else personMenu(who,assign);
     };
     ctrls.append(who);
+  }
+  // RUNDE 118: "Neu"-Tupfer zwischen Wer-Blase und ✕ (nur offene Zeilen, siehe isNewTask)
+  if(!doneBlock&&isNewTask(tk)){
+    const nd=document.createElement('span');nd.className='newdot';
+    nd.title='Neu — angelegt seit deinem letzten Besuch auf diesem Gerät';
+    ctrls.append(nd);
   }
   ctrls.append(taskDelButton(tk));
   li.appendChild(ctrls);
@@ -2558,7 +2582,7 @@ function renderTasks(){
   applyCollapsed();
 }
 function loadTasks(){ /* Runde 64: benannt, damit der Live-Sync nachziehen kann */
-  sbGet('tasks?select=id,day_key,label,done,who,ord,hidden&order=ord.asc')
+  sbGet('tasks?select=id,day_key,label,done,who,ord,hidden,created_at&order=ord.asc')
     .then(function(rows){TASKS=rows;renderTasks();})
     .catch(function(){});
 }
