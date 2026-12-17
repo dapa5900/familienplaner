@@ -865,26 +865,31 @@ const SB_H={'apikey':SB_KEY,'Authorization':'***'+SB_KEY,'Content-Type':'applica
 /* Runde 64 (Live-Sync): table -> Zeitstempel der letzten eigenen Schreibung. Ereignisse derselben
    Tabelle innerhalb von 2 s werden verworfen — das eigene Geraet hat die Aenderung schon vollzogen. */
 const LASTW={};
+// RUNDE 117 (Nutzer-Fall „↶ direkt nach der Anlage"): alle Schreib-Calls zaehlen In-Flight.
+// PENDING>0 heisst: es laeuft noch ein POST/DELETE — ein Undo-/Redo-Schritt darf nicht
+// dazwischenfunken (Schreibrennen, in R114 real in der DB nachgewiesen). Realtime-Nachzug
+// und Keepalive schreiben nie ueber diese Funktionen, daher blockiert nichts von aussen.
+let PENDING=0;
 function sbGet(path){
   return fetch(SB_URL+'/rest/v1/'+path,{headers:SB_H,cache:'no-store'})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});
 }
 function sbUpsert(table,row,conflict){
-  LASTW[table]=Date.now();
+  LASTW[table]=Date.now();PENDING++;
   return fetch(SB_URL+'/rest/v1/'+table+'?on_conflict='+(conflict||'id'),{method:'POST',
     headers:Object.assign({},SB_H,{'Prefer':'resolution=merge-duplicates,return=minimal'}),
     body:JSON.stringify(row)
-  }).then(function(r){if(!r.ok)throw new Error(r.status);});
+  }).then(function(r){if(!r.ok)throw new Error(r.status);}).finally(function(){PENDING--;});
 }
 function sbDelete(table,id){
-  LASTW[table]=Date.now();
+  LASTW[table]=Date.now();PENDING++;
   return fetch(SB_URL+'/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H})
-    .then(function(r){if(!r.ok)throw new Error(r.status);});
+    .then(function(r){if(!r.ok)throw new Error(r.status);}).finally(function(){PENDING--;});
 }
 function sbDeleteWhere(table,col,id){
-  LASTW[table]=Date.now();
+  LASTW[table]=Date.now();PENDING++;
   return fetch(SB_URL+'/rest/v1/'+table+'?'+col+'=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H})
-    .then(function(r){if(!r.ok)throw new Error(r.status);});
+    .then(function(r){if(!r.ok)throw new Error(r.status);}).finally(function(){PENDING--;});
 }
 // Rueckgaengig/Wiederholen (Runde 26): zwei Stapel mit je bis zu 10 Schritten — ein Knopf in der
 // Leiste springt zwischen ↶ und ↷. Jeder Schritt merkt beide Richtungen (was/now bzw. row/rowAfter).
@@ -1286,7 +1291,7 @@ function fstatus(msg){
   },2200);
 }
 function doStep(redo){
-  if(APPLYING)return;
+  if(APPLYING)return; // RUNDE 117: es laeuft schon ein Schritt — die Knopf-Handler warten (Queue)
   const stack=redo?REDO_STACK:UNDO_STACK;
   if(!stack.length){ // R82: nicht stumm bleiben — der Stapel ist z.B. nach 10 Folgeaktionen leer
     fstatus(redo?'Nichts wiederherzustellen':'Nichts rückgängig zu machen — der Stapel ist leer');
@@ -4106,8 +4111,35 @@ function loadInfos(){
 }
 loadInfos();
 
-document.getElementById('undo').onclick=function(){doStep(false);};
-document.getElementById('redo').onclick=function(){doStep(true);};
+// RUNDE 117 (Nutzer-Fall): ein Klick auf ↶/↷ direkt nach einer Bedienung (Anlage, Drag,
+// Abhaken) darf nicht ins Schreibrennen laufen (PENDING>0 = POST/DELETE laeuft noch).
+// Jeder Klick WAHREND des Schreibens wird in eine kurze Warteschlange gelegt und in
+// Klick-Reihenfolge nachgezogen, sobald alles geschrieben ist — jeder Klick bleibt ein
+// Schritt, nichts wird verschluckt und nichts funkt dazwischen. Max 4 Schritte in der Queue.
+const stepQueue=[];
+let stepPump=null;
+function queueStep(redo){
+  if(stepQueue.length<4)stepQueue.push(redo);
+  if(!stepPump){
+    fstatus('Eine Aktion schreibt gerade — Schritt kommt gleich');
+    stepPump=setInterval(function(){
+      if(APPLYING||PENDING>0||!stepQueue.length)return;
+      doStep(stepQueue.shift()); // waehrend des Schritts gilt APPLYING — der naechste Wartende wartet
+    },120);
+  }
+}
+function clearStepPump(){
+  if(stepPump){clearInterval(stepPump);stepPump=null;}
+  stepQueue.length=0;
+}
+document.getElementById('undo').onclick=function(){
+  if(APPLYING||PENDING>0){queueStep(false);return;}
+  doStep(false);
+};
+document.getElementById('redo').onclick=function(){
+  if(APPLYING||PENDING>0){queueStep(true);return;}
+  doStep(true);
+};
 loadPack();
 loadMeals(); // RUNDE 94: Essensplanung
 loadDishes(); // RUNDE 106: Gerichtsbibliothek (Selection-Popper am leeren Tag)
