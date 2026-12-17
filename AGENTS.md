@@ -1,6 +1,6 @@
 # Familienplaner
 
-Familien-Reise-/Urlaubsplaner (Berlin -> Braunschweig -> Jülich -> Eisenach -> Dresden, 22.12.2026–02.01.2027). Ziel: daraus ein wiederverwendbares Familien-Planungs-Tool entwickeln.
+Wiederverwendbares Familien-Planungs-Tool (Tage, Packlisten, Essen, Infos — Inhalte in Supabase). Die aktuelle Reise (Berlin -> Braunschweig -> Jülich -> Eisenach -> Dresden, 22.12.2026–02.01.2027) ist reiner Datenbestand in Supabase; Konventionen, Regeln und UI sind reise-unabhängig.
 
 ## Live
 
@@ -21,7 +21,7 @@ Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900
 
 - `index.html` — die komplette Seite (HTML + CSS in einer Datei, kein Build-Schritt)
 - `icon.svg` / `icon-192.png` / `icon-512.png` / `apple-touch-icon.png` / `manifest.webmanifest` — App-/Bookmark-Icon (Runde 42); PNGs bei SVG-Änderung aus `icon.svg` neu rendern
-- `data/todo.md` — Sammel-Notizen aus dem Hermes-Chat (nur Notizsammlung; die Seiteninhalte leben ausschliesslich in Supabase)
+- `data/todo.md` — Notizpuffer aus dem Hermes-Chat: neue Notize **dated anhängen**, Bestand nicht umschreiben (der Block von 13.12. ist Archiv). Seiteninhalte leben ausschliesslich in Supabase; Funktionswünsche an die App gehören in den Backlog-Abschnitt von `WORKFLOW_STATE.md`, nicht hierher
 - `data/supabase_setup.sql` — DDL/Seed für die Supabase-Tabellen (idempotent)
 - `docs/hermes-api.md` — API-Konferenz für Hermes: Tabellen, ID-Regeln, curl-Beispiele (Inhalte direkt in Supabase schreiben) + Guardrails/Restore-Rezept seit Runde 81
 - `docs/hermes-content.md` — **Inhalts-Skill für Hermes (mitlernend, Runde 81)**: Planungsregeln, Verteil-Logik, Abschnitt „Gelernte Korrekturen“ — Hermes führt die Datei selbst fort (Lern-Loop) und pusht auf `develop`; OpenCode liest sie vor jeder Planung
@@ -92,14 +92,17 @@ Verifizieren nach Push: `curl -s -o /dev/null -w "%{http_code}" https://dapa5900
 
 ## Planungsregeln (vom Nutzer gesetzt — bei jeder Planung anwenden)
 
+Dauerhafte Familienregeln, reise-unabhängig; reisefall-spezifische Werte stehen als **Beispiel der aktuellen Reise** und ändern sich mit dem Datenbestand.
+
 - **Arbeitszeit:** beide Eltern arbeiten bis ~16 Uhr — Aufgaben/Termine nachmittags oder abends einplanen, nie "vormittags" für Elternaufgaben.
 - **Geografie zuerst:** To-dos nach Wegen bündeln (z. B. Bibliothek + Kino Toni am selben Tag). Orte per Websuche/Maps verifizieren.
 - **Stammorte:** Familienpraxis Weißensee (Dr. Hintner, Langhansstraße 117) = Hausarzt für alle Arzttermine; Kino Toni, Antonplatz 1; Heinrich-Böll-Bibliothek, Greifswalder Str. 87; Zuhause/Garten = Am Steinberg 18, 13086 Berlin.
 - **Packmengen:** Unterhosen/Socken/T-Shirts = volle Reisetage inkl. Puffer (täglicher Wechsel). Hosen = ca. 1/3 der Reisetage (Kurzform nur Sommer). Bettwäsche NIE einplanen, wenn Hotels/Gastgeber sie stellen — nur eigenes Bettzeug (Kissen, Schlafsack, Luftbett) wird mitgenommen.
-- **Wäsche-Logik:** Mengen entlang des Waschtags rechnen (diese Reise: Waschen am 27.12. in Jülich -> Bedarf 22.–28. + Puffer, danach 29.12.–2.1.).
+- **Wäsche-Logik:** Mengen entlang des Waschtags rechnen (Beispiel aktuelle Reise, nur so lange dieser Datenbestand gilt: Waschen am 27.12. in Jülich -> Bedarf 22.–28. + Puffer, danach 29.12.–2.1.).
 
 ## Arbeitsteilung
 
-- Inhalt (To-dos, Termine, Status): Hermes schreibt per REST (Konferenzen in `docs/hermes-api.md`) **direkt in Supabase** — die Seite zieht Änderungen live per Realtime; kein Seiten-neu-generieren, kein Git-Push nötig. `data/todo.md` ist nur noch Sammel-Notiz (Inhaltsquelle von vor Supabase). Inhalts-Regeln und Präferenzen: `docs/hermes-content.md` (Hermes pflegt mit).
+- Inhalt (To-dos, Termine, Status): Hermes schreibt per REST (Konferenzen in `docs/hermes-api.md`) **direkt in Supabase** — die Seite zieht Änderungen live per Realtime; kein Seiten-neu-generieren, kein Git-Push nötig. Inhalts-Regeln und Präferenzen: `docs/hermes-content.md` (Hermes pflegt mit).
+- **Drei Ablagen (Regel ab 17.12.):** Reise-/Planungs**inhalte** (Tasks, Punkte, Gerichte, Notizen auf der Seite) → direkt per REST in Supabase (live); **unsortierte Notize** (noch nicht zugeordnet) → `data/todo.md`, dated anhängen, nichts umschreiben; **Funktionswünsche an die App** (was OpenCode umsetzen soll) → Abschnitt „Backlog / Wünsche" in `WORKFLOW_STATE.md` (Hermes trägt ein, OpenCode pflegt Status). Nie Funktionswünsche in `data/todo.md`, nie Reiseinhalte in die Docs.
 - App-Funktionalität / Ausbau zum Familien-Tool: über OpenCode in diesem Ordner.
 - Diese Datei ist die gemeinsame Referenz für beide Werkzeuge — bei Regelaenderungen hier nachziehen.

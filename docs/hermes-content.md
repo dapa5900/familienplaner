@@ -17,12 +17,21 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
 - Nach jeder Änderung an Docs/Skills: `git add <datei>` → `git commit -m "…"` → `git push origin develop`.
 - Nicht zur selben Zeit wie OpenCode an `index.html`/`AGENTS.md` arbeiten; Inhalte (Supabase) sind
   davon ausgenommen und gehen immer.
+- **Drei Ablagen:** Inhalte → direkt per REST in Supabase; unsortierte Notize → `data/todo.md`
+  (dated anhängen, Bestand nicht umschreiben); Funktionswünsche an die App → Abschnitt
+  „Backlog / Wünsche" in `WORKFLOW_STATE.md` (Status pflegt OpenCode). Funktionswünsche nie in
+  `data/todo.md`, Reiseinhalte nie in Docs-Dateien.
+- Vor jeder Planung: den Backlog-Abschnitt in `WORKFLOW_STATE.md` lesen (offene Wünsche und
+  Rückfragen von Nutzer/OpenCode).
 
-## Rahmen dieser Reise
+## Rahmen — die aktuelle Reise ist Datenbestand, nicht Skill
 
-- Reise 22.12.2026 – 02.01.2027: Berlin → Braunschweig → Jülich → Eisenach → Dresden.
-- Personen: Tabelle `people` lesen (Stand: Daniel `D`, Tina `T`, Alfred `p…` — Kinder kommen
-  als Zuweisung infrage, wenn sinnvoll; nie erfinden, nur existierende `people.id` verwenden).
+- Der Planer ist ein wiederverwendbares Familien-Tool: Reiseroute, Datumsbereiche und
+  Personenbestand stehen **nur in Supabase** und werden vor jeder Planung dort gelesen —
+  niemals als festen Stand in diese Datei schreiben (die Route 22.12.–2.1. ist Beispielbestand).
+- Personen: Tabelle `people` **live lesen**; nie erfinden, nur existierende `people.id`
+  verwenden (Kinder kommen als Zuweisung infrage, wenn sinnvoll). Personenbestände
+  hier zu notieren ist entfallen — der Dateistand war nie aktuell.
 - Tageskarten = `daynotes` (ein Tag = eine Karte, `day_key` = ISO-Datum); Inhalte NIE als
   Titelzusatz, sondern immer als `tasks`.
 
@@ -39,7 +48,8 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
 4. **Packmengen:** Unterhosen/Socken/T-Shirts = volle Reisetage inkl. Puffer (täglicher Wechsel);
    Hosen ≈ 1/3 der Reisetage; Bettwäsche NIE einplanen, wenn Gastgeber/Hotel sie stellt — nur
    eigenes Bettzeug (Kissen, Schlafsack, Luftbett).
-5. **Wäsche-Logik:** Mengen entlang des Waschtags rechnen. Diese Reise: Waschen 27.12. in Jülich
+5. **Wäsche-Logik:** Mengen entlang des Waschtags rechnen. Beispiel aktuelle Reise (nur so
+   lange dieser Datenbestand gilt): Waschen 27.12. in Jülich
    → Bedarf 22.–28. + Puffer, danach 29.12.–2.1.
 6. **Wochentage verifizieren** vor jeder Datums-Aussage (Silvester 2026 = Donnerstag).
 7. **Inhalte ohne Emoji, ohne `✓`** (UI-Symbole sind CSS); Mengen im Text (`8x T-Shirts`), nicht

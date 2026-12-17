@@ -18,6 +18,7 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
 - **Testdaten bereinigt**: 4 Test-Items + 1 UI-Testtask hart gelöscht (14.12., Anweisung Nutzer); Rest-Testtask `tk1797256882554` („test", 27.12.) hart gelöscht (15.12., Anweisung Nutzer) — DB jetzt frei von Testobjekten: 36 sichtbare Tasks, 64 Punkte, 5 Listen
 - **Vergangene Tage** automatisch ausgeblendet (Button), „heute“-Rand per JS
 - **Publishable-Key** statt Legacy-JWT (GET/POST getestet); Hermes liest Key aus `index.html`
+- **Doku-Runde 17.12. (Ablage-Regel + Reiseplaner-Altbestand):** Nur Docs, keine Seite/DB. (1) **Drei Ablagen festgeschrieben:** Inhalte → direkt Supabase (live); unsortierte Notize → `data/todo.md` (dated anhängen); Funktionswünsche an die App → Abschnitt „Backlog / Wünsche" in `WORKFLOW_STATE.md` — Regel in AGENTS.md (Arbeitsteilung + Struktur-Bullet) und `docs/hermes-content.md` (Sync-Regeln). (2) Hermes' 10 diktierte Wünsche (Commit `fbe2080`, `develop`) in einen strukturierten **Backlog** überführt (Rohtext bleibt; Status/Rückfragen ergänzt); Reihenfolge-Vorschlag 3→1→8→4→5→2→7→6→9→10. (3) **Reiseplaner-Altbestand bereinigt:** AGENTS.md-Opening beschreibt jetzt das allgemeine Tool (Reise = reiner Datenbestand); Planungsregeln trennen dauerhafte Regeln von Reise-Beispielen; `docs/hermes-content.md` „Rahmen dieser Reise" → „Rahmen — aktuelle Reise ist Datenbestand" (Personenbestand nie in der Datei, `people` immer live lesen; Alfred-Hinweis korrigiert); `data/todo.md` als Archiv/Notizpuffer gekennzeichnet, verfallener Abschnitt „Zeitbudget diese Woche" markiert; veraltete Branchen-/Notizquellen-Angaben in „Geplanter Ablauf" und „In Arbeit" korrigiert.
 - **UI-Runde 16.12. (97, Personen-Löschen mit Rückfrage + leere Blase + Ein-Buchstabe-Initial — direkt auf `main`):** (1) **Rückfrage-Popper** (`.qpop`) beim Löschen einer **genutzten** Person (Nutzer: „doppelte Nachfrage auf Mobile"); bestätigt ⇒ Person weg, ihre Tasks bleiben und werden auf `who=NULL` gesetzt, ein Undo-Schritt `person-del-used` stellt Person + alle Zuweisungen her, `↷` löscht erneut. Danebentipp/Esc bricht ab, ohne das Element darunter zu treffen (qpop als aktive UI in `activeUI`/Box-Wächter/`closeUI`/`rtBusy` eingetragen; Fokus-Falle: ✕ nimmt Schreibfeld-Fokus vor der Nachfrage, Commit läuft wie üblich). (2) **Menü bleibt beim Löschen offen** (Nutzer: „wie beim Farbwechsel — sonst sieht man den Erfolg nicht"): Zeile verschwindet in place, `fstatus` „Person „X" gelöscht — ↶ stellt sie wieder her"; Undo/Redo hängen die Zeile im offenen Menü an der `ord`-Stelle wieder ein/raus (auch bei `person-add`). (3) **Ohne Person = leere helle Blase** ohne Buchstaben (Tooltip „Ohne Person — Tippen zum Zuweisen", Klick öffnet die Auswahl) — der stille Daniel-Rückfall (`dataset.who='D'`, `personById('D')`) entfällt. (4) Weiß aus der **Personen**-Farbdot-Reihe entnommen (nur 6 Töne; Kachel-Popups behalten Weiß). (5) **Initial immer ein Buchstabe** (Kollision auf „TE" für „Test" behoben; `.two` nur Anzeige-Reserve für Altwerte). Nachweis (Test-Server 8033, echte Zeigersequenz): Anlage „Testnutzi" ⇒ Initial „T"; Dots 6 ohne Weiß; Zuweisung per Pick-Pop-up; ✕ ⇒ Rückfrage (Titel/Notiz korrekt), Danebentipp ⇒ Popper zu, Menü offen, Person bleibt; „Löschen" ⇒ Menü offen, Zeile weg, DB-Person weg, Task `who` NULL, Chip leer ohne Ton, Hinweis sichtbar; `↶` Person+Zuweisung her (Zeile im offenen Menü), `↷` erneut weg, `↶` zurück; leere Blase antippbar (Pick, Zuweisung Tina, `↶` zurück); ungenutzte Person ohne Rückfrage direkt weg, `↶` wieder da; `node --check` 0; Konsole leer; Testpersonen aus der DB, Task t8 auf Bestand (T) zurück, whonull=0; Test-Undo/localStorage geleert; Server beendet. Randnotiz: „Alfred" war vor diesem Lauf bereits aus der DB verschwunden (kein Task mehr mit seiner ID — offenbar zwischenzeitlich am Handy umgewiesen und gelöscht); Bestand jetzt D/T.
 - **UI-Runde 16.12. (96, Personen-Löschen: stille Blockade sichtbar gemacht — direkt auf `main`):** Nutzer, Handy: „Farbe ändern geht jetzt, aber löschen nicht — da passiert nichts." Die Live-Abfrage der Rechte-Tabelle widerlegt den alten Verdacht: `anon` hat DELETE auf `people`. Eigentliche Ursache: die Person war **in Gebrauch** — der Löscher bricht bei `usedCount>0` ab, die Erklärung steckte nur im Tooltip (Handy: unsichtbar). Jetzt: Hinweis unten mittig (`fstatus`) — „Person „X" steckt in N Task(s) — zuerst umweisen, dann löschen"; zudem meldet ein fehlgeschlagenes DELETE (Netz/Rechte) „Löschen fehlgeschlagen — keine Verbindung?" statt stiller Nullwirkung. Nachweis (Test-Server 8032, echte Zeigersequenz): Alfred (1 Task) ⇒ Hinweis, Person bleibt; frisch angelegte Testperson ⇒ ✕ löscht in DB (GET danach leer), `person-del` im Stapel, `↶` stellt sie in Liste UND DB wieder her; Konsole leer; Testperson aus DB entfernt (Bestand D/T/Alfred), Test-Undo/localStorage geleert; Server 8032 beendet.
 - **UI-Runde 16.12. (95, Personen-Menü auf dem Handy + ESSEN-Entwurfskarte — direkt auf `main`):** (1) **Personen-Pflege repariert** (Nutzer, Handy: „neuen Nutzer anlegen geht, aber Farbton ändern oder löschen — da geht das Menü einfach wieder aus“): Der Abbruch-Wächter (R82/83) verglich „innerhalb“ nur mit dem fokussierten **Schreibfeld** — da das Namensfeld im Personen-Menü nach Öffnen/Anlegen immer fokussiert ist, wurde jeder Tipp auf Bubble/Name/✕ im Menü verschluckt und schloss per Namensfeld-Sonderregel das ganze Menü. Jetzt: ABORT merkt sich die **Popper-Box** (nächstes `.pmenu/.calpop/.swatches`-Element um das Feld); pointerdown UND Klick-Capture prüfen die Box — Tipps im Menü sind normale Bedienungen, Draußen-Abbruch unverändert. Anlegen baut das Menü nicht mehr neu, sondern haengt die neue Zeile **in place vor die Entwurfszeile**; Namensfeld-Fokus nur beim ersten Oeffnen. Nachweis (echte Zeigersequenz pointerdown/up/click, Test-Server 8031): Menue offen, Enter legt an (Menue bleibt), Bubble-Tipp NICHT verschluckt => Farbtupfer offen, Ton mint in DB + `person-mod`, Blur-Commit legt in-place an (Zeile vor Entwurfszeile), Draussen-Tipp = commit + Menue zu + Element darunter nicht getroffen, Zuweisungs-Pop-up unveraendert; Testpersonen aus DB entfernt (Nutzerbestand „Alfred“ bleibt). (2) **ESSEN: „Neues Gericht“ bleibt immer am Tagesende** (Nutzerwunsch zu 94): `place()` klemmt den Platzhalter vor die Entwurfskarte zurueck, wenn er direkt hinter einer `.mealdraft`/`.listdraft` landet — Zone „knapp ueber dem Folgetag-Kopf“ = letzter Platz des Vortags UEBER dem Entwurf. Nachweis: m3 in Mi-Kopf-Zone => ans Di-ENDE vor `dr2` (Invariante: hinter jeder Entwurfskarte nie eine Gerichtskachel — live, nach Drop, nach `↶`), Drag unters So-Ende => keine Bewegung, kein Undo-Schritt, DB deckend; LISTEN-Drag + `↶` Regression gruen; `node --check` 0; Konsole leer; Test-Undo/localStorage geleert; Test-Server 8031 beendet. Mit R95 ist der ESSEN-Tab (94) ueber den Merge `develop`→`main` **live**.
@@ -115,9 +116,13 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
 - **UI-Runde 15.12. (Branche `feature/endloeschen-info`)**: 🗑 löscht **endgültig** per `DELETE` (anons DELETE-Grant auf `items`/`tasks`); Abhaken (`done=true`) räumt Punkte/Tasks **ans Ende** ihrer Liste (Packlisten und Tageskarten gleich), sichtbar nur über das **✓ am Kartenkopf**, dort holt das ✓ pro Zeile den Eintrag zurück; globaler Button „Erledigte anzeigen/ausblenden" weg; „Vergangene Tage" jetzt als 📅-Icon; **Rückgängig `↶`** (schwebend) macht genau den letzten Schritt (Löschen oder Abhaken) rückgängig — bis zur nächsten Aktion, page-reload verwirft ihn; DB-Sicherungen `backup_*_20261215`; Statische Blöcke konsolidiert: nur noch „Unterkünfte" (je Unterkunft eine Kachel) + **„Informationen"** am Ende (Termine/Ferien/Mengen+Wäsche/Bettwäsche, Doppelungen entfernt); Liste `pk_common` heißt nur noch **„Rest"**; Tina-Chip pastellig-orange; Chip/Papierkorb gemeinsam zentriert; Kartenziffern aus Inhalt entfernt (Task 29.12., Unterkünfte)
 - **UI-Runde 14.12. abends** (Branche `feature/ui-feinschliff`, gemerged 15.12.): Hinweiszeile entfernt; ＋ steht **unterhalb der Liste, linksbündig nur als großes Icon** (Tageskarten und Packlisten gleich); 👁 sitzt **dauerhaft** im Kartenkopf (ausgegraut = nichts gelöscht) und bedeutet „Gelöschtes zeigen" (Zurückholen an der Zeile), kein Listen-Ausblenden mehr in der UI; 🗑 löscht **ohne Rückfrage** (bleibt weiches `hidden`); 🗑 in Task-Zeilen größer als die D/T-Chips; Packlisten neu geschnitten: Alfie/Freddie/Daniel/Tina + „Gemeinsam & Rest" (alt `pk_doc`/`pk_car`/`pk_health` hidden, Punkte in `pk_common`); Titel ohne Alter; Chip/🗑 auf gleicher Höhe
 
-## Nutzerwuensche aus dem Hermes-Chat (16.12., per Sprache diktiert — 10 Punkte)
+## Backlog / Wünsche
+
+Hermes-Chat 16.12., per Sprache diktiert — 10 Punkte (Rohtext von Hermes). **Status und Reihung führt OpenCode**; neue Wünsche werden hier eingetragen, die umsetzende Runde pflegt den Status.
+Vorgeschlagene Reihenfolge (klein → groß): **3 → 1 → 8 → 4 → 5 → 2 → 7 → 6 → 9 → 10**.
 
 1. DRAG — nur senkrechte Bewegung erlauben:
+   **Status 17.12.:** offen — ohne Rückfrage umsetzbar (Geist/Einfügestelle auf der Y-Achse klemmen; Task-Zeilen-Drag bekommt dieselbe Sperre `touch-action:none` wie der Kachel-Drag, damit die Seite seitlich nicht mitschwingt).
    Die Kacheln (LISTEN, INFOS, ESSEN) ordnet man ohnehin nur von oben nach
    unten. Deshalb die horizontale Bewegung beim Drag abstellen: der Geist und
    die Einfuegestelle duerfen nicht mehr nach links/rechts wackeln, verschoben
@@ -129,6 +134,7 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
    dabei nicht seitlich bewegen.
 
 2. TASK-DRAG — Verhalten der Kacheln nachbilden:
+   **Status 17.12.:** offen — echte Planungs-/Testrunde (Zeilen bekommen Geist + Live-Umsortierung per FLIP wie die Kacheln, die Drop-Linie entfällt; Infrastruktur vorhanden, eigener Testlauf nötig).
    Die Task-Zeilen klappen sich beim Drag nicht zusammen wie die grossen
    Kacheln, und die Einfuegestelle zeigt bisher nur eine Linie. Gewuenscht:
    dieselbe Rueckmeldung wie bei den Kacheln — die angefasste Task-Zeile wird
@@ -137,12 +143,14 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
    sieht, wo es final eingefuegt wird.
 
 3. TYPOGRAFIE — Text in den Kachel-Koepfen ausrichten:
+   **Status 17.12.:** offen — kleine Runde, erster Kandidat (Kopf-Text auf die Mittellinie der 16er Kästen ziehen; Gleichmaß/Outline der drei Kopf-Kästen wird nachgemessen, nicht vorausgesetzt).
    In den Kachel-Headlines sitzt der Text zu hoch und passt nicht zu den
    Kaestchen daneben. Bitte auf die Mittellinie der Kaestchen alignen. Dabei
    doppelt pruefen, ob alle Kaestchen in den Kachel-Koepfen (Caret, Farb-Kasten,
    Kopf-X) wirklich gleich gross sind und dieselbe Outline-Staerke haben.
 
 4. ESSEN — genau ein Gericht pro Tag:
+   **Status 17.12.:** Rückfrage offen — (a) Mittwoch-Doppelpack m3+m4 (Drag-Beispiel aus Runde 94) jetzt bereinigen? (b) harte Grenze 1 Gericht/Tag, oder weich (nur ohne Entwurfskarte, Rüberziehen ans Tagesende erlaubt)? Kopf-✕-Entfall und Entwurfskarten-Entfall kämen mit der Runde.
    Standardmaessig braucht es pro Wochentag nur EINE Gericht-Kachel. Die Liste
    auf maximal ein Gericht begrenzen; alles andere bleibt editierbar (Titel und
    Zutaten). Die Entwurfskarte „Neues Gericht" entfaellt damit — sie ist nicht
@@ -152,6 +160,7 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
    entfernen — wenn es pro Tag genau ein Gericht gibt, braucht man kein Loeschen.
 
 5. LEISTEN-UMBAU — Aktions-Icons nach unten als Fussleiste:
+   **Status 17.12.:** Rückfrage offen — bleibt oben nur die Tab-Reihe (mobil dann einzeilig)? Wandert der Kalender-Knopf (nur TAGE-Tab aktiv) mit runter oder bleibt er oben? Gilt die Fußleiste auch am Desktop oder nur mobil?
    Die Buttons der zweiten Reihe (Vor/Zurueck, alle ein-/ausklappen, Benutzer)
    von der oberen Leiste nach ganz unten ans untere Seitenende verschieben —
    dort feststehend (sticky), nicht mitscrollend.
@@ -165,6 +174,7 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
    festen Icons.
 
 6. MENGENANGABE an Zeilen (TAGE + LISTEN) — Idee, noch zu entscheiden:
+   **Status 17.12.:** Entscheidung offen — Empfehlung: echte `qty`-Spalte (existiert ungenutzt) + Stepper an der Zeile, Anzeige „8x …" erst ab Menge ≥1; Umsetzung erst nach Design-OK.
    Bei einem neuen Element soll man optional eine Menge festlegen koennen
    (Dropdown/Stepper an der Zeile). Bleibt die Menge bei 0/leer, wird nichts
    zusaetzliches angezeigt — die Zeile sieht aus wie heute. Gibt man einen Wert
@@ -176,6 +186,7 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
    echte Spalte wandert und der Text-Präfix daraus gerendert wird.
 
 7. NEUER Bereich „ANSTEHEND" (zusaetzliche Spalte/Tab) — Idee:
+   **Status 17.12.:** Rückfrage offen — Tab-Position in der Wischkette (z. B. zwischen TAGE und LISTEN)? Tasks aus TAGE per Drag hierher verschiebbar? Nötig wäre ein Datenmodell-Zweig, da `tasks.day_key` bisher Pflicht ist (Themen-Kacheln + Tasks ohne Wochentag).
    Tasks, die an keinen bestimmten Wochentag gebunden sind, sondern ueberhaupt
    anstehen, bekommen einen eigenen Bereich. Aufbau ungefaehr wie der ESSEN-Tab:
    Themen-Kacheln (z. B. „Erledigen vor Abreise", „Auto", „Dokumente"), und
@@ -187,6 +198,7 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
    werden muessen.
 
 8. VERGANGENE TAGE / ERLEDIGTES — Aufbewahrung und Einblenden:
+   **Status 17.12.:** Teil-Rückfrage — max. wie viele vergangene Tage angezeigt werden (Vorschlag 7). Aufbewahrung: nichts automatisch löschen — das `backups`-Fangnetz (14 Tage) reicht, Speichervolumen ist bei der Datenmenge irrelevant (Zeilen im Kilobyte-Bereich); nur die **Anzeige** wird begrenzen. Zentrieren auf den heutigen Tag beim Umschalten: ohne Rückfrage umsetzbar.
    Zu klaeren: wie lange erledigte Aufgaben und vergangene Tage ueberhaupt
    vorgehalten werden (reicht eine Woche?) und was das fuer die Supabase-
    Speichergroesse bedeutet. Auf jeden Fall die Anzahl der vergangenen Tage,
@@ -197,6 +209,7 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
    dort aus nach oben in die Vergangenheit.
 
 9. APP-ICON + NAME — Ueberarbeitung als letzter Block:
+   **Status 17.12.:** vorgemerkt als letzter Block — die Chess.com-artigen Entwürfe aus Runde 90/91 liegen nur im Temp-Ordner, nie im Repo; etwaige Bildentwürfe über bezahlbare Läufe nur mit ausdrücklicher Einzel-Freigabe.
    Das App-/Bookmark-Icon gefaellt weiterhin nicht, ebenso der Name
    („Planer" bzw. „Familienplaner"). Beides soll grundlegend ueberarbeitet
    werden, wenn die anderen Punkte abgearbeitet sind. Vorgemerkter Anschluss:
@@ -206,6 +219,7 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
    (Android-Label) und Seitentitel.
 
 10. HAERTUNG / ZUGRIFFSSICHERHEIT — spaeter, aber nicht vergessen:
+    **Status 17.12.:** nach der Reise — einziger möglicher Vorgriff wäre, dem anon-Zugriff TRUNCATE zu entziehen (wenige Zeilen SQL, keine UI-Wirkung); wartet auf ausdrückliche Ansage.
     Die Seite ist oeffentlich und die Supabase-Tabelle steht offen fuer den
     Publishable-Key (anon hat select/insert/update/delete). Jeder mit der URL
     kann Inhalte aendern. Bewusst auf nach die Reise verschoben, soll aber
@@ -216,13 +230,13 @@ Stand: Mi, 16.12.2026 · geführt von Hermes (Chat) und OpenCode (Code) — beid
 
 ## In Arbeit / als Nächstes
 
-1. **Runden 9–18 gemerged und live** (`main`, Stand `415fabf`): Listen pflegbar, Kopf-Ausrichtung, Keep-Mauerwerk, Infozeilen-Spalte, Fußzeilen (`✓` unten, `✕` rot im Kopf), Erledigt-Block unter der Fußzeile, Unterkünfte/Informationen dynamisch (`accom`/`infonotes`), Entwurfszeilen-Ausrichtung. Nächste Inhalte/Pflege laufen wieder direkt auf `main` (oder neue Branche).
-2. RLS + Policies: bewusst erst **nach der Reise** (Daten bleiben bis dahin offen für den Publishable-Key). Seit 15.12. zusätzlich zu bedenken: anon hat jetzt auch DELETE (und TRUNCATE) — Revoken von TRUNCATE auf `items`/`tasks`/`lists` wäre ein kleiner Härtungsschritt, nur auf Ansage.
+- Keine Code-Runde in Arbeit (`main` = `develop`, Stand R97 + Doku-Runde 17.12.). Die nächsten Umsetzungsrunden kommen aus dem Backlog oben — Reihenfolge-Vorschlag 3 → 1 → 8 → 4 → 5 → 2 → 7 → 6 → 9 → 10; Rückfragen zu 4/5/7/8 liegen beim Nutzer, 6 und 10 warten auf eine Entscheidung.
+- RLS + Policies: bewusst erst **nach der Reise** (Backlog-Punkt 10). Seit 15.12. zusätzlich zu bedenken: anon hat jetzt auch DELETE (und TRUNCATE) — Revoken von TRUNCATE auf `items`/`tasks`/`lists` wäre ein kleiner Härtungsschritt, nur auf Ansage.
 
 ## Geplanter Ablauf
 
-- Inhalte laufen über Hermes-Chat (`data/todo.md` als Notizquelle, Listen/Tasks aber jetzt direkt per API — `docs/hermes-api.md`); App-Ausbau über OpenCode auf Branchen; Rückmerge erst nach Nutzertest.
-- Achtung: Während die Feature-Branche lebt, HTML-Änderungen (Hermes) nur auf `main` — beim Merge zusammenführen.
+- Drei Ablagen: Inhalte → direkt per REST in Supabase (live; Konferenz in `docs/hermes-api.md`); unsortierte Notize → `data/todo.md` (dated anhängen, nicht umschreiben); Funktionswünsche an die App → Backlog-Abschnitt oben.
+- App-Ausbau durch OpenCode direkt auf `main` + Push (Nutzervorgabe ab Runde 84); `develop` wird nach jedem Lauf auf `main` gezogen. Feature-Branchen sind entfallen.
 
 ## Offene Punkte
 

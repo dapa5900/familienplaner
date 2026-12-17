@@ -3,6 +3,12 @@
 Stand: So, 13.12.2026 · Thread 2148 · alle vier unterwegs (Daniel, Partnerin, Alfie 9, Freddie 4) · Transport: eigenes Auto · privat untergebracht (Bruder / Freunde)
 MODUS: gesammelte To-dos werden jetzt zugeordnet und verfeinert (Sammelphase seit 13.12. abgeschlossen).
 
+> **Archiv + Notizpuffer (Regel ab 17.12.):** Der folgende Bestand ist die Sammlung vom
+> 13.12.2026 — verbindlich sind nur die Inhalte in Supabase (Seite), Funktionswünsche an die
+> App stehen im Backlog von `WORKFLOW_STATE.md`. Neue Notize hier nur **dated anhängen**,
+> den Bestand nicht umschreiben; verfallene Abschnitte sind markiert und bleiben der
+> Vollständigkeit halber stehen.
+
 ## VOR der Reise: Großeltern zu Besuch (Heimat-Weihnachten)
 - [ ] Am kommenden Wochenende kommen die Eltern der Partnerin → Weihnachten wird AUCH zu Hause gefeiert
 - [ ] Genaue Besuchs-/Feiertage noch offen (welcher Tag = gemeinsames Weihnachtsessen?)
@@ -71,7 +77,7 @@ MODUS: gesammelte To-dos werden jetzt zugeordnet und verfeinert (Sammelphase sei
 - [ ] Pflanzenversorgung, Heizung/Fenster beim Verlassen, Wohnung sichern
 - [ ] Post/Zeitungen stoppen? Paketlieferungen bis 22.12. eintakten
 
-## Zeitbudget diese Woche (Termine im Kalender — fix)
+## Zeitbudget Woche 14.–18.12. (verfallen — nur noch Archiv; war am 13.12. so fix)
 **Grundregel (Daniel, 13.12.): Vormittags wird gearbeitet — für Aufgaben/Einkäufe bleibt erst ab ~16 Uhr.** To-dos also grundsätzlich nachmittags/abends einplanen.
 - Mo, 14.12.: Tina nachmittags weg → Daniel + Freddie, wahrscheinlich Einkaufen mit ihm
 - Di, 15.12.: nachmittags Impfen mit Alfie (dem Großen)
