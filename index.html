@@ -272,6 +272,14 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Runde 46: Abstand nach oben auf 10 px vergrößert, darunter bleibt 0 px */
 li.donetog{cursor:pointer;margin-top:10px}
 ul.donelist{margin-top:0}
+/* RUNDE 102: Abhaken — die Durchstreichung zeichnet sich zuerst sichtbar (~0,25 s) ueber das
+   Label, danach wandert die Zeile per FLIP in den Erledigt-Block (~0,5 s gesamt). Gilt nur fuer
+   eigene Bedienungen (Live-Sync der anderen Person bleibt ohne Animation); mehrzeilige Labels und
+   prefers-reduced-motion => sofortiger Umbau wie bisher. */
+li.strikeanim .lbl{position:relative}
+li.strikeanim .lbl::after{content:'';position:absolute;left:3px;right:3px;top:50%;height:1.5px;
+  background:#a8a29e;transform-origin:left center;transform:scaleX(0);animation:strikein .25s ease-out forwards}
+@keyframes strikein{to{transform:scaleX(1)}}
 li.donetog .hsp{width:16px;height:16px;flex:none;margin:3px 0 0 0} /* Runde 50: neue Griffe-Spalte */
 /* Runde 45: Ruhzustand (zugeklappt) = nur Kontur, aufgeklappt (.on) = gefüllt — Zustände getauscht */
 li.donetog .cb{position:relative;cursor:pointer;background:none;border-color:var(--faint)}
@@ -2051,8 +2059,17 @@ function taskRow(tk,doneBlock){
     setUndo({kind:'done',table:'tasks',id:tk.id,was:tk.done,now:ziel,label:'Task „'+tk.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
     tk.done=ziel;
     // RUNDE 82 (82f): nach dem Abhaken pruefen, ob der Tag damit vollstaendig erledigt ist
-    sbUpsert('tasks',{id:tk.id,done:ziel}).then(function(){autoHideDayIfDone(tk.day_key);renderTasks();})
-      .catch(function(){tk.done=!ziel;renderTasks();});
+    // RUNDE 102: beim Abhaken (nicht beim Zuruecksetzen) zeichnet sich zuerst der Strich,
+    // dann wandert die Zeile per FLIP in den Erledigt-Block
+    if(ziel){
+      const flow=checkFlow(li,function(){if(!SHOWDONE[tk.day_key])SHOWDONE[tk.day_key]=true;});
+      sbUpsert('tasks',{id:tk.id,done:ziel}).then(function(){
+        waitThen(flow,function(){flow.finish(function(){autoHideDayIfDone(tk.day_key);renderTasks();},
+          '#tab-days .day[data-date="'+tk.day_key+'"] .donelist > li[data-id="'+tk.id+'"]');});
+      }).catch(function(){tk.done=!ziel;renderTasks();});
+    }else
+      sbUpsert('tasks',{id:tk.id,done:ziel}).then(function(){autoHideDayIfDone(tk.day_key);renderTasks();})
+        .catch(function(){tk.done=!ziel;renderTasks();});
   });
   // Klick auf den Text = Editor (Rohformat inkl. [[..|..]]-Markup); Enter speichert, Esc bricht ab
   openTaskEditor(lbl,tk);
@@ -2099,6 +2116,49 @@ function doneToggleRow(n,open,onToggle,what,onDeleteAll){
     li.appendChild(b);
   }
   return li;
+}
+// ===== RUNDE 102: Abhak-Animation — Strich zeichnet sich, dann FLIP in den Erledigt-Block =====
+const REDUCED_MOTION=matchMedia('(prefers-reduced-motion: reduce)');
+// Startet den Strich auf der offenen Zeile; gibt false zurueck => sofortiger Umbau wie bisher
+// (reduzierte Bewegung ODER mehrzeiliges Label — der Strich waere dann nicht eine Linie)
+function startStrike(li){
+  if(REDUCED_MOTION.matches)return false;
+  const lbl=li.querySelector('.lbl');if(!lbl)return false;
+  const cs=getComputedStyle(lbl),box=lbl.getBoundingClientRect();
+  const lh=parseFloat(cs.lineHeight)||parseFloat(cs.fontSize)*1.3||20;
+  if(!(lh>0)||box.height>lh*1.6)return false;
+  li.classList.add('strikeanim');
+  return true;
+}
+// Mini-FLIP: die fertig gerenderte Erledigt-Zeile startet an der alten Position der offenen Zeile
+function flipIntoDone(fromRect,doneLi){
+  if(!fromRect||!doneLi||!doneLi.offsetParent)return;
+  const r1=doneLi.getBoundingClientRect();
+  const dx=fromRect.left-r1.left,dy=fromRect.top-r1.top;
+  if(!dx&&!dy)return;
+  doneLi.style.transition='none';
+  doneLi.style.transform='translate('+dx+'px,'+dy+'px)';
+  void doneLi.offsetWidth;
+  doneLi.style.transition='transform .25s ease';
+  doneLi.style.transform='';
+  setTimeout(function(){doneLi.style.transition='';doneLi.style.transform='';},300);
+}
+// Klick-Rezept fuer Tasks/Punkte/Zutaten: Strich jetzt; Re-Render fruehestens nach 250 ms
+// (Netz darf schneller sein — die Animation soll man sehen); der Erledigt-Block wird geoeffnet,
+// wenn er zu war, damit die Zeile sichtbar einwandert
+function checkFlow(li,openBlock){
+  const anim=startStrike(li);
+  if(anim)openBlock();
+  return {anim:anim,t0:Date.now(),
+    finish:function(rerender,doneSel){
+      const from=anim?li.getBoundingClientRect():null;
+      rerender();
+      if(anim)flipIntoDone(from,document.querySelector(doneSel));
+    }};
+}
+function waitThen(flow,fn){
+  const wait=flow.anim?Math.max(0,250-(Date.now()-flow.t0)):0;
+  if(wait)setTimeout(fn,wait);else fn();
 }
 function renderTasks(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
@@ -2700,7 +2760,14 @@ function itemRow(it,doneBlock){
     const ziel=!it.done;
     setUndo({kind:'done',table:'items',id:it.id,was:it.done,now:ziel,label:'Punkt „'+it.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
     it.done=ziel;
-    sbUpsert('items',{id:it.id,done:ziel}).then(renderPack).catch(function(){it.done=!ziel;renderPack();});
+    // RUNDE 102: Abhaken mit Strich-Animation + FLIP in den Erledigt-Block; Zuruecksetzen wie bisher
+    if(ziel){
+      const flow=checkFlow(li,function(){if(!SHOWDONEL[it.list_id])SHOWDONEL[it.list_id]=true;});
+      sbUpsert('items',{id:it.id,done:ziel}).then(function(){
+        waitThen(flow,function(){flow.finish(renderPack,'.info[data-list="'+it.list_id+'"] .donelist > li[data-id="'+it.id+'"]');});
+      }).catch(function(){it.done=!ziel;renderPack();});
+    }else
+      sbUpsert('items',{id:it.id,done:ziel}).then(renderPack).catch(function(){it.done=!ziel;renderPack();});
   };
   attachItemLabel(lbl,it);
   return li;
@@ -2890,7 +2957,14 @@ function mealItemRow(it,doneBlock){
     const ziel=!it.done;
     setUndo({kind:'done',table:'mealitems',id:it.id,was:it.done,now:ziel,label:'Zutat „'+it.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
     it.done=ziel;
-    sbUpsert('mealitems',{id:it.id,done:ziel}).then(renderMeals).catch(function(){it.done=!ziel;renderMeals();});
+    // RUNDE 102: Abhaken mit Strich-Animation + FLIP in den Erledigt-Block; Zuruecksetzen wie bisher
+    if(ziel){
+      const flow=checkFlow(li,function(){if(!SHOWDONEL[it.meal_id])SHOWDONEL[it.meal_id]=true;});
+      sbUpsert('mealitems',{id:it.id,done:ziel}).then(function(){
+        waitThen(flow,function(){flow.finish(renderMeals,'.info[data-meal="'+it.meal_id+'"] .donelist > li[data-id="'+it.id+'"]');});
+      }).catch(function(){it.done=!ziel;renderMeals();});
+    }else
+      sbUpsert('mealitems',{id:it.id,done:ziel}).then(renderMeals).catch(function(){it.done=!ziel;renderMeals();});
   };
   attachMealItemLabel(lbl,it);
   return li;
