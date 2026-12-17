@@ -311,8 +311,8 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 /* Kopf (Runde 47): in allen drei Kachelarten einheitlich `Caret Kreis Titel ✕` — das Caret sitzt
    ganz links (-2px-Feinjustierung wie die Zeilen-Griffe, Mittellinie = ⠿-Spalte), der Farb-Kreis
    direkt dahinter (Mittellinie = Kästchen-Spalte); beide höhenzentriert auf der Kopfzeile */
-.dayhead .caret,.packhead .caret{margin-left:0;margin-top:1.35px;width:16px;height:16px;border:1.5px solid #8d8478;border-radius:4px;background:var(--card)} /* Runde 57: Kasten wie .cb (16×16, Radius 4) — Runde 58: Rand #8d8478; cx = Griffe-Spalte, cy = Titel-Mittellinie */
-.dayhead .cbtn,.packhead .cbtn{margin-left:0;margin-right:0;margin-top:1.35px} /* Runde 57: 16px-Kasten fuellt die Kaestchen-Spalte — cx = 773,8, Diff 0 */
+.dayhead .caret,.packhead .caret{margin-left:0;margin-top:2px;width:16px;height:16px;border:1.5px solid #8d8478;border-radius:4px;background:var(--card)} /* Runde 57: Kasten wie .cb (16×16, Radius 4) — Runde 58: Rand #8d8478; RUNDE 98: cy = Versal-Mittellinie des Titels (Gemessen: capCenter − boxCy = 0) */
+.dayhead .cbtn,.packhead .cbtn{margin-left:0;margin-right:0;margin-top:2px} /* Runde 57: 16px-Kasten fuellt die Kaestchen-Spalte — RUNDE 98: cy wie Caret/Kopf-X auf der Versal-Mittellinie */
 /* Kopf-Aufbau einheitlich über alle Tabs (Runde 38): wie bei den Packkarten —
    ✕ ganz rechts, mittig über der ✕-Spalte der Tasks; Farb-Kreis eine Stelle links daneben */
 /* Kopf (Runde 44): nur noch Caret/Titel/✕ — der Farb-Kreis sitzt unten rechts in der Karte */
@@ -321,19 +321,18 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 /* Kopf-✕ (Runde 57): Kasten wie die Abhak-Kaestchen (16×16, Radius 4), Runde 58: Rand #8d8478,
     8 px Balken innen — hebt sich durch den Kasten von den nackten Zeilen-✕ ab und signalisiert „betrifft die Kachel" */
 .dayhead button.del,.packhead button.del{width:16px;height:16px;min-width:16px;border-radius:4px;
-  border:1.5px solid #8d8478;background:var(--card);margin-right:9px;margin-top:1.35px} /* Runde 57: Mittellinie = Zeilen-✕-Spalte */
+  border:1.5px solid #8d8478;background:var(--card);margin-right:9px;margin-top:2px} /* Runde 57: cx = Zeilen-✕-Spalte; RUNDE 98: cy = Versal-Mittellinie des Titels */
 .dayhead button.del:hover,.packhead button.del:hover{border-color:var(--ink)}
 .dayhead button.del::before,.dayhead button.del::after,
 .packhead button.del::before,.packhead button.del::after{width:8px}
 /* Runde 39: ausgeblendete Tage — kein Chip-Pfad mehr; der Tag ist weg und kommt nur über ↶/↷ zurück
    (der Schalter selbst bleibt in der DB, die Tasks des Tages bleiben unangetastet) */
 .day.hiddenday{display:none}
-/* Mit Ton: weisser Ring um die Farbflaeche + 1px feine dunkle Aussenlinie (wie in den Popup-Kreisen) */
-/* Runde 33: mit Ton = heller Ring um die Farbflaeche + 1px feine dunkle Aussenlinie.
-   RUNDE 72: der Ring (border) ist nicht mehr Off-White, sondern der volle Kachelton wie die
-   offenen Abhak-Kaestchen (Runde 61) -- ueber das vom Karten-Element vererbte --cbs. */
-.lbtn.cbtn[data-tone]{border-color:var(--cbs,#8d8478);box-shadow:0 0 0 1px rgba(0,0,0,.18)}
-.lbtn.cbtn[data-tone]:hover{border-color:var(--cbs,#8d8478);box-shadow:0 0 0 1px rgba(0,0,0,.38)}
+/* Mit Ton: RUNDE 98 — die Outline des Farb-Kastens ist jetzt UEBERALL gleich wie Caret und Kopf-X:
+   1,5px #8d8478, ohne zusaetzlichen Ton-Rand und ohne dunkle Aussenlinie. Vorher (Runden 33/72)
+   bekam der Kasten in getoenten Kacheln den vollen Ton-Rand + 1px Schatten-Ring — dadurch wirkte
+   die Outline in colorierten Kacheln dicker als in weissen (Nutzer-Vergleich TAGE vs. LISTEN).
+   Die Halbmond-Fuellung (links voller Ton, rechts helle Stufe) bleibt unveraendert. */
 .lbtn.cbtn[data-tone="rose"]{background:linear-gradient(90deg,var(--srose) 0 50%,var(--crose) 50% 100%)}
 .lbtn.cbtn[data-tone="amber"]{background:linear-gradient(90deg,var(--samber) 0 50%,var(--camber) 50% 100%)}
 .lbtn.cbtn[data-tone="lime"]{background:linear-gradient(90deg,var(--slime) 0 50%,var(--clime) 50% 100%)}
