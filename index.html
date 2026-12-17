@@ -2680,6 +2680,10 @@ function longPressCardDrag(card,sel,apply,sepSel){
     }
     timer=setTimeout(function(){
       if(cancelled)return;
+      // RUNDE 114 (Nebenbei): wurde die Kachel während der 400 ms Haltezeit neu aufgebaut
+      // (Realtime-Nachzug oder ein Commit), ist sie abgehängt — Aktivierung dann sauber
+      // abbrechen statt mit insertBefore-Fehler im Halbzustand zu stranden.
+      if(!card.parentNode){cancelled=true;return;}
       active=true;
       // RUNDE 82 (82c): Touch-Drags in den PACKLISTEN starben still, sobald der Browser nach
       // der Faltung/Umspaltung (3 Spalten -> 1 Spalte, Karte wird umgehängt) die Geste als
@@ -3127,6 +3131,14 @@ function dishAutofill(title,items){
 // voll: oben „An diesem Tag" mit vorbelegtem Namensfeld (Umbenennen = gleiches Gericht,
 // gleiche Zutaten, NIE Neuanlage) und darunter die Bibliothek zum Ersetzen.
 // anchor = Element, unter dem der Popper verankert wird (Entwurfs- oder Gerichtskarte).
+// RUNDE 114: Bibliothekszeilen nach einer Umbenennung am OFFENEN Popper in place
+// aktualisieren (alphabetische Sortierung greift erst beim nächsten Öffnen — Muster Runde 112)
+function syncDrowLabels(pop){
+  pop.querySelectorAll('.drow').forEach(function(r){
+    const g=DISHES.find(function(x){return x.id===r.dataset.gid;});
+    if(g){const s=r.querySelector('.dname');if(s&&s.textContent!==g.title)s.textContent=g.title;}
+  });
+}
 function openDishPop(anchor,d){
   closePop();closePMenu();closeQPop();closeDishPop();
   const cur=MEALS.find(function(m){return m.day_key===d&&!m.hidden;});
@@ -3136,12 +3148,16 @@ function openDishPop(anchor,d){
     const box=document.createElement('div');box.className='dcur';
     const inp=document.createElement('input');inp.type='text';inp.value=cur.title;
     inp.placeholder='Namen ändern — Enter speichert';
-    let committed=false,esc=false;
+    let esc=false;
+    // RUNDE 114 (Nutzer): Rausklicken beendet nur das Feld — der Commit benennt um, aber der
+    // Popper bleibt offen; erst der nächste Rausklick schließt ihn (Muster Abbruch-Wächter).
+    // Einmal-Schutz entfällt, stattdessen Inhaltsprüfung (gleicher Name = nichts tun) —
+    // sonst würde ein zweiter Edit desselben Feldes verschluckt. Enter speichert, offen.
     function commit(){
-      if(committed||esc)return;committed=true;
+      if(esc)return;
       const v=inp.value.trim();
-      if(!v||v===cur.title){inp.value=cur.title;closeDishPop();return;}
-      closeDishPop();renameDayDish(cur,v);
+      if(!v||v===cur.title){inp.value=cur.title;return;}
+      renameDayDish(cur,v);syncDrowLabels(pop);
     }
     inp.addEventListener('keydown',function(e){
       if(e.key==='Enter'){e.preventDefault();commit();}
@@ -3157,10 +3173,13 @@ function openDishPop(anchor,d){
   ninp.placeholder=cur?'Neues Gericht — ersetzt das aktuelle':'Neues Gericht';
   nw.append(plus,ninp);
   let newDone=false,newEsc=false;
+  // RUNDE 114: leeres Feld + Rausklick = nichts (Popper bleibt offen); Feld mit Text =
+  // anlegen — die Vervollständigung schließt den Popper (Nutzerentscheid, wie Titel-Tipp)
   function commitNew(){
-    if(newDone||newEsc)return;newDone=true;
+    if(newDone||newEsc)return;
     const v=ninp.value.trim();
-    if(!v){closeDishPop();return;}
+    if(!v)return;
+    newDone=true;
     closeDishPop();createDayDish(d,v);
   }
   ninp.addEventListener('keydown',function(e){
@@ -3170,7 +3189,7 @@ function openDishPop(anchor,d){
   ninp.addEventListener('blur',commitNew);
   pop.appendChild(nw);
   DISHES.slice().sort(dishSort).forEach(function(g){
-    const row=document.createElement('div');row.className='drow';
+    const row=document.createElement('div');row.className='drow';row.dataset.gid=g.id; // RUNDE 114: Zeile liegt am Modell, Beschriftung bleibt nachhaltig
     if(cur&&(cur.src_id===g.id||(cur.src_id==null&&(g.title||'').trim().toLowerCase()===(cur.title||'').trim().toLowerCase())))row.classList.add('now'); // RUNDE 107: Herkunft hervorheben (Bestandsgerichte ohne src_id: Titelentsprechung)
     const nm=document.createElement('span');nm.className='dname';nm.textContent=g.title;
     // RUNDE 112: Stift zwischen Titel und ✕ — Bibliothekseintrag direkt im Popper
