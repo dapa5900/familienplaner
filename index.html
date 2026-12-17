@@ -553,11 +553,14 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 .dpop .drow .dname{flex:1;min-width:0;overflow-wrap:anywhere}
 .dpop .drow.now .dname{font-weight:650} /* RUNDE 107: der Eintrag, aus dem das Tagesgericht stammt */
 .dpop .del{width:14px;height:14px;min-width:14px;flex:none;border:none;background:none;cursor:pointer;opacity:.75}
-/* RUNDE 112: Stift-Icon pro Bibliothekszeile — Inline-Umbenennen im Popper;
-   ✎ wie alle UI-Icons: 2-px-Linien, currentColor; dedit = das Schreibfeld in der Zeile */
-.dpop .pen{width:14px;height:14px;min-width:14px;flex:none;border:none;background:none;cursor:pointer;opacity:.75}
+/* RUNDE 112: Stift pro Bibliothekszeile — Inline-Umbenennen im Popper; dedit = das Schreibfeld in der Zeile.
+   RUNDE 113 (Nutzer: das fruehere Stift-Icon im Nutzer-Menue war schoener): kein 2-px-Linien-SVG mehr,
+   sondern wieder das Schriftzeichen ✎ (U+270E) in Zeilengroesse — derselbe Look wie die frueheren
+   Zeilen-Knoepfe (Schriftgroesse .95rem = Textgroesse der Zeile, Deckkraft 50 %, Hover 100 %) */
+.dpop .pen{width:16px;height:16px;min-width:16px;flex:none;border:none;background:none;padding:0;cursor:pointer;
+  opacity:.5;display:inline-flex;align-items:center;justify-content:center;
+  font:inherit;font-size:.95rem;line-height:1;font-style:normal;color:currentColor}
 .dpop .pen:hover{opacity:1}
-.dpop .pen svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 .dpop .drow .dedit{flex:1;font:inherit;color:var(--ink);border:1.5px solid var(--accent);background:var(--bg);border-radius:3px;padding:1px 5px;min-width:0}
 .qbtns .qyes{background:var(--band);color:var(--card)}
 .pmenu .phint{display:block;color:var(--muted);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 4px 6px}
@@ -3172,8 +3175,9 @@ function openDishPop(anchor,d){
     const nm=document.createElement('span');nm.className='dname';nm.textContent=g.title;
     // RUNDE 112: Stift zwischen Titel und ✕ — Bibliothekseintrag direkt im Popper
     // umbenennen (auch ohne Wochen-Gericht); der Titel-Tipp setzt weiterhin ein
+    // RUNDE 113: das Schriftzeichen ✎ (U+270E) statt der Linien-Grafik — wie im alten Nutzer-Menue
     const pen=document.createElement('button');pen.className='pen';pen.title='Namen „'+g.title.slice(0,40)+'" ändern — Enter speichert, Esc bricht ab';
-    pen.innerHTML='<svg viewBox="0 0 14 14"><path d="M3 11h2.2l6.9-6.9-2.2-2.2L3 8.8V11z"/><path d="M9 3.2 11.2 5.4"/></svg>';
+    pen.textContent='\u270E';
     const del=document.createElement('button');del.className='del';del.title='„'+g.title.slice(0,40)+'" aus der Bibliothek löschen — ↶ stellt sie zurück';
     row.append(nm,pen,del);
     row.onclick=function(e){if(e.target.closest('button')||e.target.tagName==='INPUT')return;closeDishPop();chooseDish(d,g);};
