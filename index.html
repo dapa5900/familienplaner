@@ -427,10 +427,14 @@ li.task,li.it,li.donetog{gap:10px} /* Runde 50: einheitlicher Spaltenabstand (Gr
 .handle{width:16px;height:16px;flex:none;margin:3px 0 0 0;display:inline-flex;align-items:center;justify-content:center;
   font-size:.8rem;line-height:1;color:var(--faint);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .handle:hover{color:var(--ink)}
-li.dragging{opacity:.35}
-/* Runde 70: gezogene Kachel — Lift + 2px-Akzent-Ring als Outline; sie wird im Drag
-   position:fixed am Zeiger begleitet (JS), ihre Flussstelle übernimmt .dragph (unsichtbarer
-   Platzhalter, wandert mit der Einfügestelle und FLIP mit) */
+/* RUNDE 121 (Backlog 2): gezogene Zeile wie die Kacheln — sie verlässt den Fluss (wird im JS
+   position:fixed am Zeiger begleitet), ihre Flussstelle übernimmt .rowph (unsichtbarer
+   Platzhalter, wandert mit der Einfügestelle mit, die Nachbarn gleiten per FLIP). Die Drop-Linie
+   (li.dropline) ist entfallen — die bewegte Zeile selbst ist die Vorschau. Hintergrund des Geists
+   setzt das JS auf den Ton der Karte, damit er auf getönten Kacheln nicht ausbricht. */
+li.dragging{opacity:.95;box-shadow:0 0 0 2px var(--accent),0 6px 16px rgba(0,0,0,.16);
+  border-bottom-color:transparent;cursor:grabbing}
+li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0}
 .info.dragging{opacity:.95;transform:scale(1.02);box-shadow:0 0 0 2px var(--accent),0 8px 20px rgba(0,0,0,.18);cursor:grabbing}
 .dragph{border:none;background:transparent;pointer-events:none}
 /* Runde 46: während des Langdrucks keine Textauswahl (Kacheln ziehen wie bei Google Keep) */
@@ -534,7 +538,8 @@ li.dragging{opacity:.35}
 #toTop.on{opacity:1;visibility:visible;transform:none}
 #toTop:hover{color:var(--ink);box-shadow:0 0 0 1px rgba(43,40,35,.8),0 3px 10px rgba(43,40,35,.16)}
 #toTop svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;background:var(--accent);border-radius:2px}
+/* RUNDE 121: li.dropline ist entfallen — der Zeilen-Drag zeigt die Live-Position der Zeile
+   selbst (Geist + Platzhalter + FLIP), ein separater Drop-Marker wäre eine zweite Rückmeldung */
 /* Nutzer-Menue (Runde 24, umbenannt Runde 41): Popover unter der Wer-Bubble bzw. unter dem Leisten-Icon */
 .pmenu{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
   padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.16);font-size:.86rem}
@@ -2089,89 +2094,207 @@ function fillLabel(span,label,cal,mapline){
   }
 }
 
-// ===== Drag & Drop (Pointer-Events; Griff ✥ am Zeilenanfang; auch per Touch) =====
-let DROP_MARKER=null;
+// ===== Drag & Drop der Zeilen (Pointer-Events, Griff ⠿; auch per Touch) =====
+// RUNDE 121 (Backlog 2): Zeilen-Drag wie die Kacheln — Geist statt Drop-Linie. Die gezogene Zeile
+// verlässt den Fluss (position:fixed), ein unsichtbarer .rowph hält die Einfügestelle und wandert
+// mit, die Nachbarn gleiten per FLIP. decided wird gegen die GEIST-MITTE in Dokumentkoordinaten
+// (Trefferzonen aus der Layout-Box, transform-frei — Muster R92), mit derselben toten Zone
+// (LP_HYST) und demselben Anti-Pendel (LP_GUARD) wie der Kachel-Drag. Commit/Undo bleiben die
+// bestehenden Schritte task-move / row-move — der Commit liest nur die Platzhalter-Stelle.
+// Achse: TAGE/ESSEN senkrecht fix (R99: „Ziehen soll senkrecht laufen"), LISTEN auch waagerecht,
+// weil das Ziel dort sonst nicht erreichbar wäre (drei Schmalkarten nebeneinander).
 function initDrag(li,handle,kind){
   handle.addEventListener('pointerdown',function(e){
     if(e.button!==undefined&&e.button!==0)return;
     const id=e.pointerId,sx=e.clientX,sy=e.clientY;
-    let active=false,target=null;
+    const sel=kind==='task'?'.day[data-date]':kind==='mealitem'?'.meallist .info[data-meal]':'#packlist .info[data-list]';
+    const rowSel=kind==='task'?'ul.tasks > li.task':kind==='mealitem'?'ul > li':'ul > li.it';
+    let active=false,ph=null,rects=null,byEl=null,flipOld=null,lastMove=null,lastSide=null,autoScroll=null;
+    let gx=0,gy=0,ghostX=0,lx=sx,ly=sy,justOn=false;
+    function rectOf(el){ // Layout-Kasten (offset-Aufstieg): ignoriert FLIP-Transforms, dokumentrelativ
+      let x=0,y=0,n=el;
+      while(n){x+=n.offsetLeft;y+=n.offsetTop;n=n.offsetParent;}
+      return {el:el,l:x,r:x+el.offsetWidth,t:y,b:y+el.offsetHeight,cx:x+el.offsetWidth/2,cy:y+el.offsetHeight/2};
+    }
+    function buildRects(){ // offene Zeilen aller Zielkarten — erledigte, Entwurfs- und Umschaltzeile sind keine Ziele
+      rects=[];byEl=new Map();
+      document.querySelectorAll(sel).forEach(function(cardEl){
+        if(!cardEl.offsetParent)return;
+        cardEl.querySelectorAll(rowSel).forEach(function(row){
+          if(row===li||row.classList.contains('rowph')||row.classList.contains('draft')||
+             row.classList.contains('donetog')||row.classList.contains('done'))return;
+          const q=rectOf(row);rects.push(q);byEl.set(row,q);
+        });
+      });
+    }
+    function posGhost(soft){
+      if(soft)li.style.transition='left .12s ease,top .12s ease';
+      li.style.left=ghostX+'px';li.style.top=(ly-gy)+'px';
+      if(soft)setTimeout(function(){li.style.transition='';},160);
+    }
+    function ghostCx(){return ghostX+li.offsetWidth/2+window.scrollX;}
+    function ghostCy(){return ly-gy+li.offsetHeight/2+window.scrollY;}
+    function flipCapture(){
+      flipOld=new Map();
+      document.querySelectorAll(sel).forEach(function(cardEl){
+        cardEl.querySelectorAll(rowSel).forEach(function(el){
+          const r=el.getBoundingClientRect();flipOld.set(el,{x:r.left,y:r.top});
+        });
+      });
+    }
+    function flipPlay(){
+      if(!flipOld)return;
+      document.querySelectorAll(sel).forEach(function(cardEl){
+        cardEl.querySelectorAll(rowSel).forEach(function(el){
+          const q=byEl&&byEl.get(el);if(q)Object.assign(q,rectOf(el)); // Cache = neue Endposition
+          if(el===li)return;                 // die gezogene Zeile ist der Geist am Zeiger
+          const o=flipOld.get(el);if(!o)return;
+          const r=el.getBoundingClientRect();
+          const dx=o.x-r.left,dy=o.y-r.top;
+          if(!dx&&!dy)return;
+          el.style.transition='none';el.style.transform='translate('+dx+'px,'+dy+'px)';
+          requestAnimationFrame(function(){requestAnimationFrame(function(){
+            el.style.transition='transform .14s ease';el.style.transform='';
+            setTimeout(function(){el.style.transition='';},200);
+          });});
+        });
+      });
+      flipOld=null;
+    }
+    function place(){
+      if(!rects||!rects.length)return;
+      const x=ghostCx(),y=ghostCy();
+      let ref=null;
+      for(const q of rects){if(x>=q.l&&x<=q.r&&y>=q.t&&y<=q.b){ref=q;break;}}
+      if(!ref){ // Geist in Lücke/am Rand: nächste Zeile, aber nur bis LP_SNAP
+        let bd=1e9;
+        for(const q of rects){const d=Math.hypot(x-q.cx,y-q.cy);if(d<bd){bd=d;ref=q;}}
+        if(!ref||bd>LP_SNAP)return;
+      }
+      const mid=(ref.t+ref.b)/2,before=y<mid;
+      const cur=ref.el.previousElementSibling===ph?true:ref.el.nextElementSibling===ph?false:null;
+      if(cur===before)return;                                    // liegt schon genau dort
+      if(cur!==null&&Math.abs(y-mid)<=LP_HYST)return;             // tote Zone: Seite wechselt nicht
+      if(lastMove&&lastMove.el===ref.el&&lastSide!==before&&
+         Math.hypot(x-lastMove.x,y-lastMove.y)<LP_GUARD)return;   // Anti-Pendel
+      flipCapture();
+      if(before)ref.el.parentNode.insertBefore(ph,ref.el);
+      else ref.el.parentNode.insertBefore(ph,ref.el.nextSibling);
+      // Muster R95: hinter einer Entwurfs- oder Umschaltzeile gehört die Einfügestelle davor
+      const pprev=ph.previousElementSibling;
+      if(pprev&&(pprev.classList.contains('draft')||pprev.classList.contains('donetog')))
+        pprev.parentNode.insertBefore(ph,pprev);
+      lastMove={el:ref.el,x:x,y:y};lastSide=before;
+      flipPlay();
+      posGhost();
+    }
+    function activate(){
+      active=true;
+      // RUNDE 83-Muster: Panel-Transform/Einlauf weg (position:fixed wäre relativ dazu) und
+      // laufenden Wisch-Durchgang abbrechen (R103)
+      const ap=li.closest('.tabpanel');
+      if(ap){ap.classList.remove('tin-l','tin-r');ap.style.transition='';ap.style.transform='';}
+      panelRelease(swpPanel());swp=null;
+      const r0=li.getBoundingClientRect();
+      const cardEl=li.closest(sel);
+      if(cardEl)li.style.background=getComputedStyle(cardEl).backgroundColor; // Geist im Karten-Ton
+      const cs=getComputedStyle(li);
+      ph=document.createElement('li');ph.className='rowph';
+      ph.style.height=r0.height+'px';
+      ph.style.margin=cs.marginTop+' 0 '+cs.marginBottom+' 0';
+      ph.style.padding='0';
+      li.parentNode.insertBefore(ph,li);   // Platzhalter hält die Flussstelle — nichts springt
+      li.classList.add('dragging');
+      li.style.touchAction='none';
+      li.style.boxSizing='border-box';li.style.position='fixed';
+      li.style.width=r0.width+'px';li.style.height=r0.height+'px';
+      li.style.margin='0';li.style.zIndex='60';
+      gx=lx-r0.left;gy=ly-r0.top;
+      ghostX=r0.left;                      // LISTEN: folgt später dem Zeiger (move)
+      li.style.left=ghostX+'px';li.style.top=r0.top+'px';
+      try{handle.setPointerCapture(id);}catch(err){}
+      posGhost(true);                      // in 120 ms weich unter den Zeiger — kein Sprung
+      buildRects();
+      // Rand-Auto-Scroll mit Eigen-Takt (Muster R82c) — bei stehendem Finger am Rand
+      autoScroll=setInterval(function(){
+        if(!active)return;
+        const y0=window.scrollY;
+        if(ly<70)window.scrollBy(0,-14);
+        else if(ly>window.innerHeight-70)window.scrollBy(0,14);
+        if(window.scrollY!==y0){posGhost();place();}
+      },120);
+    }
     function move(ev){
       if(ev.pointerId!==id)return;
+      lx=ev.clientX;ly=ev.clientY;
       if(!active){
-        if(Math.abs(ev.clientX-sx)<8&&Math.abs(ev.clientY-sy)<8)return;
-        active=true;li.classList.add('dragging');
-        // RUNDE 103: falls doch ein Wisch-Durchgang laeuft (z.B. Griff per Maus/Stylus) —
-        // Panel loslassen und Wisch abbrechen, damit nichts seitlich mitschwingt
-        panelRelease(swpPanel());swp=null;
-        // RUNDE 99: Zeiger-Capture auf dem Griff — der Browser darf die Geste nicht mehr als
-        // Scrollen deuten (nur der Griff selbst traegt touch-action:none, nicht die ganze Zeile,
-        // damit normales waagerechte/mitelsen Scrollen der Seite erhalten bleibt)
-        try{handle.setPointerCapture(id);}catch(err){}
-        DROP_MARKER=document.createElement('li');DROP_MARKER.className='dropline';
+        if(Math.abs(lx-sx)<8&&Math.abs(ly-sy)<8)return;
+        activate();justOn=true;
       }
-      target=pickTarget(ev.clientX,ev.clientY,kind);
-      if(DROP_MARKER){
-        if(!target)DROP_MARKER.remove();
-        else if(target.before)target.before.parentNode.insertBefore(DROP_MARKER,target.before);
-        else{const ul=target.container.querySelector(kind==='task'?'ul.tasks':'ul');if(ul)ul.appendChild(DROP_MARKER);else DROP_MARKER.remove();}
-      }
-      if(ev.clientY<70)window.scrollBy(0,-14);
-      else if(ev.clientY>window.innerHeight-70)window.scrollBy(0,14);
+      if(justOn){justOn=false;return;} // beim Aufnehmen wird nicht einsortiert (Muster R61)
+      if(kind==='item')ghostX=lx-gx;   // LISTEN: Zielkarte nur über x erreichbar
+      posGhost();
+      place();
+      if(ly<70)window.scrollBy(0,-14);
+      else if(ly>window.innerHeight-70)window.scrollBy(0,14);
+      posGhost();
     }
     function up(ev){
       if(ev.pointerId!==id)return;
       window.removeEventListener('pointermove',move);
       window.removeEventListener('pointerup',up);
       window.removeEventListener('pointercancel',up);
+      if(autoScroll){clearInterval(autoScroll);autoScroll=null;}
+      const wasActive=active;
+      let target=null;
+      if(wasActive&&ph&&ph.parentNode){
+        // Commit-Lesart wie beim Kachel-Drag: Zielkarte + Einfügestelle aus dem Platzhalter
+        const host=ph.parentNode,before=ph.nextElementSibling;
+        target={container:host.closest(sel),before:(before&&before.dataset.id)?before:null};
+        flipCapture();
+        li.style.position=li.style.left=li.style.top=li.style.width=li.style.height='';
+        li.style.margin=li.style.zIndex=li.style.boxSizing=li.style.background=li.style.touchAction='';
+        host.insertBefore(li,ph);ph.remove();ph=null;
+        flipPlay();
+      }
       li.classList.remove('dragging');
-      if(DROP_MARKER){DROP_MARKER.remove();DROP_MARKER=null;}
-      if(active&&target)applyDrop(li,kind,target);
+      // RUNDE 121: kein Klick-Blocker nötig — der Klick nach dem Drop geht auf den gemeinsamen
+      // Vorfahren von down (Griff) und up (Zeile), also NICHT auf das Label; der Editor öffnet
+      // nicht. (Bei Kacheln ist das anders, deshalb gibt es dort den Blocker.)
+      if(wasActive&&target&&target.container)applyDrop(li,kind,target);
     }
     window.addEventListener('pointermove',move);
     window.addEventListener('pointerup',up);
     window.addEventListener('pointercancel',up);
   });
 }
-function pickTarget(x,y,kind){
-  // RUNDE 94: 'mealitem' = Zutaten-Zeilen — Ziel ist eine Gericht-Kachel (sortieren/verschieben)
-  // RUNDE 99: Ziel-Wahl nur noch SENKRECHT — die Zeile folgt im Drag nicht waagerecht, deshalb
-  // zaehlt allein der y-Weg (Karte deren Box y enthaelt, sonst naechste Karte bis LP_SNAP);
-  // bei vollbreiten Karten (TAGE/ESSEN) und einspaltigen LISTEN ist das eindeutig
-  const sel=kind==='task'?'.day[data-date]':kind==='mealitem'?'.meallist .info[data-meal]':'#packlist .info[data-list]';
-  // RUNDE 99: die Zeile folgt im Drag nicht waagerecht — bei den VOLLBREITEN Zonen (TAGE, ESSEN)
-  // zaehlt deshalb nur das y: die Einfuegestelle folgt dem Daumen auch dann, wenn er seitlich
-  // auswandert. Bei den LISTEN (drei Schmalkarten untereinander) bleibt der x-Treffer Pflicht,
-  // sonst waere das Ziel mehrdeutig (drei Karten in derselben Zeile)
-  const verticalOnly=kind!=='item';
-  const cards=[...document.querySelectorAll(sel)].filter(function(c){return c.offsetParent;});
-  if(!cards.length)return null;
-  let c=null;
-  for(const k of cards){const r=k.getBoundingClientRect();
-    if(y>=r.top&&y<=r.bottom&&(verticalOnly||(x>=r.left&&x<=r.right))){c=k;break;}}
-  if(!c){ // y ausserhalb aller Karten: naechste Karte allein nach dem y-Abstand
-    let bd=1e9;
-    for(const k of cards){
-      const r=k.getBoundingClientRect();
-      if(!verticalOnly&&!(x>=r.left&&x<=r.right))continue;
-      const dy=y<r.top?r.top-y:y>r.bottom?y-r.bottom:0;
-      if(dy<bd){bd=dy;c=k;}
-    }
-    if(bd>LP_SNAP)return null;
+// RUNDE 121: pickTarget ist entfallen — der Zeilen-Drag entscheidet nicht mehr über die
+// Karten-Box, sondern direkt gegen die Zeilen-Geometrie des FLIP-Caches (initDrag: place())
+// RUNDE 121: ein Drop, der die Reihenfolge nicht ändert, legt keinen Undo-Schritt ab — Muster
+// des Kachel-Commits („unveränderter Drop erzeugt keinen Schritt“). Verglichen wird die
+// id-Reihenfolge je Gruppierung (Tag / Liste / Gericht): reines Normieren von ord-Werten ist
+// keine Änderung, ein Tag-/Listenwechsel oder eine neue Reihenfolge schon.
+function seqSame(before,after){
+  function seqOf(a){
+    const m=new Map();
+    a.filter(Boolean).forEach(function(o){
+      const fk=Object.keys(o).filter(function(k){return k!=='id'&&k!=='ord';})[0];
+      const arr=m.get(o[fk])||[];arr.push([o.ord||0,o.id]);m.set(o[fk],arr);
+    });
+    let s='';
+    [...m.keys()].sort().forEach(function(k){
+      s+=k+'='+m.get(k).sort(function(p,q){return p[0]-q[0];}).map(function(p){return p[1];}).join(',')+';';
+    });
+    return s;
   }
-  if(c){
-    const rowSel=kind==='task'?'ul.tasks > li.task:not(.dragging)':kind==='mealitem'?'ul > li:not(.dragging)':'ul > li.it:not(.dragging)';
-    const rows=[...c.querySelectorAll(rowSel)];
-    let before=null;
-    for(const row of rows){const rr=row.getBoundingClientRect();if(y<rr.top+rr.height/2){before=row;break;}}
-    return {container:c,before};
-  }
-  return null;
+  return seqOf(before)===seqOf(after);
 }
 function applyDrop(li,kind,target){
   const id=li.dataset.id;
   const rowSel=kind==='task'?'ul.tasks > li.task':'ul > li.it';
-  const rows=[...target.container.querySelectorAll(rowSel)].filter(function(l){return l.dataset.id!==id;});
+  // RUNDE 121: nur echte Einträge zählen — Entwurfszeile (class it/task + draft) und
+  // Umschaltzeile hatten bisher einen Index in der Sequenz und ließen Lücken in ord
+  const rows=[...target.container.querySelectorAll(rowSel)].filter(function(l){return l.dataset.id&&l.dataset.id!==id;});
   const order=rows.slice();
   if(target.before)order.splice(order.indexOf(target.before),0,li);
   else order.push(li);
@@ -2218,8 +2341,9 @@ function applyDrop(li,kind,target){
     }
     const dayWas=[...new Set([src,key].filter(Boolean))].map(function(k){return {day_key:k,hidden:!!DAYHIDDEN[k]};});
     if(tk){autoHideDayIfDone(key);if(crossDay)autoHideDayIfDone(src);}
-    setUndo({kind:'task-move',id:id,label:'Task „'+(tk&&tk.label?tk.label.slice(0,40):id)+'" verschoben',
-      before:before,after:after,days:dayWas});
+    if(!seqSame(before,after)) // RUNDE 121: unveränderter Drop -> kein Schritt
+      setUndo({kind:'task-move',id:id,label:'Task „'+(tk&&tk.label?tk.label.slice(0,40):id)+'" verschoben',
+        before:before,after:after,days:dayWas});
     renderTasks();
   } else if(kind==='mealitem'){ /* RUNDE 94: Zutat sortieren oder in anderes Gericht verschieben */
     const mealId=target.container.dataset.meal;
@@ -2243,8 +2367,9 @@ function applyDrop(li,kind,target){
       const x=MEAL_ITEMS.find(function(p){return p.id===row.dataset.id;});
       return x?{id:x.id,meal_id:mealId,ord:i+1}:null;
     }).filter(Boolean);
-    setUndo({kind:'row-move',table:'mealitems',id:id,fk:'meal_id',fkVal:mealId,
-      label:'Zutat „'+(it.label?it.label.slice(0,40):id)+'" verschoben',before:mBefore,after:mAfter});
+    if(!seqSame(mBefore,mAfter)) // RUNDE 121: unveränderter Drop -> kein Schritt
+      setUndo({kind:'row-move',table:'mealitems',id:id,fk:'meal_id',fkVal:mealId,
+        label:'Zutat „'+(it.label?it.label.slice(0,40):id)+'" verschoben',before:mBefore,after:mAfter});
     Promise.all(msaves).catch(function(){}).then(loadMeals);
   } else {
     const listId=target.container.dataset.list;
@@ -2267,8 +2392,9 @@ function applyDrop(li,kind,target){
       const x=PL_ITEMS.find(function(p){return p.id===row.dataset.id;});
       return x?{id:x.id,list_id:listId,ord:i+1}:null;
     }).filter(Boolean);
-    setUndo({kind:'row-move',table:'items',id:id,fk:'list_id',fkVal:listId,
-      label:'Punkt „'+(it.label?it.label.slice(0,40):id)+'" verschoben',before:iBefore,after:iAfter});
+    if(!seqSame(iBefore,iAfter)) // RUNDE 121: unveränderter Drop -> kein Schritt
+      setUndo({kind:'row-move',table:'items',id:id,fk:'list_id',fkVal:listId,
+        label:'Punkt „'+(it.label?it.label.slice(0,40):id)+'" verschoben',before:iBefore,after:iAfter});
     Promise.all(saves).catch(function(){}).then(loadPack);
   }
 }
@@ -4268,6 +4394,9 @@ function rtSyncArea(a){
 }
 function rtBusy(){
   if(document.querySelector('.lpdrag'))return true;            // Kachel wird gerade gezogen
+  // RUNDE 121: auch der Zeilen-Drag (Geist = li.dragging) blockiert den Realtime-Nachzug —
+  // ein Re-Render mitten im Drag würde Geist und Platzhalter ablösen
+  if(document.querySelector('li.dragging'))return true;
   if(document.querySelector('.swatches,.pmenu,.calpop,.qpop,.dpop'))return true; // Farb-Popup, Personen-Menue, Kalender (R74), Rueckfrage (R97) oder Gerichtsauswahl (R106) offen
   const a=document.activeElement;
   // Entwurfszeile: nur blockieren, wenn wirklich schon etwas getippt ist — ein leerer fokussierter
