@@ -317,6 +317,12 @@ li.donetog .num{border-radius:3px;padding:1px 3px;cursor:pointer;color:var(--fai
 /* Runde 48: zweites ✕ rechts in der Umschaltzeile — löscht alle erledigten Einträge auf einmal (↶ stellt sie her);
    sitzt exakt in der ✕-Spalte der Zeilen darunter (Kante Diff 0 gemessen) */
 li.donetog button.del{margin-left:auto;margin-top:2px;margin-right:7px} /* Runde 50: Flucht zu den ✕ der Zeilen */
+/* RUNDE 120 (Backlog 14): „alle Haken zurück" — ein ↺ links neben dem ✕ derselben Umschaltzeile
+   (kein zweiter Zugriff am Kartenkopf, keine Doppelung); nacktes Zeichen wie die Zeilen-✕.
+   Der Einzug (margin-left:auto) wandert vom ✕ auf das ↺, damit beide rechts nebeneinander stehen
+   und das ✕ weiterhin exakt in der ✕-Spalte der Zeilen darunter fluchtet. */
+li.donetog button.rst{margin-left:auto;margin-top:2px;margin-right:0}
+li.donetog button.rst+button.del{margin-left:0}
 /* Farbtoene der Kacheln (Supabase-Spalte color, Picker Runde 19).
    Runde 61: --cbs = gleicher Ton in voller Saettigung — Rand der offenen Abhak-Kaestchen in dieser
    Kachel (vererbt an die Zeilen). Ohne Ton greift der Fallback #d6d3d1; erledigte Kaestchen
@@ -1034,6 +1040,16 @@ function applyStep(u,dir){
         if(u.table==='tasks')TASKS.push(Object.assign({},r));
         else if(u.table==='mealitems')MEAL_ITEMS.push(Object.assign({},r)); /* RUNDE 94 */
         else PL_ITEMS.push(Object.assign({},r));
+      });
+      renderFor(u.table);
+    });
+  }else if(u.kind==='undone-all'){ // RUNDE 120 (Backlog 14): alle Haken einer Liste zurück — ein Schritt
+    return Promise.all(u.rows.map(function(r){
+      return sbUpsert(u.table,{id:r.id,done:!redo}); // ↶ = Haken wieder drin, ↷ = wieder offen
+    })).then(function(){
+      u.rows.forEach(function(r){
+        const arr=u.table==='tasks'?TASKS:(u.table==='mealitems'?MEAL_ITEMS:PL_ITEMS);
+        const x=arr.find(function(y){return y.id===r.id;});if(x)x.done=!redo;
       });
       renderFor(u.table);
     });
@@ -2447,7 +2463,7 @@ const erledigtAnzahl={};
 // Erledigt-Umschaltung (Runde 43): Zeile am Ende der offenen Liste — Kästchen exakt in der
 // Kästchen-Spalte der Zeilen, Anzahl bündig zur Textkante; Klick klappt die erledigten Zeilen auf/zu.
 // Runde 48: rechts in der ✕-Spalte ein zweites ✕ — löscht alle erledigten Einträge auf einmal (↶ stellt sie her)
-function doneToggleRow(n,open,onToggle,what,onDeleteAll,extraSp){
+function doneToggleRow(n,open,onToggle,what,onDeleteAll,extraSp,onReset){
   const li=document.createElement('li');li.className='donetog';
   const hsp=document.createElement('span');hsp.className='hsp';
   if(extraSp){const sp2=document.createElement('span');sp2.className='hsp';li.append(hsp,sp2);} // RUNDE 119: Prio-Spalte (nur Tageskarten)
@@ -2456,6 +2472,12 @@ function doneToggleRow(n,open,onToggle,what,onDeleteAll,extraSp){
   li.append(hsp,cb,num);
   li.title=n+' '+what+' erledigt — Klick '+(open?'klappt den Block zu':'zeigt sie');
   li.onclick=function(e){e.stopPropagation();onToggle();};
+  if(onReset){ // RUNDE 120: alle Haken dieser Liste zurück auf offen — ein ↶-Schritt
+    const rb=document.createElement('button');rb.className='lbtn rst';rb.textContent='↺';
+    rb.title='alle '+n+' erledigten '+what+' zurück auf offen — ↶ macht es rückgängig';
+    rb.onclick=function(e){e.stopPropagation();onReset();};
+    li.appendChild(rb);
+  }
   if(onDeleteAll){
     const b=document.createElement('button');b.className='lbtn del';
     b.title='alle '+n+' erledigten '+what+' löschen — ↶ stellt sie wieder her';
@@ -3180,6 +3202,17 @@ function packCard(l){
           setUndo({kind:'clear-done',table:'items',rows:rows,label:'alle '+rows.length+' erledigten Punkte löschen'});
           renderPack();
         }).catch(function(){});
+      },false,function(){ // RUNDE 120 (Backlog 14): alle Haken dieser Liste zurück auf offen — ein Schritt
+        const rows=erledigte.map(function(i){return {id:i.id};});
+        rows.forEach(function(r){const x=PL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=false;});
+        setUndo({kind:'undone-all',table:'items',rows:rows,label:'alle '+rows.length+' erledigten Punkte zurückgesetzt'});
+        renderPack();
+        Promise.all(rows.map(function(r){return sbUpsert('items',{id:r.id,done:false});}))
+          .catch(function(){
+            rows.forEach(function(r){const x=PL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=true;});
+            plStatus.textContent='Zurücksetzen fehlgeschlagen — keine Verbindung?';
+            renderPack();
+          });
       }));
     if(SHOWDONEL[l.id]){
       const dul=document.createElement('ul');dul.className='donelist';
