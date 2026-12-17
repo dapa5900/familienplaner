@@ -272,26 +272,30 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Runde 46: Abstand nach oben auf 10 px vergrößert, darunter bleibt 0 px */
 li.donetog{cursor:pointer;margin-top:10px}
 ul.donelist{margin-top:0}
-/* RUNDE 102/103/104: Abhaken — die Durchstreichung zeichnet sich zuerst sichtbar (0,2 s) ueber das
-   Label (nur bis zum Textende — Breite --sw wird per Range ausgemessen), dann gleitet die Zeile
-   nach unten und fadet aus (~0,4 s gesamt); sie landet in der zugeklappten Erledigtliste — das
+/* RUNDE 102/103/104/105: Abhaken — die Durchstreichung zeichnet sich zuerst sichtbar (0,18 s) ueber
+   das Label (nur bis zum Textende — Breite --sw wird per Range ausgemessen), dann gleitet die Zeile
+   nach unten und fadet aus (~0,36 s gesamt); sie landet in der zugeklappten Erledigtliste — das
    Feld oeffnet sich NICHT von selbst. Die Nachbarrutschen weich nach (snapRows/slideRows).
-   Zuruecksetzen spielt dasselbe rueckwaerts ab: der Strich zieht sich zurueck (strikeout), die
-   Zeile fadet ein und wandert nach oben. Nur eigene
+   Zuruecksetzen (RUNDE 105, Nutzer): der Strich laeuft NICHT rueckwaerts ein — er wird am
+   gleichen Ort von links nach rechts raus radiert (strikeout = Beschnittkante wandert ueber
+   die Strichbreite), die Zeile fadet ein und wandert nach oben. Nur eigene
    Bedienungen (Live-Sync der anderen Person bleibt ohne Animation); mehrzeilige Labels und
    prefers-reduced-motion => sofortiger Umbau wie bisher. */
 li.strikeanim .lbl,li.strikeout .lbl{position:relative}
 li.strikeanim .lbl::after,li.strikeout .lbl::after{content:'';position:absolute;left:3px;top:50%;
   width:var(--sw,90%);height:1.5px;background:#a8a29e;transform-origin:left center}
-li.strikeanim .lbl::after{transform:scaleX(0);animation:strikein .2s ease-out forwards}
+li.strikeanim .lbl::after{transform:scaleX(0);animation:strikein .18s ease-out forwards}
 @keyframes strikein{to{transform:scaleX(1)}}
-/* Rueckweg: der Strich liegt voll und zieht sich zurueck; die echte CSS-Durchstreichung der
-   erledigten Zeile wird so lange unterdrueckt, damit nicht zwei Linien zu sehen sind */
+/* Rueckweg (RUNDE 105): der volle Strich liegt am selben Ort und wird von links nach rechts
+   raus radiert — eine Beschnittkante (clip-path) wandert ueber die ausgemessene Breite --sw
+   nach rechts, am Ende leicht ausfaden, damit das Ende weich verschwindet; die echte
+   CSS-Durchstreichung der erledigten Zeile bleibt so lange unterdrueckt */
 li.strikeout .lbl{text-decoration:none!important}
-li.strikeout .lbl::after{transform:scaleX(1);animation:strikeout .2s ease-in forwards}
-@keyframes strikeout{to{transform:scaleX(0)}}
+li.strikeout .lbl::after{animation:strikeout .18s ease-in forwards}
+@keyframes strikeout{0%{clip-path:inset(0 -3px 0 0);opacity:1}70%{opacity:1}
+  100%{clip-path:inset(0 -3px 0 100%);opacity:0}}
 /* Aus-Gleitphase nach dem Strich: Zeile sinkt ein Stueck und fadet, dann baut der Re-Render um */
-li.checkout{transition:transform .2s ease,opacity .2s ease;transform:translateY(10px);opacity:0}
+li.checkout{transition:transform .18s ease,opacity .18s ease;transform:translateY(10px);opacity:0}
 li.donetog .hsp{width:16px;height:16px;flex:none;margin:3px 0 0 0} /* Runde 50: neue Griffe-Spalte */
 /* Runde 45: Ruhzustand (zugeklappt) = nur Kontur, aufgeklappt (.on) = gefüllt — Zustände getauscht */
 li.donetog .cb{position:relative;cursor:pointer;background:none;border-color:var(--faint)}
@@ -2162,8 +2166,8 @@ function startStrike(li){
   li.classList.add('strikeanim');
   return true;
 }
-// Klick-Rezept Abhaken: Strich zeichnet sich (200 ms), dann gleitet die Zeile nach unten und
-// fadet aus (200 ms), erst danach baut der Re-Render um. Die Zeile landet in der zugeklappten
+// Klick-Rezept Abhaken: Strich zeichnet sich (180 ms), dann gleitet die Zeile nach unten und
+// fadet aus (180 ms), erst danach baut der Re-Render um. Die Zeile landet in der zugeklappten
 // Erledigtliste — SHOWDONE/SHOWDONEL werden NICHT angefasst (Nutzer: Feld soll nicht aufgehen).
 // RUNDE 104: die Zeilen UNTER der entfernteten rutschen weich nach oben statt zu springen —
 // ihre Rechtecke werden vor dem Re-Render gemerkt (snapRows) und danach abgeglichen (slideRows)
@@ -2178,17 +2182,17 @@ function checkFlow(li){
         const snap=host?snapRows(host):null;
         rerender();
         if(snap){const nh=document.querySelector(hostSel);if(nh)slideRows(nh,snap);}
-      },200);
+      },180);
     }};
 }
 function waitThen(flow,fn){
-  const wait=flow.anim?Math.max(0,200-(Date.now()-flow.t0)):0;
+  const wait=flow.anim?Math.max(0,180-(Date.now()-flow.t0)):0;
   if(wait)setTimeout(fn,wait);else fn();
 }
-// Rueckweg (nur manuelles Zuruecksetzen — ↶/↷ und Live-Sync springen sofort): der Strich zieht
-// sich zurueck (200 ms), dann Re-Render; die offene Zeile fadet an alter Stelle ein und gleitet
-// nach oben (slideRows mit focusId), ihre Nachbarn rutschen mit. Gibt false zurueck => sofortiger
-// Umbau; dann ruft der Aufrufer selbst neu
+// Rueckweg (nur manuelles Zuruecksetzen — ↶/↷ und Live-Sync springen sofort): der Strich wird
+// von links nach rechts raus radiert (180 ms, RUNDE 105), dann Re-Render; die offene Zeile fadet
+// an alter Stelle ein und gleitet nach oben (slideRows mit focusId), ihre Nachbarn rutschen mit.
+// Gibt false zurueck => sofortiger Umbau; dann ruft der Aufrufer selbst neu
 function uncheckFlow(li,rerender,hostSel){
   if(REDUCED_MOTION.matches)return false;
   if(!setStrike(li))return false;
@@ -2199,7 +2203,7 @@ function uncheckFlow(li,rerender,hostSel){
     const fid=(li.dataset||{}).id||null;
     rerender();
     if(snap&&hostSel){const nh=document.querySelector(hostSel);if(nh)slideRows(nh,snap,fid);}
-  },200);
+  },180);
   return true;
 }
 // RUNDE 104: Zeilen-Rechtecke einer Karte merken/neu abgleichen. Schluessel = data-id,
@@ -2224,10 +2228,10 @@ function slideRows(host,map,focusId){
     li.style.transform='translate('+dx+'px,'+dy+'px)';
     if(focus)li.style.opacity='.35';
     void li.offsetHeight;
-    li.style.transition='transform .2s ease'+(focus?',opacity .2s ease':'');
+    li.style.transition='transform .18s ease'+(focus?',opacity .18s ease':'');
     li.style.transform='';
     if(focus)li.style.opacity='';
-    setTimeout(function(){li.style.transition='';li.style.transform='';li.style.opacity='';},350);
+    setTimeout(function(){li.style.transition='';li.style.transform='';li.style.opacity='';},300);
   });
 }
 function renderTasks(){
