@@ -36,6 +36,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 | `people` | `id text pk, name text, initial text, color text, ord int, hidden bool` | Personen hinter der Task-Zuweisung (seit Runde 24). `tasks.who` = `people.id`; Seed `D` (Daniel), `T` (Tina); neue Personen `p` + Zeitstempel. `initial` leer = Seite nimmt den ersten Buchstaben des Namens. `color` = `rose/amber/lime/mint/sky/violet` oder `NULL` |
 | `meals` | `id text pk, day_key text, title text, color text, ord int, hidden bool` | **ESSEN-Tab (seit Runde 94):** ein Gericht pro Zeile. `day_key` ist HIER KEIN ISO-Datum, sondern die feste Wochenposition `'1'..'7'` (Mo..So) — die sieben Tageskoepfe baut die Seite selbst, sie sind nicht pflegbar und haben keine Tabelle. `ord` = Position unterhalb des Tageskopfs (fortlaufend ab 1 pro Tag). `color` = dieselben sechs Toene oder NULL. Gericht ziehen auf der Seite = Tag-Wechsel (`day_key`) + `ord` neu. **Keine NOT NULL-Falle:** alle Spalten ausser `id` sind nullbar — partielle Upserts (`{id, color}`) sind erlaubt |
 | `mealitems` | `id text pk, meal_id text, label text, done bool, ord int, hidden bool` | Zutaten-Zeilen eines Gerichts (ESSEN-Tab, seit Runde 94) — Verhalten wie Punkte in den Packlisten (Abhaken, ✕, Ziehen; Ziehen in ein anderes Gericht = `meal_id` wechselt). `ord` = Position innerhalb des Gerichts (ab 1). Keine NOT NULL ausser `id` |
+| `dishes` | `id text pk, title text, items jsonb, at timestamptz` | **Gerichtsbibliothek (seit Runde 106):** Titel-Vorrat fuer den ESSEN-Tab. Titel eindeutig (Unique-Index ueber `lower(title)` — Duplikate verschmelzen nicht automatisch, vor dem Einlegen erst pruefen!). `items` = JSONB-Array der Zutaten-Labels (Snapshot zum Mitkopieren), `at` = Zeitstempel der letzten Aenderung. Am leeren Tag offeriert die Seite die Bibliothek alphabetisch; `✕` im Popper loescht den Eintrag hart. Die Seite pflegt die Tabelle automatisch (Anlegen/Umbenennen/Zutat-Aenderung) — Hermes zusaetzlich: siehe hermes-content.md Essensregel 6 |
 
 ## Label-Konventionen
 
@@ -59,6 +60,7 @@ Gemeinsame Referenz: `AGENTS.md`. Diese Datei ergänzt: wie Hermes Inhalte direk
 - `carditems`: **Legacy seit Runde 41** — Umzugsbestand `ci_ac1_1` … `ci_inf4_2` bleibt als Backup stehen, wird von der Seite nicht mehr gelesen; Details gehören in `cards.info`.
 - `meals`: Seed-Dummys `m1..m8` (Runde 94); neue Gerichte `'m' + Date.now()` (Millisekunden). `day_key` = `'1'..'7'` (Mo..So), **kein ISO-Datum**.
 - `mealitems`: Seed-Dummys `mi1..mi33`; neue Zutaten `'mi' + Date.now()`.
+- `dishes`: Seed `'g_seed_<meals.id>'`; neue Bibliothekseintraege `'g' + Date.now()` (Runde 106). Titel vor dem Einlegen auf vorhandenen Eintrag pruefen (`title=ilike.<titel>`), sonst entsteht ein Duplikat-Titel, den nur die Seite beim naechsten Autofill zusammenfuehrt.
 - `lists.hidden=true` blendet eine ganze Liste aus; die Items bleiben unverändert erhalten.
 
 ## Regeln für Hermes

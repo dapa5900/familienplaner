@@ -421,7 +421,7 @@ li.dragging{opacity:.35}
 /* Entwurfskarte für neue Listen (am Ende des Rasters) — Runde 71: derselbe Aufbau für
    „＋ Neuer Tag" am Ende der Tagesliste (.day.daydraft) */
 .info.listdraft,.info.mealdraft,.day.daydraft{display:flex;align-items:center;gap:10px;padding:10px 13px;cursor:text} /* Runde 50: Plus in der Griffe-Spalte des neuen Rasters; Tageskarte R74: cursor:pointer (unten); RUNDE 94: mealdraft wie listdraft */
-.mealdraft{margin-top:2px}
+.mealdraft{margin-top:2px;cursor:pointer} /* RUNDE 106: Karte antippen oeffnet die Auswahl; das Schreibfeld behaelt cursor:text */
 .listdraft .draftplus,.mealdraft .draftplus,.daydraft .draftplus{width:16px;height:16px;flex:none;display:inline-flex;align-items:center;justify-content:center;
   font-size:.95rem;font-weight:600;line-height:1;color:var(--faint)}
 .listdraft input.draftinput,.mealdraft input.draftinput{flex:1;font:inherit;color:inherit;border:1.5px solid transparent;
@@ -506,6 +506,17 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 .qbtns{display:flex;gap:8px;margin-top:10px}
 .qbtns button{font:inherit;font-size:.8rem;padding:5px 12px;border-radius:6px;cursor:pointer;
   border:1px solid #8d8478;background:var(--bg);color:var(--ink)}
+/* RUNDE 106: Gerichtsauswahl-Popper (leerer ESSEN-Tag, Klick auf die Entwurfskarte) —
+   Papeterie wie .pmenu; Zeile = Bibliothekstitel, nacktes ✕ am Ende loescht den Bibliothekseintrag */
+.dpop{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
+  padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.16);font-size:.86rem;max-height:60vh;overflow:auto}
+.dpop .dhead{font-weight:650;font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:3px 6px 6px}
+.dpop .dnew{display:flex;align-items:center;gap:8px;padding:7px 6px;cursor:pointer;color:var(--faint)}
+.dpop .dnew:hover{color:var(--ink)}
+.dpop .drow{display:flex;align-items:center;gap:8px;padding:7px 6px;cursor:pointer}
+.dpop .drow:hover{background:var(--bg)}
+.dpop .drow .dname{flex:1;min-width:0;overflow-wrap:anywhere}
+.dpop .del{width:14px;height:14px;min-width:14px;flex:none;border:none;background:none;cursor:pointer;opacity:.75}
 .qbtns .qyes{background:var(--band);color:var(--card)}
 .pmenu .phint{display:block;color:var(--muted);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 4px 6px}
 .prow{display:flex;align-items:center;gap:8px;padding:4px;border-radius:8px}
@@ -683,7 +694,7 @@ document.addEventListener('touchstart',function(e){
   if(tg&&tg.closest&&tg.closest('.handle')){swp=null;return;}
   const el=document.activeElement;
   if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.isContentEditable)){swp=null;return;}
-  if(document.querySelector('.swatches,.pmenu,.calpop')){swp=null;return;}
+  if(document.querySelector('.swatches,.pmenu,.calpop,.dpop')){swp=null;return;}
   const t=e.touches[0];
   swp={x:t.clientX,y:t.clientY,t:Date.now()};
 },{passive:true});
@@ -965,17 +976,22 @@ function applyStep(u,dir){
       renderFor(u.table);
     });
   }else if(u.kind==='create'){
-    if(redo)return sbUpsert(u.table,u.row,conflictCol(u.table)).then(function(){
-      if(u.table==='cards')CARDS.push(Object.assign({},u.row));
-      else if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
-      else if(u.table==='lists')PL_LISTS.push(Object.assign({},u.row));
-      else if(u.table==='daynotes')DAYS.push(Object.assign({},u.row));
-      else if(u.table==='meals')MEALS.push(Object.assign({},u.row));       /* RUNDE 94 */
-      else if(u.table==='mealitems')MEAL_ITEMS.push(Object.assign({},u.row));
-      else PL_ITEMS.push(Object.assign({},u.row));
-      if(u.ords)return applyDayOrds(u,ordsTo(u,true)).then(function(){renderFor(u.table);});
-      renderFor(u.table);
-    });
+    if(redo){
+      const ps=[sbUpsert(u.table,u.row,conflictCol(u.table))];
+      if(u.table==='meals'&&(u.items||[]).length)u.items.forEach(function(r){ps.push(sbUpsert('mealitems',r));}); // RUNDE 106: auch die mitgesetzten Zutaten stellen
+      return Promise.all(ps).then(function(){
+        if(u.table==='cards')CARDS.push(Object.assign({},u.row));
+        else if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
+        else if(u.table==='lists')PL_LISTS.push(Object.assign({},u.row));
+        else if(u.table==='daynotes')DAYS.push(Object.assign({},u.row));
+        else if(u.table==='meals'){MEALS.push(Object.assign({},u.row));                      /* RUNDE 94 */
+          (u.items||[]).forEach(function(r){MEAL_ITEMS.push(Object.assign({},r));});}
+        else if(u.table==='mealitems')MEAL_ITEMS.push(Object.assign({},u.row));
+        else PL_ITEMS.push(Object.assign({},u.row));
+        if(u.ords)return applyDayOrds(u,ordsTo(u,true)).then(function(){renderFor(u.table);});
+        renderFor(u.table);
+      });
+    }
     if(u.table==='daynotes'){
       // Runde 71: Undo "Tag anlegen" — Tag plus seine (inzwischen evtl. angelegten) Tasks
       // loeschen; Redo stellt nur den Tag wieder her (Tasks bleiben geloescht).
@@ -987,6 +1003,15 @@ function applyStep(u,dir){
           if(u.ords)return applyDayOrds(u,ordsTo(u,false)).then(function(){renderDays();});
           renderDays();
         });
+    }
+    if(u.table==='meals'){ // RUNDE 106: aus der Bibliothek eingesetztes Gericht — ↶ nimmt Gericht UND die mitgesetzten Zutaten
+      const dels=[sbDelete('meals',u.id)];
+      (u.items||[]).forEach(function(r){dels.push(sbDelete('mealitems',r.id));});
+      return Promise.all(dels).then(function(){
+        MEALS=MEALS.filter(function(x){return x.id!==u.id;});
+        MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.meal_id!==u.id;});
+        renderMeals();
+      });
     }
     return sbDelete(u.table,u.id).then(function(){dropRow(u.table,u.id);});
   }else if(u.kind==='done'){
@@ -1047,6 +1072,11 @@ function applyStep(u,dir){
   }else if(u.kind==='person-mod'){
     const target=redo?u.rowAfter:u.row;
     return sbUpsert('people',target).then(function(){const p=personById(target.id);if(p)Object.assign(p,target);renderTasks();});
+  }else if(u.kind==='dish-del'){
+    // RUNDE 106: Bibliothekseintrag geloescht — ↶ stellt die Zeile wieder her (ein geplantes
+    // Wochen-Gericht mit demselben Namen wurde nie angefasst), ↷ loescht erneut
+    if(redo)return sbDelete('dishes',u.row.id).then(function(){DISHES=DISHES.filter(function(x){return x.id!==u.row.id;});});
+    return sbUpsert('dishes',u.row).then(function(){DISHES.push(Object.assign({},u.row));});
   }else if(u.kind==='day-hide'){
     // Tag aus-/einblenden (Runde 38): nur der Schalter in daynotes, Tasks bleiben unangetastet
     const val=redo?u.now:u.was;
@@ -1195,7 +1225,7 @@ function activeUI(){
   // Tipps DARAUF sind normale Bedienungen, Tipps daneben brechen nur sie ab (Menue bleibt offen)
   const q=document.querySelector('.qpop');
   if(q)return {kind:'pop',el:q};
-  const p=document.querySelector('.pmenu,.calpop,.swatches');
+  const p=document.querySelector('.pmenu,.calpop,.swatches,.dpop');
   if(p)return {kind:'pop',el:p};
   return null;
 }
@@ -1211,6 +1241,7 @@ function closeUI(u){
   if(u.el.classList.contains('qpop'))closeQPop(); // RUNDE 97: erst die Rueckfrage (Klasse pmenu+qpop)
   else if(u.el.classList.contains('pmenu'))closePMenu();
   else if(u.el.classList.contains('calpop'))calClose();
+  else if(u.el.classList.contains('dpop'))closeDishPop();  // RUNDE 106: Gerichtsauswahl
   else if(u.el.classList.contains('swatches'))closePop();
 }
 document.addEventListener('pointerdown',function(e){
@@ -1221,7 +1252,7 @@ document.addEventListener('pointerdown',function(e){
   // Bubble/Name/✕ im Menue lag „ausserhalb des Feldes" => als Abbruch-Klick verschluckt und das
   // Menues wurde wegen der Sonderregel (Namensfeld im Personen-Menue) gleich geschlossen — auf
   // dem Handy genau der Fall „Nutzer anlegen, dann Farbton/Loeschen — Menue geht einfach zu".
-  const box=(u.el.closest&&u.el.closest('.pmenu,.calpop,.swatches'))||u.el;
+  const box=(u.el.closest&&u.el.closest('.pmenu,.calpop,.swatches,.dpop'))||u.el;
   if(box.contains(e.target)){ABORT=null;return;} // innerhalb der aktiven UI: ganz normal
   ABORT={kind:u.kind,el:u.el,box:box,t:Date.now()};
   // RUNDE 83: der Abdruck selbst soll GAR nichts auslösen — preventDefault am pointerdown
@@ -1247,6 +1278,11 @@ const COLORKEYS=['rose','amber','lime','mint','sky','violet'];
 let OPENPOP=null;
 function closePop(){if(OPENPOP){OPENPOP.remove();OPENPOP=null;}}
 document.addEventListener('click',function(e){if(OPENPOP&&!OPENPOP.contains(e.target))closePop();});
+// RUNDE 106: Gerichtsauswahl-Popper (dpop) — wie die anderen Popper in Abbruch-Waechter,
+// Realtime-Sperre und Esc eingebunden; Draussen-Klick schliesst ihn ebenfalls.
+let DPOP=null;
+function closeDishPop(){if(DPOP){DPOP.remove();DPOP=null;}}
+document.addEventListener('click',function(e){if(DPOP&&!DPOP.contains(e.target))closeDishPop();});
 function applyColorAttr(el,c){
   if(!el)return;
   if(c)el.dataset.color=c;else el.removeAttribute('data-color');
@@ -1260,7 +1296,7 @@ function colorButton(card,table,idGetter,cur,pick,extraGetter){
   b.onclick=function(e){
     e.stopPropagation();
     if(OPENPOP&&OPENPOP._card===card){closePop();return;}
-    closePop();
+    closePop();closeDishPop();
     const pop=document.createElement('div');pop.className='swatches';pop._card=card;
     function applyColor(c){
       const was=cur();
@@ -1402,7 +1438,12 @@ function askConfirm(anchor,title,note,onYes){
   placeMenu(box,anchor);
   QPOP=box;
 }
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&QPOP)closeQPop();});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Escape')return;
+  if(QPOP)closeQPop();
+  else if(DPOP)closeDishPop();                                      // RUNDE 106: Gerichtsauswahl
+  else if(OPENPOP&&OPENPOP.classList.contains('swatches'))closePop(); // RUNDE 106: Esc schliesst auch den Farb-Popper
+});
 // RUNDE 97: Loeschen/Undo wirkt in das OFFENE Nutzer-Menue hinein — Zeile raus / an alter
 // Ord-Stelle wieder rein; das Menue selbst wird nie neu aufgebaut oder geschlossen.
 function pmenuRowRemove(pid){
@@ -1427,7 +1468,7 @@ function placeMenu(menu,anchor){
   menu.style.visibility='';
 }
 function personMenu(anchor,onPick){
-  closePop();closePMenu();closeQPop(); // RUNDE 97: eine offene Rueckfrage passt nicht zu einem neuen Menue
+  closePop();closePMenu();closeQPop();closeDishPop(); // RUNDE 97: eine offene Rueckfrage passt nicht zu einem neuen Menue
   const menu=document.createElement('div');menu.className='pmenu';
   if(onPick)menu.classList.add('pick');else menu.classList.add('manage');
   if(!onPick){
@@ -2931,6 +2972,96 @@ function loadMeals(){
     .then(function(rows){MEALS=rows[0]||[];MEAL_ITEMS=rows[1]||[];renderMeals();})
     .catch(function(){});
 }
+// ===== RUNDE 106: Gerichtsbibliothek (dishes) =====
+// Waechst automatisch: jedes angelegte oder umbenannte Gericht landet hier (Titel eindeutig ueber
+// lower(title)-Index in der DB — Duplikate verschmelzen), Zutaten als Snapshot. Am leeren Tag
+//oeffnet die Entwurfskarte den Auswahl-Popper (alphabetisch): Titel antippen setzt Gericht inkl.
+// Zutaten ein; „Neu eingeben" nutzt das alte Schreibfeld; nacktes ✕ loescht den Bibliothekseintrag
+// hart (↶ stellt ihn zurueck) — ein geplantes Wochen-Gericht mit demselben Namen bleibt stehen.
+// Kein Realtime: der Popper holt die Bibliothek beim Oeffnen nicht — sie wird beim Seitenstart und
+// beim Hintergrund-Nachzug geladen.
+let DISHES=[];
+function dishSort(a,b){return (a.title||'').localeCompare(b.title||'','de');}
+function loadDishes(){
+  sbGet('dishes?select=*').then(function(rows){DISHES=rows||[];}).catch(function(){});
+}
+function mealItemLabels(mid){
+  return MEAL_ITEMS.filter(function(i){return i.meal_id===mid&&!i.hidden;})
+    .sort(function(a,b){return (a.ord||0)-(b.ord||0);})
+    .map(function(i){return i.label;});
+}
+// Bibliothek fortschreiben (KEIN Undo-Schritt — die Bibliothek ist Bestand, nicht Inhalt):
+// existierender Titel aktualisiert Zutaten+Zeit, neuer Titel legt einen Eintrag an.
+function dishAutofill(title,items){
+  const t=(title||'').trim();if(!t)return;
+  const labels=(items||[]).filter(function(s){return typeof s==='string'&&s.trim();});
+  const nowIso=new Date().toISOString();
+  const g=DISHES.find(function(x){return (x.title||'').trim().toLowerCase()===t.toLowerCase();});
+  if(g){g.title=t;g.items=labels;g.at=nowIso;sbUpsert('dishes',g).catch(function(){});}
+  else{const row={id:newId('g'),title:t,items:labels,at:nowIso};DISHES.push(row);sbUpsert('dishes',row).catch(function(){});}
+}
+function openDishPop(card,d,inp){
+  closePop();closePMenu();closeQPop();closeDishPop();
+  const pop=document.createElement('div');pop.className='dpop';
+  const hd=document.createElement('div');hd.className='dhead';hd.textContent='Gericht wählen';pop.appendChild(hd);
+  const nw=document.createElement('div');nw.className='dnew';
+  const plus=document.createElement('span');plus.textContent='＋';
+  const nwt=document.createElement('span');nwt.textContent='Neu eingeben';
+  nw.append(plus,nwt);
+  nw.onclick=function(e){e.stopPropagation();closeDishPop();inp.focus();};
+  pop.appendChild(nw);
+  DISHES.slice().sort(dishSort).forEach(function(g){
+    const row=document.createElement('div');row.className='drow';
+    const nm=document.createElement('span');nm.className='dname';nm.textContent=g.title;
+    const del=document.createElement('button');del.className='del';del.title='„'+g.title.slice(0,40)+'" aus der Bibliothek löschen — ↶ stellt sie zurück';
+    row.append(nm,del);
+    row.onclick=function(e){if(e.target===del)return;closeDishPop();chooseDish(d,g);};
+    del.onclick=function(e){e.stopPropagation();deleteDish(g,row);};
+    pop.appendChild(row);
+  });
+  document.body.appendChild(pop);
+  // Verankerung wie der Kalender: unter der Karte, seitlich in den Viewport geklemmt,
+  // nach oben geklappt wenn unten kein Platz
+  const r=card.getBoundingClientRect();
+  const w=Math.min(Math.max(190,r.width),window.innerWidth-16);
+  pop.style.width=w+'px';
+  pop.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';
+  let top=r.bottom+6;
+  if(top+pop.offsetHeight>window.innerHeight-8)top=Math.max(8,r.top-pop.offsetHeight-6);
+  pop.style.top=top+'px';
+  DPOP=pop;
+}
+function chooseDish(d,g){
+  if(MEALS.some(function(m){return m.day_key===d&&!m.hidden;}))return; // voller Tag — nichts einzusetzen
+  const nowIso=new Date().toISOString();
+  const mrow={id:newId('m'),day_key:d,title:g.title,ord:1,color:null,hidden:false};
+  const irows=(g.items||[]).filter(function(s){return typeof s==='string'&&s.trim();})
+    .map(function(lb,i){return {id:newId('mi'),meal_id:mrow.id,label:lb.trim(),done:false,ord:i+1,hidden:false};});
+  MEALS.push(mrow);irows.forEach(function(r){MEAL_ITEMS.push(r);});
+  setUndo({kind:'create',table:'meals',id:mrow.id,row:mrow,items:irows,
+    label:'Gericht „'+g.title.slice(0,40)+'" eingefügt'});
+  renderMeals();
+  sbUpsert('meals',mrow).then(function(){
+    return Promise.all(irows.map(function(r){return sbUpsert('mealitems',r);}));
+  }).catch(function(){
+    MEALS=MEALS.filter(function(x){return x.id!==mrow.id;});
+    MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.meal_id!==mrow.id;});
+    renderMeals();
+  });
+  // Bibliothekseinsatz merkt nur die Benutzung (at) — sortiert wird alphabetisch
+  const dg=DISHES.find(function(x){return x.id===g.id;});
+  if(dg)dg.at=nowIso;
+  sbUpsert('dishes',Object.assign({},g,{at:nowIso})).catch(function(){});
+}
+function deleteDish(g,rowEl){
+  const copy=Object.assign({},g);
+  sbDelete('dishes',g.id).then(function(){
+    DISHES=DISHES.filter(function(x){return x.id!==g.id;});
+    if(rowEl&&rowEl.parentNode)rowEl.remove();
+    setUndo({kind:'dish-del',row:copy,label:'„'+copy.title.slice(0,40)+'" aus der Bibliothek gelöscht'});
+    fstatus('Bibliothekspunkt „'+copy.title.slice(0,24)+'" gelöscht — ↶ stellt ihn zurück');
+  }).catch(function(){fstatus('Löschen fehlgeschlagen — keine Verbindung?');});
+}
 function renderMeals(){
   const wrap=document.getElementById('meallist');
   if(!wrap)return;
@@ -2982,7 +3113,7 @@ function mealCard(m){
     MEAL_ITEMS.push(zeile); // optimistisch: Zeile sofort da, DB im Hintergrund
     setUndo({kind:'create',table:'mealitems',id:id,row:zeile,label:'Zutat „'+label.slice(0,40)+'" anlegen'});
     MEALFOCUS={item:m.id};renderMeals();
-    sbUpsert('mealitems',zeile)
+    sbUpsert('mealitems',zeile).then(function(){dishAutofill(m.title,mealItemLabels(m.id));})  // RUNDE 106: Zutaten-Snapshot der Bibliothek mitführen
       .catch(function(){
         MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.id!==id;});
         renderMeals();
@@ -3049,7 +3180,7 @@ function attachMealTitle(h4,m){
   h4.addEventListener('blur',function(){
     h4.contentEditable='false';
     const v=h4.textContent.trim();
-    if(!cancelled&&v&&v!==m.title){m.title=v;sbUpsert('meals',{id:m.id,title:v}).catch(function(){});}
+    if(!cancelled&&v&&v!==m.title){m.title=v;sbUpsert('meals',{id:m.id,title:v}).then(function(){dishAutofill(v,mealItemLabels(m.id));}).catch(function(){});}
     else h4.textContent=m.title;
   });
 }
@@ -3059,6 +3190,7 @@ function mealItemDelButton(it){
     const copy=Object.assign({},it);
     sbDelete('mealitems',it.id).then(function(){
       MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.id!==it.id;});
+      const mm=MEALS.find(function(x){return x.id===it.meal_id;});if(mm)dishAutofill(mm.title,mealItemLabels(mm.id)); // RUNDE 106: Snapshot der Bibliothek auffrischen
       setUndo({kind:'delete',table:'mealitems',row:copy,label:'Zutat „'+copy.label.slice(0,40)+'" löschen'});
       renderMeals();
     }).catch(function(){});
@@ -3115,17 +3247,19 @@ function attachMealItemLabel(lbl,it){
   lbl.addEventListener('blur',function(){
     lbl.contentEditable='false';
     const v=lbl.textContent.trim();
-    if(!cancelled&&v&&v!==it.label){it.label=v;fillLabel(lbl,v,null,true);sbUpsert('mealitems',{id:it.id,label:v}).catch(function(){});}
+    if(!cancelled&&v&&v!==it.label){it.label=v;fillLabel(lbl,v,null,true);sbUpsert('mealitems',{id:it.id,label:v}).then(function(){const mm=MEALS.find(function(x){return x.id===it.meal_id;});if(mm)dishAutofill(mm.title,mealItemLabels(it.meal_id));}).catch(function(){});}
     else fillLabel(lbl,it.label,null,true);
   });
 }
-// Entwurfskarte "Neues Gericht" am Ende jedes Tages (Keep-Stil wie die Listen-Entwurfskarte)
+// Entwurfskarte "Neues Gericht" am Ende jedes leeren Tages. RUNDE 106: Karte antippen oeffnet
+// den Auswahl-Popper (Bibliothek alphabetisch / „Neu eingeben"); das Schreibfeld bleibt fuer den
+// Neueingabe-Weg (Enter/Rausklick legt an wie bei den Listen-Entwuerfen) und speist die Bibliothek.
 function mealDraftCard(d){
   const card=document.createElement('div');card.className='info mealdraft';card.dataset.day=d;
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neues Gericht';
   card.append(pl,inp);
-  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  card.addEventListener('click',function(e){e.stopPropagation();if(e.target!==inp)openDishPop(card,d,inp);}); // stopPropagation: der Doc-Fallback wuerde den frisch offenen Popper sonst sofort wieder schliessen
   function commit(){
     const v=inp.value.trim();
     if(!v)return;
@@ -3135,7 +3269,7 @@ function mealDraftCard(d){
     MEALS.push(row); // optimistisch: Karte sofort da, DB laeuft im Hintergrund
     setUndo({kind:'create',table:'meals',id:row.id,row:row,label:'Gericht „'+v.slice(0,40)+'" anlegen'});
     MEALFOCUS={draft:d};renderMeals();
-    sbUpsert('meals',row).catch(function(){
+    sbUpsert('meals',row).then(function(){dishAutofill(v,[]);}).catch(function(){
       MEALS=MEALS.filter(function(x){return x.id!==row.id;});renderMeals();});
   }
   inp.addEventListener('keydown',function(e){
@@ -3411,7 +3545,7 @@ function calAway(e){if(CAL_POP&&!CAL_POP.contains(e.target))calClose();}
 function calEsc(e){if(e.key==='Escape')calClose();}
 const CAL_MONTHS=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 function openCalPop(cx,cy,pick){
-  calClose();
+  calClose();closeDishPop();
   const now=new Date();
   let y=now.getFullYear(),m=now.getMonth();
   const pop=document.createElement('div');pop.className='calpop';
@@ -3640,6 +3774,7 @@ document.getElementById('undo').onclick=function(){doStep(false);};
 document.getElementById('redo').onclick=function(){doStep(true);};
 loadPack();
 loadMeals(); // RUNDE 94: Essensplanung
+loadDishes(); // RUNDE 106: Gerichtsbibliothek (Selection-Popper am leeren Tag)
 
 // ===== Live-Sync (Runde 64): Supabase Realtime per handgeschriebenem WebSocket — kein CDN, kein Fremdcode.
 // Aenderungen anderer Geraete ziehen den betroffenen Bereich nach (300 ms gedampft, pro Tabelle gefuehrt).
@@ -3663,7 +3798,7 @@ function rtSyncArea(a){
 }
 function rtBusy(){
   if(document.querySelector('.lpdrag'))return true;            // Kachel wird gerade gezogen
-  if(document.querySelector('.swatches,.pmenu,.calpop,.qpop'))return true; // Farb-Popup, Personen-Menue, Kalender (R74) oder Rueckfrage (R97) offen
+  if(document.querySelector('.swatches,.pmenu,.calpop,.qpop,.dpop'))return true; // Farb-Popup, Personen-Menue, Kalender (R74), Rueckfrage (R97) oder Gerichtsauswahl (R106) offen
   const a=document.activeElement;
   // Entwurfszeile: nur blockieren, wenn wirklich schon etwas getippt ist — ein leerer fokussierter
   // Entwurf darf den Nachzug nicht aufhalten (Esc leert das Feld, laesst aber den Fokus stehen).
@@ -3728,7 +3863,7 @@ function rtConnect(){
   ws.onerror=function(){}; // auf onerror folgt onclose — dort passiert der Neustart
 }
 function rtResyncAll(){
-  loadTasks();loadPack();loadInfos();loadPeople();loadDays();loadMeals();
+  loadTasks();loadPack();loadInfos();loadPeople();loadDays();loadMeals();loadDishes(); // RUNDE 106: Bibliothek frisiert sich beim Nachzug
   if(!rtSock||rtSock.readyState===2||rtSock.readyState===3)rtConnect();
 }
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')rtResyncAll();});

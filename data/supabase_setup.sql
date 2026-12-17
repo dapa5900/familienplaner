@@ -459,3 +459,25 @@ insert into public.mealitems(id,meal_id,label,ord) values
   ('mi26','m7','Hackfleisch',1),('mi27','m7','Kidneybohnen',2),('mi28','m7','Mais',3),('mi29','m7','Reis',4),
   ('mi30','m8','Rindfleisch',1),('mi31','m8','Semmelklöße',2),('mi32','m8','Rotkohl',3),('mi33','m8','Kartoffeln',4)
 on conflict (id) do nothing;
+
+-- RUNDE 106: dishes = Gerichtsbibliothek (ESSEN). Wächst automatisch: jedes angelegte oder
+-- umbenannte Gericht landet hier (Titel eindeutig über lower(title)-Index — Duplikate verschmelzen).
+-- items = Zutaten-Snapshot (JSONB-Array von Labeln in ord-Reihenfolge) zum Mitkopieren;
+-- at = letzte Änderung. Geplante Wochen-Gerichte (meals) bleiben von Bibliotheks-✕ unberührt.
+-- Kein Realtime (das Auswahlpopper lädt beim Öffnen). Neue Zeilen g<Zeitstempel>; Seed g_seed_<mID>.
+create table if not exists public.dishes(
+  id text primary key,
+  title text,
+  items jsonb default '[]'::jsonb,
+  at timestamptz default now()
+);
+create unique index if not exists dishes_title_uniq on public.dishes(lower(title));
+grant select, insert, update, delete on public.dishes to anon;
+-- Seed idempotent: die geplanten Gerichte samt ihrer Zutaten (Duplikate pro Titel)
+insert into public.dishes(id,title,items)
+select 'g_seed_'||m.id, m.title,
+  coalesce((select jsonb_agg(mi.label order by mi.ord) from public.mealitems mi
+            where mi.meal_id=m.id and mi.hidden is distinct from true),'[]'::jsonb)
+from public.meals m
+where m.hidden is distinct from true
+on conflict (lower(title)) do nothing;

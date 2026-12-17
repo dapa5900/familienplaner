@@ -114,6 +114,13 @@ Bestandsbeispiel (so soll es aussehen): Task-Label
    reine Struktur (Orts-/Datums-Links gehören in die Tabs TAGE und INFOS).
 5. Reihenfolge: `ord` pro Zutatenliste fortlaufend ab 1 (Muster wie Listen/Punkte); das eine Gericht
    pro Tag trägt `ord`=1 (Runde 101); Umbenennen = `title`/`label` per Upsert.
+6. **Gerichtsbibliothek `dishes` (seit Runde 106):** bevor Hermes ein neues Gericht anlegt, zuerst
+   `dishes` per `title=ilike.<titel>` prüfen — existiert der Titel, das bestehende Wochen-Gericht
+   umbenennen/umhängen statt eine Parallelwelt aus leicht abgewandelten Namen zu bauen. Neues
+   Gericht: `meals`-Zeile + Zutaten wie immer, und dabei einen `dishes`-Eintrag mit schreiben
+   (`id='g'+Zeitstempel`, `title`, `items` = Zutaten-Labels als JSONB-Array, `at` = ISO-Jetzt).
+   Die Seite führt `dishes` bei eigenen Bedienungen automatisch nach — Hermes-Neuanlagen sieht sie
+   erst beim nächsten Laden, Duplikate dasselbe Titel-Feld verschmelzen beim nächsten Seiten-Autofill.
 
 ## Lern-Loop (verbindlich)
 
