@@ -553,6 +553,12 @@ li.dropline{display:block;padding:0;border:none;height:2px;margin:3px 4px;backgr
 .dpop .drow .dname{flex:1;min-width:0;overflow-wrap:anywhere}
 .dpop .drow.now .dname{font-weight:650} /* RUNDE 107: der Eintrag, aus dem das Tagesgericht stammt */
 .dpop .del{width:14px;height:14px;min-width:14px;flex:none;border:none;background:none;cursor:pointer;opacity:.75}
+/* RUNDE 112: Stift-Icon pro Bibliothekszeile — Inline-Umbenennen im Popper;
+   ✎ wie alle UI-Icons: 2-px-Linien, currentColor; dedit = das Schreibfeld in der Zeile */
+.dpop .pen{width:14px;height:14px;min-width:14px;flex:none;border:none;background:none;cursor:pointer;opacity:.75}
+.dpop .pen:hover{opacity:1}
+.dpop .pen svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
+.dpop .drow .dedit{flex:1;font:inherit;color:var(--ink);border:1.5px solid var(--accent);background:var(--bg);border-radius:3px;padding:1px 5px;min-width:0}
 .qbtns .qyes{background:var(--band);color:var(--card)}
 .pmenu .phint{display:block;color:var(--muted);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 4px 6px}
 .prow{display:flex;align-items:center;gap:8px;padding:4px;border-radius:8px}
@@ -1113,6 +1119,19 @@ function applyStep(u,dir){
     // Wochen-Gericht mit demselben Namen wurde nie angefasst), ↷ loescht erneut
     if(redo)return sbDelete('dishes',u.row.id).then(function(){DISHES=DISHES.filter(function(x){return x.id!==u.row.id;});});
     return sbUpsert('dishes',u.row).then(function(){DISHES.push(Object.assign({},u.row));});
+  }else if(u.kind==='dish-rename'){
+    // RUNDE 112: Bibliothekseintrag per Stift umbenannt — ↶/↷ stellen Eintrag UND die
+    // gefuehrten Wochen-Gerichte um; ein offener Gericht-Popper wird dafuer geschlossen
+    closeDishPop();
+    function applyTitle(t){
+      const dg=DISHES.find(function(x){return x.id===u.id;});
+      const ps=[];
+      if(dg){dg.title=t;dg.at=new Date().toISOString();ps.push(sbUpsert('dishes',Object.assign({},dg)));}
+      (u.meals||[]).forEach(function(l){const m=MEALS.find(function(x){return x.id===l.id;});
+        if(m)m.title=t;ps.push(sbUpsert('meals',{id:l.id,title:t}));});
+      return Promise.all(ps).then(function(){renderMeals();});
+    }
+    return applyTitle(redo?u.now:u.was);
   }else if(u.kind==='meal-swap'){
     // RUNDE 107: Ersetzen an vollem Tag — ↶: neues Gericht (+Zutaten) weg, altes samt Zutaten
     // zurueck; ↷: alte Zeile(n) weg, neue(n) wieder rein. Ein Schritt, beide Richtungen.
@@ -3151,9 +3170,14 @@ function openDishPop(anchor,d){
     const row=document.createElement('div');row.className='drow';
     if(cur&&(cur.src_id===g.id||(cur.src_id==null&&(g.title||'').trim().toLowerCase()===(cur.title||'').trim().toLowerCase())))row.classList.add('now'); // RUNDE 107: Herkunft hervorheben (Bestandsgerichte ohne src_id: Titelentsprechung)
     const nm=document.createElement('span');nm.className='dname';nm.textContent=g.title;
+    // RUNDE 112: Stift zwischen Titel und ✕ — Bibliothekseintrag direkt im Popper
+    // umbenennen (auch ohne Wochen-Gericht); der Titel-Tipp setzt weiterhin ein
+    const pen=document.createElement('button');pen.className='pen';pen.title='Namen „'+g.title.slice(0,40)+'" ändern — Enter speichert, Esc bricht ab';
+    pen.innerHTML='<svg viewBox="0 0 14 14"><path d="M3 11h2.2l6.9-6.9-2.2-2.2L3 8.8V11z"/><path d="M9 3.2 11.2 5.4"/></svg>';
     const del=document.createElement('button');del.className='del';del.title='„'+g.title.slice(0,40)+'" aus der Bibliothek löschen — ↶ stellt sie zurück';
-    row.append(nm,del);
-    row.onclick=function(e){if(e.target===del||e.target.tagName==='INPUT')return;closeDishPop();chooseDish(d,g);};
+    row.append(nm,pen,del);
+    row.onclick=function(e){if(e.target.closest('button')||e.target.tagName==='INPUT')return;closeDishPop();chooseDish(d,g);};
+    pen.onclick=function(e){e.stopPropagation();startRowRename(row,g);};
     del.onclick=function(e){e.stopPropagation();deleteDish(g,row);};
     pop.appendChild(row);
   });
@@ -3279,6 +3303,53 @@ function deleteDish(g,rowEl){
     setUndo({kind:'dish-del',row:copy,label:'„'+copy.title.slice(0,40)+'" aus der Bibliothek gelöscht'});
     fstatus('Bibliothekspunkt „'+copy.title.slice(0,24)+'" gelöscht — ↶ stellt ihn zurück');
   }).catch(function(){fstatus('Löschen fehlgeschlagen — keine Verbindung?');});
+}
+// RUNDE 112: Bibliothekseintrag direkt im Popper umbenennen (Stift in der Zeile).
+// Enter/Rausklikn speichert, Esc bricht ab. Leerer Name oder Titel wie vorher => nichts.
+// Kollision mit einem anderen Eintrag (Groß/Kleinschreibung egal) => nichts + Hinweis.
+// Kaskade (Nutzerentscheid): jedes Wochen-Gericht, das auf den Eintrag zeigt
+// (src_id; Altdaten ohne src_id: Titelentsprechung wie R107) bekommt denselben Namen —
+// ein Undo-Schritt („dish-rename") trägt Eintrag UND Wochen-Gerichte, beide Richtungen.
+function startRowRename(rowEl,g){
+  if(rowEl.querySelector('input.dedit'))return;
+  const inp=document.createElement('input');inp.type='text';inp.className='dedit';
+  inp.value=g.title;inp.placeholder='Namen ändern — Enter speichert';
+  rowEl.replaceChild(inp,rowEl.querySelector('.dname'));inp.focus();inp.select();
+  let done=false,esc=false;
+  function label(t){
+    if(!rowEl.parentNode)return;
+    const s=document.createElement('span');s.className='dname';s.textContent=t;
+    rowEl.replaceChild(s,inp);
+  }
+  function commit(){
+    if(done||esc)return;done=true;
+    const v=inp.value.trim();
+    if(!v){label(g.title);fstatus('Leerer Name verworfen — nichts geändert');return;}
+    if(v===(g.title||'').trim()){label(g.title);return;}
+    if(DISHES.some(function(x){return x.id!==g.id&&(x.title||'').trim().toLowerCase()===v.toLowerCase();})){
+      label(g.title);fstatus('„'+v.slice(0,30)+'" gibt es schon — bitte anderen Namen');return;
+    }
+    renameDishEntry(g,v);label(v);
+  }
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();commit();}
+    else if(e.key==='Escape'){esc=true;e.stopPropagation();label(g.title);} // nur die Umbenennung brechen, der Popper bleibt offen
+  });
+  inp.addEventListener('blur',commit); // Rausklikn = übernehmen (Muster Entwurfszeilen)
+}
+function renameDishEntry(g,v){
+  const was=(g.title||'').trim();
+  const led=MEALS.filter(function(m){return m.src_id===g.id||(m.src_id==null&&(m.title||'').trim().toLowerCase()===was.toLowerCase());});
+  const links=led.map(function(m){return {id:m.id,was:m.title};});
+  g.title=v;g.at=new Date().toISOString();
+  led.forEach(function(m){m.title=v;});
+  setUndo({kind:'dish-rename',id:g.id,was:was,now:v,meals:links,
+    label:'Bibliothek „'+was.slice(0,30)+'" → „'+v.slice(0,30)+'"'});
+  const ps=[sbUpsert('dishes',Object.assign({},g))];
+  links.forEach(function(l){ps.push(sbUpsert('meals',{id:l.id,title:v}));});
+  Promise.all(ps).catch(function(){fstatus('Speichern fehlgeschlagen — bitte erneut versuchen.');});
+  if(links.length)renderMeals();
+  fstatus('„'+was.slice(0,24)+'" umbenannt'+(links.length?' — auch das Wochen-Gericht':'')+' — ↶ stellt den alten Namen wieder her');
 }
 function renderMeals(){
   const wrap=document.getElementById('meallist');
