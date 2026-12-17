@@ -446,12 +446,21 @@ li.dragging{opacity:.35}
    (Kasten mit Rand/Radius wie in R74–76 entfallen; Abstand kommt aus dem Karten-gap:10px) */
 .calbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
 .calbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* RUNDE 107/110: Speise-Icon auf der Gerichts-Entwurfskarte — gefüllte Silhouetten:
-   Löffel und Gabel mit drei Zinken, im echten rechten Winkel gekreuzt (±45°, X)
-   (RUNDE 110: ±16° aus 109 wirkte wie Nebeneinander, nicht Kreuzung; Nutzerreferenz).
+/* RUNDE 107/111: Speise-Icon auf der Gerichts-Entwurfskarte — gefüllte Silhouetten:
+   Löffel und Gabel mit drei Zinken, im echten rechten Winkel gekreuzt (±45°, X).
+   RUNDE 111: 18 px; gleiches Format für das neue Listen-Icon (.listbtn) der
+   LISTEN-Entwurfskarte: drei Reihen mit je Punkt + Balken (gefüllt).
    Farbe --faint (currentColor), Hover dunkelt (Hover-Regel weiter oben) */
-.dishbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--faint)}
-.dishbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dishbtn,.listbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--faint)}
+.dishbtn svg,.listbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* RUNDE 111: optische Ausrichtung der Entwurfskarten (TAGE/LISTEN/ESSEN) — Boxen sind
+   zentriert, aber die Tinten-Mittellinien differieren: Icons 1,0–1,9 px zu hoch, ＋ 0,5 px
+   zu tief (gemessen gegen die Versal-Mittellinie des Platzhaltertexts, Canvas-Messung wie
+   chipNudge R49). Nachjustieren = nur diese Translate-Werte; Layout-/Kartenhöhe unverändert */
+.mealdraft .dishbtn{transform:translateY(1.9px)}
+.daydraft .calbtn{transform:translateY(1.2px)}
+.listdraft .listbtn{transform:translateY(1px)}
+.mealdraft .draftplus,.listdraft .draftplus,.daydraft .draftplus{transform:translateY(-0.5px)}
 /* ===== Runde 74: eigener Kalender-Popper statt Browser-Popup (nur Feld+Icon waren themebar) =====
    Aufbau wie .pmenu (Flaeche --card, 1px #8d8478, Radius --radius), Monatsraster Montag zuerst,
    Kopf mit Linien-Chevrons, „Heute" als Sprung; Klick auf einen Tag legt sofort an */
@@ -2476,8 +2485,16 @@ function renderPack(){
 function newListDraft(){
   const card=document.createElement('div');card.className='info listdraft';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
+  // RUNDE 111: Listen-Icon wie das Besteck-Icon der Gerichts-Karte — gefüllte Silhouetten,
+  // drei Reihen mit je Punkt + Balken, 18 px, --faint
+  const ic=document.createElement('span');ic.className='listbtn';ic.setAttribute('aria-hidden','true');
+  ic.innerHTML='<svg viewBox="0 0 16 16">'
+    +'<circle cx="2.5" cy="3.5" r="1.3" fill="currentColor" stroke="none"/><rect x="5.3" y="2.55" width="8.3" height="1.9" rx="0.95" fill="currentColor" stroke="none"/>'
+    +'<circle cx="2.5" cy="8" r="1.3" fill="currentColor" stroke="none"/><rect x="5.3" y="7.05" width="8.3" height="1.9" rx="0.95" fill="currentColor" stroke="none"/>'
+    +'<circle cx="2.5" cy="12.5" r="1.3" fill="currentColor" stroke="none"/><rect x="5.3" y="11.55" width="8.3" height="1.9" rx="0.95" fill="currentColor" stroke="none"/>'
+    +'</svg>';
   const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neue Liste';
-  card.append(pl,inp);
+  card.append(pl,ic,inp);
   card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
   function commit(){
     const v=inp.value.trim();
