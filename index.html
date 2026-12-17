@@ -272,22 +272,23 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Runde 46: Abstand nach oben auf 10 px vergrößert, darunter bleibt 0 px */
 li.donetog{cursor:pointer;margin-top:10px}
 ul.donelist{margin-top:0}
-/* RUNDE 102/103: Abhaken — die Durchstreichung zeichnet sich zuerst sichtbar (~0,25 s) ueber das
+/* RUNDE 102/103/104: Abhaken — die Durchstreichung zeichnet sich zuerst sichtbar (0,2 s) ueber das
    Label (nur bis zum Textende — Breite --sw wird per Range ausgemessen), dann gleitet die Zeile
-   nach unten und fadet aus (~0,5 s gesamt); sie landet in der zugeklappten Erledigtliste — das
-   Feld oeffnet sich NICHT von selbst. Zuruecksetzen spielt dasselbe rueckwaerts ab: der Strich
-   zieht sich zurueck (strikeout), die Zeile fadet ein und wandert nach oben. Nur eigene
+   nach unten und fadet aus (~0,4 s gesamt); sie landet in der zugeklappten Erledigtliste — das
+   Feld oeffnet sich NICHT von selbst. Die Nachbarrutschen weich nach (snapRows/slideRows).
+   Zuruecksetzen spielt dasselbe rueckwaerts ab: der Strich zieht sich zurueck (strikeout), die
+   Zeile fadet ein und wandert nach oben. Nur eigene
    Bedienungen (Live-Sync der anderen Person bleibt ohne Animation); mehrzeilige Labels und
    prefers-reduced-motion => sofortiger Umbau wie bisher. */
 li.strikeanim .lbl,li.strikeout .lbl{position:relative}
 li.strikeanim .lbl::after,li.strikeout .lbl::after{content:'';position:absolute;left:3px;top:50%;
   width:var(--sw,90%);height:1.5px;background:#a8a29e;transform-origin:left center}
-li.strikeanim .lbl::after{transform:scaleX(0);animation:strikein .25s ease-out forwards}
+li.strikeanim .lbl::after{transform:scaleX(0);animation:strikein .2s ease-out forwards}
 @keyframes strikein{to{transform:scaleX(1)}}
 /* Rueckweg: der Strich liegt voll und zieht sich zurueck; die echte CSS-Durchstreichung der
    erledigten Zeile wird so lange unterdrueckt, damit nicht zwei Linien zu sehen sind */
 li.strikeout .lbl{text-decoration:none!important}
-li.strikeout .lbl::after{transform:scaleX(1);animation:strikeout .25s ease-in forwards}
+li.strikeout .lbl::after{transform:scaleX(1);animation:strikeout .2s ease-in forwards}
 @keyframes strikeout{to{transform:scaleX(0)}}
 /* Aus-Gleitphase nach dem Strich: Zeile sinkt ein Stueck und fadet, dann baut der Re-Render um */
 li.checkout{transition:transform .2s ease,opacity .2s ease;transform:translateY(10px);opacity:0}
@@ -2082,11 +2083,12 @@ function taskRow(tk,doneBlock){
     if(ziel){
       const flow=checkFlow(li);
       sbUpsert('tasks',{id:tk.id,done:ziel}).then(function(){
-        waitThen(flow,function(){flow.finish(function(){autoHideDayIfDone(tk.day_key);renderTasks();});});
+        waitThen(flow,function(){flow.finish(function(){autoHideDayIfDone(tk.day_key);renderTasks();},
+          '#tab-days .day[data-date="'+tk.day_key+'"]');});
       }).catch(function(){tk.done=!ziel;renderTasks();});
     }else{
       const anim=uncheckFlow(li,function(){autoHideDayIfDone(tk.day_key);renderTasks();},
-        '#tab-days .day[data-date="'+tk.day_key+'"] ul.tasks:not(.donelist) > li.task[data-id="'+tk.id+'"]');
+        '#tab-days .day[data-date="'+tk.day_key+'"]');
       const p=sbUpsert('tasks',{id:tk.id,done:ziel});
       if(anim)p.catch(function(){tk.done=!ziel;renderTasks();});
       else p.then(function(){autoHideDayIfDone(tk.day_key);renderTasks();}).catch(function(){tk.done=!ziel;renderTasks();});
@@ -2160,44 +2162,73 @@ function startStrike(li){
   li.classList.add('strikeanim');
   return true;
 }
-// Klick-Rezept Abhaken: Strich zeichnet sich (250 ms), dann gleitet die Zeile nach unten und
+// Klick-Rezept Abhaken: Strich zeichnet sich (200 ms), dann gleitet die Zeile nach unten und
 // fadet aus (200 ms), erst danach baut der Re-Render um. Die Zeile landet in der zugeklappten
-// Erledigtliste — SHOWDONE/SHOWDONEL werden NICHT angefasst (Nutzer: Feld soll nicht aufgehen)
+// Erledigtliste — SHOWDONE/SHOWDONEL werden NICHT angefasst (Nutzer: Feld soll nicht aufgehen).
+// RUNDE 104: die Zeilen UNTER der entfernteten rutschen weich nach oben statt zu springen —
+// ihre Rechtecke werden vor dem Re-Render gemerkt (snapRows) und danach abgeglichen (slideRows)
 function checkFlow(li){
   const anim=startStrike(li);
   return {anim:anim,t0:Date.now(),
-    finish:function(rerender){
+    finish:function(rerender,hostSel){
       if(!anim){rerender();return;}
       li.classList.add('checkout');
-      setTimeout(rerender,200);
+      setTimeout(function(){
+        const host=li.closest('.day,.info');
+        const snap=host?snapRows(host):null;
+        rerender();
+        if(snap){const nh=document.querySelector(hostSel);if(nh)slideRows(nh,snap);}
+      },200);
     }};
 }
 function waitThen(flow,fn){
-  const wait=flow.anim?Math.max(0,250-(Date.now()-flow.t0)):0;
+  const wait=flow.anim?Math.max(0,200-(Date.now()-flow.t0)):0;
   if(wait)setTimeout(fn,wait);else fn();
 }
 // Rueckweg (nur manuelles Zuruecksetzen — ↶/↷ und Live-Sync springen sofort): der Strich zieht
-// sich zurueck (250 ms), dann Re-Render und die offene Zeile fadet an alter Stelle ein und
-// gleitet nach oben. Gibt false zurueck => sofortiger Umbau; dann ruft der Aufrufer selbst neu
-function uncheckFlow(li,rerender,openSel){
+// sich zurueck (200 ms), dann Re-Render; die offene Zeile fadet an alter Stelle ein und gleitet
+// nach oben (slideRows mit focusId), ihre Nachbarn rutschen mit. Gibt false zurueck => sofortiger
+// Umbau; dann ruft der Aufrufer selbst neu
+function uncheckFlow(li,rerender,hostSel){
   if(REDUCED_MOTION.matches)return false;
   if(!setStrike(li))return false;
-  const from=li.getBoundingClientRect();
   li.classList.add('strikeout');
   setTimeout(function(){
+    const host=li.closest('.day,.info');
+    const snap=host?snapRows(host):null;
+    const fid=(li.dataset||{}).id||null;
     rerender();
-    const el=document.querySelector(openSel);
-    if(!el||!el.offsetParent)return;
-    const r1=el.getBoundingClientRect();
-    const dx=from.left-r1.left,dy=from.top-r1.top;
-    el.style.transition='none';
-    el.style.transform='translate('+dx+'px,'+dy+'px)';el.style.opacity='.35';
-    void el.offsetWidth;
-    el.style.transition='transform .25s ease,opacity .25s ease';
-    el.style.transform='';el.style.opacity='';
-    setTimeout(function(){el.style.transition='';el.style.transform='';el.style.opacity='';},300);
-  },250);
+    if(snap&&hostSel){const nh=document.querySelector(hostSel);if(nh)slideRows(nh,snap,fid);}
+  },200);
   return true;
+}
+// RUNDE 104: Zeilen-Rechtecke einer Karte merken/neu abgleichen. Schluessel = data-id,
+// fuer Entwurfs-/Umschaltzeilen deren Klassenname (die wandern als Ganzes mit)
+function snapRows(host){
+  if(REDUCED_MOTION.matches)return null;
+  const map=new Map();
+  host.querySelectorAll('ul > li').forEach(function(li){map.set(li.dataset.id||li.className,li.getBoundingClientRect());});
+  return map;
+}
+function slideRows(host,map,focusId){
+  if(!map||REDUCED_MOTION.matches)return;
+  host.querySelectorAll('ul > li').forEach(function(li){
+    const r0=map.get(li.dataset.id||li.className);if(!r0)return;
+    const r1=li.getBoundingClientRect();
+    const dx=r0.left-r1.left,dy=r0.top-r1.top;
+    const focus=!!focusId&&li.dataset.id===focusId;   // die zurueckgeholte Zeile fadet zusatzlich ein
+    if(!focus&&Math.abs(dx)<1&&Math.abs(dy)<1)return;
+    // RUNDE 104: Startwert einen Frame zeichnen, dann loslassen — erzwungener Reflow
+    // (offsetHeight lesen) ist raF-unabhaengig und startet die Transition zuverlaessig
+    li.style.transition='none';
+    li.style.transform='translate('+dx+'px,'+dy+'px)';
+    if(focus)li.style.opacity='.35';
+    void li.offsetHeight;
+    li.style.transition='transform .2s ease'+(focus?',opacity .2s ease':'');
+    li.style.transform='';
+    if(focus)li.style.opacity='';
+    setTimeout(function(){li.style.transition='';li.style.transform='';li.style.opacity='';},350);
+  });
 }
 function renderTasks(){
   document.querySelectorAll('.day[data-date]').forEach(function(div){
@@ -2424,6 +2455,7 @@ function longPressCardDrag(card,sel,apply,sepSel){
     let rects=null,byEl=null;        // Nachbar-Geometrie in Dokumentkoordinaten (Cache, Runde 61)
     let lastMove=null,lastSide=null; // Anti-Pendel-Sperre (LP_GUARD)
     let autoScroll=null;             // RUNDE 82 (82c): Scroll-Impuls auch bei stehendem Finger
+    let liveSrc=null,liveSwap=null,homeNext=null; // RUNDE 104 (ESSEN): Live-Tausch-Vorschau
     const wrap=card.closest('.packlist,.infolist,.meallist')||card.parentNode; /* Raster-Container (Runde 72: Packkarten liegen in .packcol-Spalten; RUNDE 94: ESSEN in .meallist) */
     const flipSel=sepSel?sel+','+sepSel+',.mealdraft,.dragph':sel+',.dragph'; // FLIP folgt dem Fluss (RUNDE 94 inkl. Trenner/Entwürfe)
     // RUNDE 93 (Nutzer-Rueckmeldung auf 92): der Geist folgt WIEDER dem Finger — greifpunktgenau
@@ -2526,6 +2558,12 @@ function longPressCardDrag(card,sel,apply,sepSel){
       ph.style.width=r.width+'px';ph.style.height=r.height+'px';
       ph.style.margin='0 0 '+cs.marginBottom+' 0';
       flowHost.insertBefore(ph,card);
+      // RUNDE 104 (ESSEN): Heim-Stelle und Herkunfts-Tag des gezogenen Gerichts merken —
+      // die Live-Tausch-Vorschau in place() setzt das verdraengte Gericht dorthin zurueck
+      homeNext=card.nextElementSibling;
+      if(sepSel){
+        liveSrc=(function(){let d=null;for(const el of wrap.children){if(el===card)break;if(el.classList.contains('mealday'))d=el.dataset.day;}return d;})();
+      }
       card.style.boxSizing='border-box';card.style.position='fixed';
       card.style.width=r.width+'px';card.style.height=r.height+'px';
       card.style.margin='0';card.style.zIndex='60';
@@ -2557,6 +2595,21 @@ function longPressCardDrag(card,sel,apply,sepSel){
         if(window.scrollY!==y0){posGhost();place(ghostCx(),ghostCy());}
       },120);
     },LP_MS);
+    // RUNDE 104 (ESSEN, Nutzer-Wunsch): Live-Tausch-Vorschau — landet die Einfuegestelle in
+    // einem Tag, der schon ein Gericht hat, wandert DIESES SOFORT an die Heim-Stelle des
+    // gezogenen Gerichts (und zurueck, sobald die Einfuegestelle den Tag wieder verlaesst).
+    // Der Drop-Commit liest die finale DOM-Folge wie bisher — der Tausch steht dann schon im DOM.
+    function swapDayOfPh(){
+      let d=null;
+      for(const el of wrap.children){if(el===ph)break;if(el.classList.contains('mealday'))d=el.dataset.day;}
+      return d;
+    }
+    function revertSwap(){
+      if(!liveSwap)return;
+      const v=liveSwap.victimEl,vn=liveSwap.victimNext;
+      if(vn&&vn.parentNode===wrap)wrap.insertBefore(v,vn);else wrap.appendChild(v);
+      liveSwap=null;
+    }
     // x,y = Dokumentkoordinaten der Geist-Mitte (RUNDE 92/93 — die sichtbare Position der
     // gezogenen Kachel, nicht der nackte Zeiger); entschieden wird ausschliesslich gegen den Cache
     function place(x,y){
@@ -2591,6 +2644,27 @@ function longPressCardDrag(card,sel,apply,sepSel){
       const pprev=ph.previousElementSibling;
       if(pprev&&(pprev.classList.contains('mealdraft')||pprev.classList.contains('listdraft')))
         pprev.parentNode.insertBefore(ph,pprev);
+      // RUNDE 104 (ESSEN): Live-Tausch — Tag der Einfuegestelle bestimmen, Tausch anpassen.
+      // Bewegt wird NACH der Platzhalter-Einsortierung, aber VOR flipPlay() — alles gleitet
+      // in derselben weichen Bewegung (der FLIP-Cache wird in flipPlay auf die Endlagen gestellt)
+      if(sepSel&&liveSrc){
+        const pday=swapDayOfPh();
+        if(liveSwap&&(!pday||pday!==liveSwap.day))revertSwap();
+        if(pday&&pday!==liveSrc&&(!liveSwap||liveSwap.day!==pday)){
+          let vic=null,cur=null;
+          for(const el of wrap.children){
+            if(el.classList.contains('mealday')){cur=el.dataset.day;continue;}
+            if(el===ph||el===card)continue;
+            if(cur===pday&&el.classList.contains('info')&&el.dataset.meal){vic=el;break;}
+          }
+          if(vic){
+            let vn=vic.nextElementSibling;if(vn===ph)vn=ph.nextElementSibling;
+            liveSwap={victimEl:vic,victimNext:vn,day:pday};
+            if(homeNext&&homeNext.parentNode===wrap)wrap.insertBefore(vic,homeNext);
+            else wrap.appendChild(vic);
+          }
+        }
+      }
       lastMove={el:ref.el,x:x,y:y};lastSide=before;
       flipPlay();
       posGhost();                            // RUNDE 83: nach dem Umbruch am Zeiger festhalten
@@ -2806,11 +2880,10 @@ function itemRow(it,doneBlock){
     if(ziel){
       const flow=checkFlow(li);
       sbUpsert('items',{id:it.id,done:ziel}).then(function(){
-        waitThen(flow,function(){flow.finish(renderPack);});
+        waitThen(flow,function(){flow.finish(renderPack,'.info[data-list="'+it.list_id+'"]');});
       }).catch(function(){it.done=!ziel;renderPack();});
     }else{
-      const anim=uncheckFlow(li,renderPack,
-        '.info[data-list="'+it.list_id+'"] ul:not(.donelist) > li.it[data-id="'+it.id+'"]');
+      const anim=uncheckFlow(li,renderPack,'.info[data-list="'+it.list_id+'"]');
       const p=sbUpsert('items',{id:it.id,done:ziel});
       if(anim)p.catch(function(){it.done=!ziel;renderPack();});
       else p.then(renderPack).catch(function(){it.done=!ziel;renderPack();});
@@ -3009,11 +3082,10 @@ function mealItemRow(it,doneBlock){
     if(ziel){
       const flow=checkFlow(li);
       sbUpsert('mealitems',{id:it.id,done:ziel}).then(function(){
-        waitThen(flow,function(){flow.finish(renderMeals);});
+        waitThen(flow,function(){flow.finish(renderMeals,'.info[data-meal="'+it.meal_id+'"]');});
       }).catch(function(){it.done=!ziel;renderMeals();});
     }else{
-      const anim=uncheckFlow(li,renderMeals,
-        '.info[data-meal="'+it.meal_id+'"] ul:not(.donelist) > li.it[data-id="'+it.id+'"]');
+      const anim=uncheckFlow(li,renderMeals,'.info[data-meal="'+it.meal_id+'"]');
       const p=sbUpsert('mealitems',{id:it.id,done:ziel});
       if(anim)p.catch(function(){it.done=!ziel;renderMeals();});
       else p.then(renderMeals).catch(function(){it.done=!ziel;renderMeals();});
@@ -3087,7 +3159,15 @@ function commitMealOrder(card){
   [...wrap.querySelectorAll('.info[data-meal]')].forEach(function(el){rects[el.dataset.meal]=el.getBoundingClientRect();});
   const dm=MEALS.find(function(x){return x.id===draggedId;});
   const srcDay=dm?dm.day_key:null,srcOrd=dm?dm.ord:0; // RUNDE 101: Tauschziel, vor allen Umschreibungen merken
-  const changed=[];
+  // RUNDE 104: pro Zeile genau EIN Aenderungs-Eintrag (Vorher/Nachher) — frueher konnten
+  // Erstpass + Tausch-Raeumung zwei widerspruechliche Eintraege erzeugen, deren Upserts in
+  // der DB gegeneinander liefen (Tag-Zuordnung hing vom Wettrennen ab)
+  const changed=[];const chIdx=new Map();
+  function setCh(row,oldDay,oldOrd,nday,nord){
+    const ex=chIdx.get(row);
+    if(ex){ex[3]=nday;ex[4]=nord;}
+    else{const e=[row,oldDay,oldOrd,nday,nord];changed.push(e);chIdx.set(row,e);}
+  }
   let day=null,count=0;
   [...wrap.children].forEach(function(el){
     if(el.classList.contains('mealday')){day=el.dataset.day;count=0;return;}
@@ -3095,10 +3175,11 @@ function commitMealOrder(card){
     const m=MEALS.find(function(x){return x.id===el.dataset.meal;});if(!m)return;
     count++;
     const nday=day||MEAL_DAYS[0]; // oberhalb des ersten Kopfes = einzuordnen in Mo (klemmt nicht zwischen Nichts)
-    if(m.day_key!==nday||m.ord!==count)changed.push([m,m.day_key,m.ord,nday,count]);
+    if(m.day_key!==nday||m.ord!==count)setCh(m,m.day_key,m.ord,nday,count);
     m.day_key=nday;m.ord=count;
   });
-  // Tausch-Auflösung: Tag mit zwei Gerichten => das nicht gezogene weicht in die alte Stelle des gezogenen
+  // Tausch-Aufloesung (Sicherheitsnetz — seit RUNDE 104 steht der Tausch meist schon im DOM):
+  // Tag mit zwei Gerichten => das nicht gezogene weicht in die alte Stelle des gezogenen
   const perDay={};
   MEALS.forEach(function(m){if(!m.hidden){(perDay[m.day_key]=perDay[m.day_key]||[]).push(m);}});
   Object.keys(perDay).forEach(function(dk){
@@ -3109,23 +3190,18 @@ function commitMealOrder(card){
     arr.filter(function(m){return m!==keep;}).forEach(function(victim){
       const nd=(srcDay&&srcDay!==dk)?srcDay:dk;      // leer gewordener Herkunfts-Tag des Ziehenden
       const no=(srcDay&&srcDay!==dk)?srcOrd:keep.ord+1;
-      if(victim.day_key!==nd||victim.ord!==no)changed.push([victim,victim.day_key,victim.ord,nd,no]);
+      if(victim.day_key!==nd||victim.ord!==no)setCh(victim,victim.day_key,victim.ord,nd,no);
       victim.day_key=nd;victim.ord=no;
     });
   });
-  // Renormierung: jeder Tag nummeriert seine Gerichte fortlaufend ab 1 (normal: eine Kachel => ord 1).
-  // Gruppiert wird NACH dem Tausch aus dem Modell — die perDay-Gruppen oben kennen die neue Tag-Zuordnung nicht
+  // Renormierung: jeder Tag nummeriert seine Gerichte fortlaufend ab 1 (normal: eine Kachel => ord 1)
   const groups={};
   MEALS.forEach(function(m){if(!m.hidden){(groups[m.day_key]=groups[m.day_key]||[]).push(m);}});
   Object.keys(groups).forEach(function(dk){
     groups[dk].sort(function(a,b){return (a.ord||0)-(b.ord||0);})
       .forEach(function(m,i){
         const nw=i+1;
-        if(m.ord!==nw){
-          const ex=changed.filter(function(ch){return ch[0]===m;})[0];
-          if(ex)ex[4]=nw;else changed.push([m,m.day_key,m.ord,dk,nw]);
-          m.ord=nw;
-        }
+        if(m.ord!==nw){setCh(m,m.day_key,m.ord,dk,nw);m.ord=nw;}
       });
   });
   if(!changed.length)return;
@@ -3146,10 +3222,10 @@ function commitMealOrder(card){
     if(!dx&&!dy)return;
     el.style.transition='none';
     el.style.transform='translate('+dx+'px,'+dy+'px)';
-    void el.offsetWidth;
+    void el.offsetHeight;
     el.style.transition='transform .25s ease';
     el.style.transform='';
-    setTimeout(function(){el.style.transition='';el.style.transform='';},300);
+    setTimeout(function(){el.style.transition='';el.style.transform='';},400);
   });
 }
 
