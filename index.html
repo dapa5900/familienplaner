@@ -711,6 +711,7 @@ function applyTab(){
   pastBtn.classList.toggle('gone',TAB!=='days');
   peopleBtn.classList.toggle('gone',TAB!=='days');
   totopSoon();   // RUNDE 86: Nachzug beim Tab-Wechsel (Regel ist scrollY-basiert)
+  alignSoon(document); // RUNDE 115: im jetzt sichtbaren Panel neu ausmessen (versteckte werden uebersprungen)
 }
 document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
   b.onclick=function(){
@@ -1456,6 +1457,105 @@ function usedCount(id){return TASKS.filter(function(t){return t.who===id;}).leng
 // Integer-Pixel und vermessen D falsch — wir rastern den Buchstaben stattdessen 20x und messen den
 // Tinten-Kasten per Pixel-Scan (dx aus der Anlaufpunktrelation, dy aus der zeilenbox-zentrierten Basislinie).
 let CHIP_NUDGE={};
+// ===== RUNDE 115: optische Tinten-Mittellinien auf Entwurfskarten, Entwurfszeilen und
+// im Gericht-Popper — die festen Translate-Werte aus Runde 111 galten nur für die
+// Desktop-Schrift; auf dem Handy rastert das Gerät andere Schriften/DPR, deshalb wird
+// der Offset jetzt auf dem echten Gerät gemessen (Muster chipNudge R49): Plus-Glyphe,
+// SVG-Icons und (Platzhalter-)Text werden auf dieselbe Tinten-Mittellinie gesetzt.
+function _inkScan(el,text){ // Tinten-Kasten + Font-Metriken in Canvas-Rasterung
+  const cs=getComputedStyle(el),fs=parseFloat(cs.fontSize);
+  if(!fs)return null;
+  const c=document.createElement('canvas');c.width=c.height=240;
+  const x=c.getContext('2d');x.font=cs.fontStyle+' '+cs.fontWeight+' '+fs+'px '+cs.fontFamily;
+  x.textBaseline='alphabetic';x.fillStyle='#000';
+  const base=140;x.fillText(text,20,base);
+  const d=x.getImageData(0,0,c.width,c.height).data;
+  let miny=1e9,maxy=-1;
+  for(let i=0;i<d.length;i+=4){if(d[i+3]<40)continue;const py=Math.floor((i/4)/c.width);
+    if(py<miny)miny=py;if(py>maxy)maxy=py;}
+  if(maxy<miny)return null;
+  const m=x.measureText(text);
+  // Tinten-Kasten durchgehend: Zeile miny reicht von y=miny bis y=maxy+1 — Mittelpunkt
+  // relativ zur Basislinie (bei y=140 gemalt). RUNDE 111 zählte hier eine Zeile zu kurz,
+  // was nur den SVG-Icons auffiel (Text-vs-Text kürzt sich raus, Text-vs-Grafik nicht).
+  return {asc:m.fontBoundingBoxAscent,desc:m.fontBoundingBoxDescent,above:base-miny,center:(miny+maxy+1)/2};
+}
+function _baselineOf(el){ // Basislinie eines an Zeilen-/Content-Box-zentrierten Elements
+  const r=el.getBoundingClientRect();
+  if(!r.height)return null;
+  const k=_inkScan(el,'MX');if(!k)return null;
+  let top=r.top,h=r.height;
+  if(el.tagName==='INPUT'){const cs=getComputedStyle(el);
+    top=r.top+parseFloat(cs.borderTopWidth)+parseFloat(cs.paddingTop);
+    h=el.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);}
+  return top+(h-k.asc-k.desc)/2+k.asc;
+}
+function _capCenter(el){ // Versal-Mittellinie des Geraets (Muster R111: an 'X' gemessen)
+  const b=_baselineOf(el);if(b==null)return null;
+  const k=_inkScan(el,'X');if(!k)return null;
+  return b+(k.center-140);
+}
+function _glyphCenter(el,glyph){ // Tinten-Mittellinie einer einzelnen Glyphe im Element
+  const b=_baselineOf(el);if(b==null)return null;
+  const k=_inkScan(el,glyph);if(!k)return null;
+  return b+(k.center-140);
+}
+function _svgInkCenter(svgEl){ // Tinten-Mittellinie einer SVG-Grafik in Bildschirmkoordinaten
+  try{
+    const b=svgEl.getBBox(),m=svgEl.getScreenCTM();if(!m)return null;
+    let p1,p2;
+    if(window.DOMPoint){p1=new DOMPoint(b.x,b.y).matrixTransform(m);p2=new DOMPoint(b.x+b.width,b.y+b.height).matrixTransform(m);}
+    else{p1=svgEl.createSVGPoint();p1.x=b.x;p1.y=b.y;p1=p1.matrixTransform(m);
+      p2=svgEl.createSVGPoint();p2.x=b.x+b.width;p2.y=b.y+b.height;p2=p2.matrixTransform(m);}
+    return (p1.y+p2.y)/2;
+  }catch(err){return null;}
+}
+function alignInkCenters(root){
+  // set() arbeitet kumulativ: gemessen wird der IST-Zustand (inkl. bereits gesetztem
+  // Translate), addiert wird der Rest — ein zweiter Durchlauf lässt alles beim Alten,
+  // Layout-Verschiebungen werden nachgezogen. Bei <0,05 px Rest wird nichts geschrieben
+  // (ein geschriebenes 0px würde den bestehenden Ausgleich löschen).
+  const set=(el,dy)=>{if(!el||!isFinite(dy)||Math.abs(dy)<0.05)return;
+    let cur=0;const m=/translateY\(([-\d.]+)px\)/.exec(el.style.transform||'');if(m)cur=parseFloat(m[1]);
+    el.style.transform='translateY('+(cur+dy).toFixed(2)+'px)';};
+  // 1) Entwurfskarten TAGE/LISTEN/ESSEN: ＋ und Icon gegen die Versal-Mittellinie des Textes
+  (root.matches&&root.matches('.daydraft,.listdraft,.mealdraft')?[root]:root.querySelectorAll('.daydraft,.listdraft,.mealdraft')).forEach(function(card){
+    const refEl=card.querySelector('.draftlabel')||card.querySelector('input.draftinput');
+    if(!refEl)return;
+    const rc=_capCenter(refEl);if(rc==null)return;
+    const pl=card.querySelector('.draftplus');
+    if(pl){const pc=_glyphCenter(pl,'＋');if(pc!=null)set(pl,rc-pc);}
+    const ic=card.querySelector('.calbtn,.listbtn,.dishbtn');
+    if(ic&&ic.querySelector('svg')){ic.style.transform='none';
+      set(ic,rc-_svgInkCenter(ic.querySelector('svg')));}
+  });
+  // 2) innere Entwurfszeilen (Tasks/Punkte/Zutaten/Personen): ＋ gegen Text-Mittellinie
+  (root.matches&&root.matches('li.draft,.padd')?[root]:root.querySelectorAll('li.draft,.padd')).forEach(function(row){
+    const inp=row.querySelector('input'),pl=row.querySelector('.draftplus');
+    if(!inp||!pl||!inp.placeholder)return;
+    const rc=_capCenter(inp),pc=_glyphCenter(pl,'＋');
+    if(rc!=null&&pc!=null)set(pl,rc-pc);
+  });
+  // 3) Gericht-Popper: ＋ der „Neu eingeben"-Zeile gegen Text, Stift gegen den Titel
+  (root.matches&&root.matches('.dpop')?[root]:root.querySelectorAll('.dpop')).forEach(function(pop){
+    const nw=pop.querySelector('.dnew');
+    if(nw){const inp=nw.querySelector('input'),pl=nw.querySelector('span');
+      if(inp&&pl&&inp.placeholder){const rc=_capCenter(inp),pc=_glyphCenter(pl,'＋');
+        if(rc!=null&&pc!=null)set(pl,rc-pc);}}
+    pop.querySelectorAll('.drow').forEach(function(rw){
+      const nm=rw.querySelector('.dname'),pen=rw.querySelector('.pen');
+      if(nm&&pen){const rc=_capCenter(nm),pc=_glyphCenter(pen,pen.textContent||'\u270E');
+        if(rc!=null&&pc!=null)set(pen,rc-pc);}
+    });
+  });
+}
+function alignSoon(root){ // RUNDE 115: zweiter Frame nachziehen — die Geometrie des Erstlayouts
+  // kann beim Laden noch um Subpixel wandern (Zeilenboxen setzen sich erst final)
+  requestAnimationFrame(function(){try{alignInkCenters(root);}catch(e){}
+    requestAnimationFrame(function(){try{alignInkCenters(root);}catch(e){}});});
+}
+window.addEventListener('load',function(){try{alignInkCenters(document);}catch(e){}}); // RUNDE 115: Nachzug nach vollem Laden
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){try{alignInkCenters(document);}catch(e){}});
 function chipNudge(txt){
   const key=txt;
   if(CHIP_NUDGE[key])return CHIP_NUDGE[key];
@@ -1594,7 +1694,7 @@ function personMenu(anchor,onPick){
   const add=document.createElement('div');add.className='padd';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const inp=document.createElement('input');inp.placeholder='neuer Name';inp.title='Enter = Person anlegen';
-  add.append(pl,inp);menu.appendChild(add);
+  add.append(pl,inp);menu.appendChild(add);alignSoon(add); // RUNDE 115: ＋ gegen „neuer Name"
   function commit(){
     const v=inp.value.trim();inp.value='';if(!v)return;
     const ord=PEOPLE.reduce(function(m,p){return Math.max(m,p.ord||0);},0)+1;
@@ -1748,7 +1848,7 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
     else if(e.key==='Escape'){inp.value='';}
   });
   inp.addEventListener('blur',commit);
-  ul.appendChild(li);
+  ul.appendChild(li);alignSoon(li); // RUNDE 115: ＋-Mittellinie gegen Platzhaltertext (Geraet)
   return li;
 }
 
@@ -2497,6 +2597,7 @@ function renderPack(){
   // Fokus erst nach dem Einhaengen setzen (vorher wirkt focus() nicht)
   if(PENDINGFOCUS==='__newlist'){if(refocusAllowed())plWrap.querySelector('.listdraft input').focus();PENDINGFOCUS=null;} // RUNDE 83
   applyCollapsed();
+  alignSoon(plWrap); // RUNDE 115: ＋/Icon/Platzhalter der LISTEN-Entwurfskarte ausmessen
 }
 // Breakpoint-Wechsel (Tablet drehen, Fenster breiter/schmaeler): Spaltenzahl neu bauen
 ['(min-width:641px)','(min-width:431px)'].forEach(function(q){
@@ -3216,6 +3317,7 @@ function openDishPop(anchor,d){
   if(top+pop.offsetHeight>window.innerHeight-8)top=Math.max(8,r.top-pop.offsetHeight-6);
   pop.style.top=top+'px';
   DPOP=pop;
+  alignSoon(pop); // RUNDE 115: ＋ der „Neu eingeben"-Zeile + Stifte gegen die Titel ausmessen
 }
 // RUNDE 107: neues Gericht per Schreibfeld im Popper — leerer Tag: anlegen (Herkunft src_id
 // gemerkt); voller Tag: dasselbe, aber das bisherige Gericht des Tages weicht (ein ↶-Schritt).
@@ -3396,6 +3498,7 @@ function renderMeals(){
     MEALFOCUS=null;
   }
   applyCollapsed();
+  alignSoon(wrap); // RUNDE 115: ＋/Besteck-Icon/Platzhalter der ESSEN-Entwurfskarte + Zutat-Entwurfszeilen
 }
 function mealCard(m){
   const card=document.createElement('div');card.className='info';card.dataset.meal=m.id;
@@ -3891,6 +3994,7 @@ function renderDays(){
   wrap.appendChild(dft);
   renderTasks();    // Koepfe + Task-Zeilen in die Tageskarten bauen
   applyCollapsed();
+  alignSoon(wrap); // RUNDE 115: ＋/Kalender-Icon/„Neuer Tag" + Task-Entwurfszeilen ausmessen
 }
 function loadDays(){ /* Runde 64-Muster: benannt + atomisch — der Live-Nachzug sieht nie einen halbvollen Zustand */
   sbGet('daynotes?select=day_key,title,ord,color,hidden')
