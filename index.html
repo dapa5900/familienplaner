@@ -446,9 +446,9 @@ li.dragging{opacity:.35}
    (Kasten mit Rand/Radius wie in R74–76 entfallen; Abstand kommt aus dem Karten-gap:10px) */
 .calbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
 .calbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-/* RUNDE 107/109: Speise-Icon auf der Gerichts-Entwurfskarte — gefüllte Silhouetten:
-   Löffel (links) und Gabel mit drei Zinken (rechts), je ~16° geneigt, Kreuzung unten
-   (Referenz des Nutzers; Linienvariante 107/108 war bei 16 px nicht lesbar).
+/* RUNDE 107/110: Speise-Icon auf der Gerichts-Entwurfskarte — gefüllte Silhouetten:
+   Löffel und Gabel mit drei Zinken, im echten rechten Winkel gekreuzt (±45°, X)
+   (RUNDE 110: ±16° aus 109 wirkte wie Nebeneinander, nicht Kreuzung; Nutzerreferenz).
    Farbe --faint (currentColor), Hover dunkelt (Hover-Regel weiter oben) */
 .dishbtn{flex:none;display:inline-flex;align-items:center;justify-content:center;color:var(--faint)}
 .dishbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -3449,15 +3449,15 @@ function mealDraftCard(d){
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const ic=document.createElement('span');ic.className='dishbtn';ic.setAttribute('aria-hidden','true');
   ic.innerHTML='<svg viewBox="0 0 16 16">'
-    +'<g transform="rotate(-16 8 8.5)">'   /* Löffel: Schüssel + abgesetzter Griff; Schüssel nach links oben, Griff nach rechts unten */
-      +'<ellipse cx="8" cy="4.4" rx="2.4" ry="2.9" fill="currentColor" stroke="none"/>'
-      +'<rect x="7.35" y="6" width="1.3" height="7.6" rx="0.65" fill="currentColor" stroke="none"/></g>'
-    +'<g transform="rotate(16 8 8.5)">'   /* Gabel: drei Zinken (0,7 px Stege) + Hals + Griff; Zinken nach rechts oben; kreuzt den Löffel in der unteren Hälfte */
-      +'<rect x="5.5" y="1.9" width="1.2" height="4.6" rx="0.35" fill="currentColor" stroke="none"/>'
-      +'<rect x="7.4" y="1.9" width="1.2" height="4.6" rx="0.35" fill="currentColor" stroke="none"/>'
-      +'<rect x="9.3" y="1.9" width="1.2" height="4.6" rx="0.35" fill="currentColor" stroke="none"/>'
-      +'<rect x="5.5" y="4.9" width="5" height="2.1" rx="0.9" fill="currentColor" stroke="none"/>'
-      +'<rect x="7.35" y="6.4" width="1.3" height="7.2" rx="0.65" fill="currentColor" stroke="none"/></g>'
+    +'<g transform="rotate(-45 8 8.4)">'   /* Löffel: Schüssel + abgesetzter Griff; Schüssel nach links oben, Griff nach rechts unten; mit der Gabel im rechten Winkel gekreuzt */
+      +'<ellipse cx="8" cy="4.5" rx="2.3" ry="2.8" fill="currentColor" stroke="none"/>'
+      +'<rect x="7.4" y="6.1" width="1.2" height="7.4" rx="0.6" fill="currentColor" stroke="none"/></g>'
+    +'<g transform="rotate(45 8 8.4)">'   /* Gabel: drei Zinken (0,7 px Stege) + Hals + Griff; Zinken nach rechts oben; kreuzt den Löffel mittig */
+      +'<rect x="5.6" y="1.6" width="1.2" height="4.5" rx="0.35" fill="currentColor" stroke="none"/>'
+      +'<rect x="7.4" y="1.6" width="1.2" height="4.5" rx="0.35" fill="currentColor" stroke="none"/>'
+      +'<rect x="9.2" y="1.6" width="1.2" height="4.5" rx="0.35" fill="currentColor" stroke="none"/>'
+      +'<rect x="5.6" y="4.7" width="4.8" height="2.0" rx="0.9" fill="currentColor" stroke="none"/>'
+      +'<rect x="7.4" y="6.1" width="1.2" height="7.4" rx="0.6" fill="currentColor" stroke="none"/></g>'
     +'</svg>';
   const lb=document.createElement('span');lb.className='draftlabel';lb.textContent='Neues Gericht';
   card.append(pl,ic,lb);
