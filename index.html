@@ -2750,7 +2750,9 @@ function renderMeals(){
     MEALS.filter(function(m){return m.day_key===d&&!m.hidden;})
       .sort(function(a,b){return (a.ord||0)-(b.ord||0);})
       .forEach(function(m){wrap.appendChild(mealCard(m));});
-    wrap.appendChild(mealDraftCard(d));
+    // RUNDE 101: genau EIN Gericht pro Tag — die Entwurfskarte „＋ Neues Gericht" gibt es nur an
+    // Tagen ohne Gericht; ein volles Tag bekommt keinen zweiten Entwurf mehr
+    if(!MEALS.some(function(m){return m.day_key===d&&!m.hidden;}))wrap.appendChild(mealDraftCard(d));
   });
   if(MEALFOCUS){
     if(refocusAllowed()){ // RUNDE 83-Muster: nach Abbruch-Klick nicht nachfokussieren
@@ -2944,10 +2946,16 @@ function mealDraftCard(d){
 function initMealLongPress(card){
   longPressCardDrag(card,'.info[data-meal]',function(c){commitMealOrder(c);},'.mealday');
 }
-// Commit aus der finalen DOM-Sequenz: Tag = der Tageskopf, der ÜBER der Kachel liegt;
-// ord = Position im Tag (1..n). Ein Undo-Schritt "meal-reorder" merkt Tag+ord beider Richtungen.
+// Commit aus der finalen DOM-Sequenz: Tag = der Tageskopf, der ÜBER der Kachel liegt.
+// RUNDE 101: genau ein Gericht pro Tag — landet die gezogene Kachel auf einem vollen Tag,
+// tauschen beide: das gezogene Gericht bekommt den Tag, das verdrängte rückt in die alte
+// Stelle des gezogenen (Tag + ord). Danach nummeriert jeder Tag seine (eine) Kachel auf ord 1.
+// Ein Undo-Schritt "meal-reorder" merkt Tag+ord aller beteiligten Zeilen in beide Richtungen.
 function commitMealOrder(card){
   const wrap=card.closest('.meallist');
+  const draggedId=(card.dataset||{}).meal||null;
+  const dm=MEALS.find(function(x){return x.id===draggedId;});
+  const srcDay=dm?dm.day_key:null,srcOrd=dm?dm.ord:0; // RUNDE 101: Tauschziel, vor allen Umschreibungen merken
   const changed=[];
   let day=null,count=0;
   [...wrap.children].forEach(function(el){
@@ -2958,6 +2966,36 @@ function commitMealOrder(card){
     const nday=day||MEAL_DAYS[0]; // oberhalb des ersten Kopfes = einzuordnen in Mo (klemmt nicht zwischen Nichts)
     if(m.day_key!==nday||m.ord!==count)changed.push([m,m.day_key,m.ord,nday,count]);
     m.day_key=nday;m.ord=count;
+  });
+  // Tausch-Auflösung: Tag mit zwei Gerichten => das nicht gezogene weicht in die alte Stelle des gezogenen
+  const perDay={};
+  MEALS.forEach(function(m){if(!m.hidden){(perDay[m.day_key]=perDay[m.day_key]||[]).push(m);}});
+  Object.keys(perDay).forEach(function(dk){
+    const arr=perDay[dk];
+    if(arr.length<2)return;
+    arr.sort(function(a,b){return (a.ord||0)-(b.ord||0);});
+    const keep=arr.filter(function(m){return m.id===draggedId;})[0]||arr[0];
+    arr.filter(function(m){return m!==keep;}).forEach(function(victim){
+      const nd=(srcDay&&srcDay!==dk)?srcDay:dk;      // leer gewordener Herkunfts-Tag des Ziehenden
+      const no=(srcDay&&srcDay!==dk)?srcOrd:keep.ord+1;
+      if(victim.day_key!==nd||victim.ord!==no)changed.push([victim,victim.day_key,victim.ord,nd,no]);
+      victim.day_key=nd;victim.ord=no;
+    });
+  });
+  // Renormierung: jeder Tag nummeriert seine Gerichte fortlaufend ab 1 (normal: eine Kachel => ord 1).
+  // Gruppiert wird NACH dem Tausch aus dem Modell — die perDay-Gruppen oben kennen die neue Tag-Zuordnung nicht
+  const groups={};
+  MEALS.forEach(function(m){if(!m.hidden){(groups[m.day_key]=groups[m.day_key]||[]).push(m);}});
+  Object.keys(groups).forEach(function(dk){
+    groups[dk].sort(function(a,b){return (a.ord||0)-(b.ord||0);})
+      .forEach(function(m,i){
+        const nw=i+1;
+        if(m.ord!==nw){
+          const ex=changed.filter(function(ch){return ch[0]===m;})[0];
+          if(ex)ex[4]=nw;else changed.push([m,m.day_key,m.ord,dk,nw]);
+          m.ord=nw;
+        }
+      });
   });
   if(!changed.length)return;
   // title mitsenden (NOT NULL — Muster wie commitCardOrder bei cards)

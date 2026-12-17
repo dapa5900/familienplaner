@@ -109,11 +109,11 @@ Bestandsbeispiel (so soll es aussehen): Task-Label
    Einkaufswörter wie „Mehl", „Dosentomaten" — Mengen nur wenn nötig im Text, z. B. „1kg Kartoffeln").
    Zutaten nicht in einen Textblock zusammenfassen.
 3. **Realistisch und vorkochbar:** Reste-/Einfach-Küche bevorzugen (die Familie kocht abends nach
-   der Arbeit); pro Tag höchstens zwei Gerichte (Alternativen), nicht mehr.
+   der Arbeit); pro Tag genau **ein** Gericht (seit Runde 101, keine Alternativen); ein besetzter Tag wird per `title`-Upsert oder Tausch der `day_key`-Werte ersetzt — nie eine zweite Zeile am selben Tag anlegen (die Seite tauscht beim Drag ebenfalls).
 4. **Kein `**`, keine Emoji, keine `[[…]]`-Links in Gericht-/Zutatentexten** — der ESSEN-Tab ist
    reine Struktur (Orts-/Datums-Links gehören in die Tabs TAGE und INFOS).
-5. Reihenfolge: `ord` pro Tag/Zutatenliste fortlaufend ab 1 (Muster wie Listen/Punkte);
-   Umbenennen = `title`/`label` per Upsert.
+5. Reihenfolge: `ord` pro Zutatenliste fortlaufend ab 1 (Muster wie Listen/Punkte); das eine Gericht
+   pro Tag trägt `ord`=1 (Runde 101); Umbenennen = `title`/`label` per Upsert.
 
 ## Lern-Loop (verbindlich)
 

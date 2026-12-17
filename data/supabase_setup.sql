@@ -439,12 +439,12 @@ begin
     end if;
   end loop;
 end $$;
--- Seed-Dummys (feste IDs; color NULL = Standard-Weiss; 2 Gerichte am Mi als Drag-Beispiel):
+-- Seed-Dummys (feste IDs; color NULL = Standard-Weiss; RUNDE 101: genau ein Gericht pro Wochentag —
+-- das zweite Mi-Gericht m4 samt seiner Zutaten ist entfallen; Ersatz bei Bedarf: bestehendes loeschen oder drag-tauschen):
 insert into public.meals(id,day_key,title,ord) values
   ('m1','1','Nudeln mit Tomatensauce',1),
   ('m2','2','Pfannkuchen',1),
   ('m3','3','Erbsensuppe',1),
-  ('m4','3','Gemüsecurry mit Reis',2),
   ('m5','4','Brathähnchen mit Kartoffeln',1),
   ('m6','5','Pizza aus dem Ofen',1),
   ('m7','6','Chili con Carne',1),
@@ -454,7 +454,6 @@ insert into public.mealitems(id,meal_id,label,ord) values
   ('mi1','m1','Nudeln',1),('mi2','m1','Dosentomaten',2),('mi3','m1','Knoblauch',3),('mi4','m1','Zwiebel',4),('mi5','m1','Parmesan',5),
   ('mi6','m2','Mehl',1),('mi7','m2','Milch',2),('mi8','m2','Eier',3),('mi9','m2','Apfelmus',4),
   ('mi10','m3','Spalterbsen',1),('mi11','m3','Kartoffeln',2),('mi12','m3','Räucherware',3),('mi13','m3','Möhren',4),
-  ('mi14','m4','Reis',1),('mi15','m4','Kokosmilch',2),('mi16','m4','TK-Gemüse',3),('mi17','m4','Paprika',4),
   ('mi18','m5','Hähnchen',1),('mi19','m5','Kartoffeln',2),('mi20','m5','Möhren',3),('mi21','m5','Thymian',4),
   ('mi22','m6','Pizzateig',1),('mi23','m6','Passata',2),('mi24','m6','Mozzarella',3),('mi25','m6','Kirschtomaten',4),
   ('mi26','m7','Hackfleisch',1),('mi27','m7','Kidneybohnen',2),('mi28','m7','Mais',3),('mi29','m7','Reis',4),
