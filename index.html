@@ -241,7 +241,7 @@ i.who{cursor:pointer}
 /* RUNDE 125 (Nutzer: Agenda pro Tag): Tages-Agenda (daynotes.info) — editierbarer Block zwischen
    Tageskopf und Tasks; Look identisch zum Info-Block, Textkante 69px wie Datum/Task-Labels
    (1px Rand + 13px Polster + 55px Einzug), ohne Kasten — Karten-Geometrie bleibt unveraendert */
-.dayagenda{white-space:pre-line;margin:0 34px 18px 0;padding:1px 3px 8px 55px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative} /* Korrektur i+k: Text links buendig wie Headline/Task-Labels (padding-left 55px = die alte 69px-Flucht ab Kartenaußenkante, Diff 0 gemessen); rechts Ende auf der Kante der Wer-Blasen-Spalte (34px Einzug + 3px Polster = 37px ab Karteninnenkante = gemessene rechte Blasen-Kante, Korrektur k); 18px Unterabstand zu den Tasks, die 1px-Trennlinie mittig darin (Korrektur j) */
+.dayagenda{white-space:pre-line;margin:0 34px 18px 0;padding:1px 3px 4px 55px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative} /* Korrektur i+k+l: Text links buendig wie Headline/Task-Labels (padding-left 55px = die alte 69px-Flucht ab Kartenaußenkante, Diff 0 gemessen); rechts Ende auf der Kante der Wer-Blasen-Spalte (34px Einzug + 3px Polster = 37px ab Karteninnenkante = gemessene rechte Blasen-Kante, Korrektur k); 18px Unterabstand zu den Tasks, die 1px-Trennlinie jetzt NAHE am Text (Korrektur l: 4px Polster + 4px bis zur Linie = 8px, 14px bis zur Task-Zeile) */
 /* RUNDE 126 (Variante A) + Korrekturen b/c/g/h/i/j/k: der senkrechte 2px-Akzentstrich ist seit
    Korrektur k ENTFALLEN (Nutzer: es bleibt nur der Trenner zwischen Agenda und Tasks) — bis 126j
    sass er zentriert unter der Kaestchen-Spalte. Der Agendatext startet seit Korrektur i auf der
@@ -250,16 +250,17 @@ i.who{cursor:pointer}
    rechten Kante der Zuweisungs-Blasen — am echten Zeilenraster GEMESSEN 37px ab Karten-Innenkante
    (Blase 20px breit; der nackte Zeilen-✕-Block ist breiter als frueher angenommen, darum 37 statt
    der angenommenen 27); Desktop und Handy gleich, keine Mobil-Ausnahme. TRENNLINIE (Korrektur j,
-   einziges Linienzeichen): randbreit von der Caret-Spalte (0) bis zur ✕-Kasten-Senkrechte — sie
-   laeuft ueber den Blockrand hinaus (right -25px = −34px Einzug +9px zur ✕-Flucht, Nutzerwunsch
-   126h "ueber die ganze Breite"),
-   1px DURCHGEHEND var(--faint),
-   mittig im 18px-Unterabstand (bottom -9px: 8px ueber der Linie, 9px darunter bis zur Task-Zeile;
-   exakte Mitte ginge bei 1px nur mit halben Pixwerten). Leere Agenda traegt keine Linie.
+   einziges Linienzeichen). BREITE (Korrektur l, Nutzer: "nur auf die Textblockbreite"):
+   die randbreite Variante aus 126h/k ist entfallen - die Linie spannt genau den Textblock:
+   links 7px vor der Textkante (left 48px; Textkante = 55px padding-left), rechts auf der
+   inneren Blockkante (right 3px = Innenpolster = Kante der Zuweisungs-Blasen). 1px var(--faint).
+   NAHE AM TEXT (Korrektur l, Nutzer: "die beiden Abstaende tauschen"): 4px Innenpolster unten
+   + 4px bis zur Linie = 8px vom letzten Text zur Linie, 14px von der Linie zur ersten Task-Zeile
+   (vorher 17/9 - die Linie naehert sich dem Agenda-Text, nicht den Tasks). Gesamtabstand 18px.
    Bewusst ausschliesslich ganzzahlige, moeglichst gerade Pixwerte (Prozent rechnete Kommawerte
    — darum 126e zurueck auf absolute Werte) */
-/* Korrektur j+k: untere Trennlinie 1px var(--faint), mittig im 18px-Unterabstand (bottom -9px), randbreit bis ✕-Flucht (right -25px = ueber den 34px-Blockrand hinaus); entfaellt bei leerer Agenda; der senkrechte Akzentstrich (::before) ist seit Korrektur k entfallen */
-.dayagenda:not(.empty)::after{content:'';position:absolute;left:0;right:-25px;bottom:-9px;border-bottom:1px solid var(--faint)}
+/* Korrektur l: untere Trennlinie 1px var(--faint) auf TEXTBLOCKBREITE (left 48px = 7px vor der Textkante, right 3px = Blasen-Kante), 4px unter dem Block (bottom -4px: 8px vom Text, 14px zu den Tasks); entfaellt bei leerer Agenda; der senkrechte Akzentstrich (::before) ist seit Korrektur k entfallen */
+.dayagenda:not(.empty)::after{content:'';position:absolute;left:48px;right:3px;bottom:-4px;border-bottom:1px solid var(--faint)}
 .dayagenda[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
 .dayagenda.empty{color:var(--faint)}
 .dayagenda a{color:inherit}
