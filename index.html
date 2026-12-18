@@ -580,6 +580,13 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
 @keyframes tabinl{from{transform:translateX(-36px);opacity:.35}to{transform:none;opacity:1}}
 .tabpanel.tin-r{animation:tabinr var(--ms-s) var(--ez)}
 .tabpanel.tin-l{animation:tabinl var(--ms-s) var(--ez)}
+/* RUNDE 129 (Nutzer): Popper-Reinanimation — ganz kurzer Slide von unten (16 px) plus
+   Einblenden, als reiner Kommt-gerade-indikator; nur beim Oeffnen (die Popper werden je
+   Oeffnung neu gebaut, die Basis-Regel truiggert die Animation automatisch), kein Overshoot,
+   keine Raus-Animation. Kurve/Dauer wie die Motion-Token (--ez = die Durchstreich-Kurve). */
+@keyframes popin{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.calpop,.pmenu,.dpop,.swatches{animation:popin var(--ms-s) var(--ez)}
+@media (prefers-reduced-motion:reduce){.calpop,.pmenu,.dpop,.swatches{animation:none}}
 /* RUNDE 82: kurzer Statushinweis unten mittig (z.B. „Tag existiert schon", „nichts rückgängig")
    — Blatt-Optik wie die Popper, selbstverschwindend, Klick-durchlässig */
 .fstatus{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;
@@ -796,6 +803,7 @@ applyPast();
 // "Infos" (Panel-ID tab-extras) ist der Sammelort fuer alle zusaetzlichen Info-Bereiche (Unterkuenfte, Informationen, ...)
 const TABS=['days','lists','meals','extras']; // RUNDE 94: ESSEN sitzt zwischen LISTEN und INFOS (Knopf-, Panel- und Wisch-Reihenfolge)
 let TAB=localStorage.getItem('familienplaner-tab')||'days';
+var UNDO_READY=false; // RUNDE 129: erst wahr, wenn die Bereichs-Stapel initialisiert sind (applyTab läuft früher)
 if(TABS.indexOf(TAB)<0)TAB='days';
 function applyTab(){
   document.querySelectorAll('.tabpanel').forEach(function(p){p.classList.toggle('on',p.id==='tab-'+TAB);});
@@ -803,6 +811,7 @@ function applyTab(){
   // "Vergangene Tage" und "Personen" betreffen nur die Tages-Kachel — Platz in der Leiste bleibt reserviert
   pastBtn.classList.toggle('gone',TAB!=='days');
   peopleBtn.classList.toggle('gone',TAB!=='days');
+  if(UNDO_READY)renderUndo(); // RUNDE 129: Knopf-Status (leer/gefüllt, Zähler, Tooltip) folgt dem Stapel des neuen Tabs
   totopSoon();   // RUNDE 86: Nachzug beim Tab-Wechsel (Regel ist scrollY-basiert)
   alignSoon(document); // RUNDE 115: im jetzt sichtbaren Panel neu ausmessen (versteckte werden uebersprungen)
 }
@@ -995,45 +1004,90 @@ function sbDeleteWhere(table,col,id){
 // alles Ältere als 7 Tage; der Altbestand aus dem sessionStorage (R78) wird einmal übernommen.
 // Weiter gilt: pro Browser-Gerät ein Stapel — andere Geräte sehen unsere Schritte nie, und
 // Schritte sind idempotent gebaut (Upsert/DELETE), auch wenn ein anderes Gerät inzwischen änderte.
+// RUNDE 129 (Nutzer-Wunsch): die Stapel gelten PRO TAB — vier Stapel-Paare (TAGE/LISTEN/
+// ESSEN/INFOS), je eines im localStorage ('familienplaner-undo-<tab>' / '-redo-<tab>').
+// Die ↶/↷-Knöpfe bedienen immer nur den Stapel des sichtbaren Tabs: ein Schritt, der auf
+// einem Tab gelegt wurde, ist nur dort rückgängig zu machen — man sieht, was sich ändert.
+// Max 10 Schritte und 7-Tage-Verfall gelten jetzt pro Tab. Ein Schritt gehört immer genau
+// einem Bereich (areaOf): Tages-/Task-/Personen-/Tag-Schritte → days, Listen/Punkte → lists,
+// Gerichte/Zutaten/Bibliothek/Vorrat → meals, Info-Kacheln → extras. Der alte Mischstapel
+// (R82, ein Schlüssel-Paar) wird beim Laden einmal aufgeteilt und der Alt-Schlüssel entfällt.
 const UNDO_MAX=10,UNDO_AGE=7*24*3600*1000;
 const UKEY='familienplaner-undo', RKEY='familienplaner-redo';
+const STACK_AREAS=['days','lists','meals','extras'];
+const STACKS={};STACK_AREAS.forEach(function(a){STACKS[a]={u:[],r:[]};});
+function uSt(){return STACKS[TAB].u;} // Stapel-Paar des sichtbaren Tabs (Knöpfe, doStep)
+function rSt(){return STACKS[TAB].r;}
+function areaOf(u){
+  if(!u)return 'days';
+  const k=u.kind||'',t=u.table||'';
+  if(k==='who'||k.indexOf('person-')===0||k==='task-prio'||k==='day-hide')return 'days';
+  if(t==='daynotes'||t==='tasks')return 'days';
+  if(t==='meals'||t==='mealitems'||k==='meal-swap'||k==='meal-reorder'||k==='dish-del'||k==='dish-rename'||k==='ing-del'||k==='ing-rename')return 'meals';
+  if(t==='lists'||t==='items')return 'lists';
+  if(t==='cards')return 'extras';
+  return 'days'; // unbekannte Alt-Schritte: TAGE (der häufigste Bereich)
+}
 function saveUndo(){
-  try{localStorage.setItem(UKEY,JSON.stringify(UNDO_STACK));localStorage.setItem(RKEY,JSON.stringify(REDO_STACK));}catch(e){}
+  try{STACK_AREAS.forEach(function(a){
+    localStorage.setItem(UKEY+'-'+a,JSON.stringify(STACKS[a].u));
+    localStorage.setItem(RKEY+'-'+a,JSON.stringify(STACKS[a].r));
+  });}catch(e){}
 }
 function undoFresh(x){return x&&typeof x.kind==='string'&&x.at&&Date.now()-x.at<UNDO_AGE;}
 function loadUndo(){
-  let u=[],r=[];
-  try{u=JSON.parse(localStorage.getItem(UKEY)||'[]');r=JSON.parse(localStorage.getItem(RKEY)||'[]');}catch(e){}
-  if(!u.length&&!r.length){ // einmalige Migration: offener Stapel aus dem alten sessionStorage (R78)
+  // Migration 129: alter Mischstapel im localStorage → Bereichs-Stapel, Alt-Schlüssel raus
+  let oldU=null,oldR=null;
+  try{oldU=JSON.parse(localStorage.getItem(UKEY)||'null');oldR=JSON.parse(localStorage.getItem(RKEY)||'null');}catch(e){}
+  if(Array.isArray(oldU)||Array.isArray(oldR)){
+    const perU={},perR={};
+    (Array.isArray(oldU)?oldU:[]).forEach(function(x){const a=areaOf(x);(perU[a]=perU[a]||[]).push(x);});
+    (Array.isArray(oldR)?oldR:[]).forEach(function(x){const a=areaOf(x);(perR[a]=perR[a]||[]).push(x);});
     try{
-      const su=JSON.parse(sessionStorage.getItem(UKEY)||'[]'),sr=JSON.parse(sessionStorage.getItem(RKEY)||'[]');
-      const now=Date.now();
-      if(Array.isArray(su))u=su.map(function(x){if(x&&!x.at)x.at=now;return x;});
-      if(Array.isArray(sr))r=sr.map(function(x){if(x&&!x.at)x.at=now;return x;});
+      STACK_AREAS.forEach(function(a){
+        if(perU[a])localStorage.setItem(UKEY+'-'+a,JSON.stringify(perU[a]));
+        if(perR[a])localStorage.setItem(RKEY+'-'+a,JSON.stringify(perR[a]));
+      });
+      localStorage.removeItem(UKEY);localStorage.removeItem(RKEY);
     }catch(e){}
   }
-  if(Array.isArray(u))UNDO_STACK=u.filter(undoFresh).slice(-UNDO_MAX);
-  if(Array.isArray(r))REDO_STACK=r.filter(undoFresh).slice(-UNDO_MAX);
+  STACK_AREAS.forEach(function(a){
+    let u=[],r=[];
+    try{u=JSON.parse(localStorage.getItem(UKEY+'-'+a)||'[]');r=JSON.parse(localStorage.getItem(RKEY+'-'+a)||'[]');}catch(e){}
+    if(!u.length&&!r.length){ // einmalige Migration: offener Stapel aus dem alten sessionStorage (R78)
+      try{ // Altbestand dort lag MISCHE unter den zwei R78-Schlüsseln — nach areaOf aufteilen
+        const su=JSON.parse(sessionStorage.getItem(UKEY)||'[]'),sr=JSON.parse(sessionStorage.getItem(RKEY)||'[]');
+        const now=Date.now();
+        if(Array.isArray(su))u=su.filter(function(x){return areaOf(x)===a;}).map(function(x){if(x&&!x.at)x.at=now;return x;});
+        if(Array.isArray(sr))r=sr.filter(function(x){return areaOf(x)===a;}).map(function(x){if(x&&!x.at)x.at=now;return x;});
+      }catch(e){}
+    }
+    if(Array.isArray(u))STACKS[a].u=u.filter(undoFresh).slice(-UNDO_MAX);
+    if(Array.isArray(r))STACKS[a].r=r.filter(undoFresh).slice(-UNDO_MAX);
+  });
 }
-let UNDO_STACK=[],REDO_STACK=[],APPLYING=false;
-loadUndo();renderUndo();
+let APPLYING=false;
+loadUndo();renderUndo();UNDO_READY=true;
 function setUndo(entry){
   entry.at=Date.now(); // R82: Zeitstempel für die 7-Tage-Verfallsgrenze
-  UNDO_STACK.push(entry);
-  if(UNDO_STACK.length>UNDO_MAX)UNDO_STACK.shift();
-  REDO_STACK.length=0;
+  const s=STACKS[areaOf(entry)]; // R129: der Bereich des Schritts, nicht der zufällige Sicht-Tab
+  s.u.push(entry);
+  if(s.u.length>UNDO_MAX)s.u.shift();
+  s.r.length=0; // eine neue Aktion verwirft den Wiederhol-Stapel (dieses Tabs)
   saveUndo();
   renderUndo();
 }
 // Runde 28: zwei Knöpfe nebeneinander — jeder Klick = ein Schritt in die Richtung des Knopfs,
-// die jeweils leere Richtung ist leicht ausgegraut (Slot steht immer, nichts wandert)
+// die jeweils leere Richtung ist leicht ausgegraut (Slot steht immer, nichts wandert).
+// R129: Zustand, Zähler und Tooltip zeigen den Stapel des AKTUELLEN Tabs (renderUndo auch
+// beim Tab-Wechsel, siehe applyTab).
 function renderUndo(){
   const bu=document.getElementById('undo'),br=document.getElementById('redo');
-  const nu=UNDO_STACK.length,nr=REDO_STACK.length;
+  const nu=uSt().length,nr=rSt().length;
   bu.classList.toggle('dis',!nu);
-  bu.title=nu?'Rückgängig ('+nu+' verfügbar): '+UNDO_STACK[nu-1].label:'Nichts rückgängig zu machen';
+  bu.title=nu?'Rückgängig ('+nu+' verfügbar): '+uSt()[nu-1].label:'Nichts rückgängig zu machen';
   br.classList.toggle('dis',!nr);
-  br.title=nr?'Wiederholen ('+nr+' verfügbar): '+REDO_STACK[nr-1].label:'Nichts wiederherzustellen';
+  br.title=nr?'Wiederholen ('+nr+' verfügbar): '+rSt()[nr-1].label:'Nichts wiederherzustellen';
 }
 // Runde 72: "Tag anlegen" mit Datum meldet die mit-umnummerierten ord des Tages-Tab —
 // ordsTo waehlt pro Richtung die neuen (redo) oder bisherigen (undo) Werte, applyDayOrds
@@ -1425,9 +1479,9 @@ function fstatus(msg){
     setTimeout(function(){if(FSTAT===d){d.remove();FSTAT=null;}},350);
   },2200);
 }
-function doStep(redo){
+function doStep(redo,area){
   if(APPLYING)return; // RUNDE 117: es laeuft schon ein Schritt — die Knopf-Handler warten (Queue)
-  const stack=redo?REDO_STACK:UNDO_STACK;
+  const s=STACKS[area||TAB],stack=redo?s.r:s.u; // R129: nur das Stapel-Paar des Tabs (Klick-Tab bzw. sichtbarer Tab)
   if(!stack.length){ // R82: nicht stumm bleiben — der Stapel ist z.B. nach 10 Folgeaktionen leer
     fstatus(redo?'Nichts wiederherzustellen':'Nichts rückgängig zu machen — der Stapel ist leer');
     return;
@@ -1435,7 +1489,7 @@ function doStep(redo){
   const u=stack[stack.length-1];
   APPLYING=true;
   applyStep(u,redo?'redo':'undo').then(function(){
-    stack.pop();(redo?UNDO_STACK:REDO_STACK).push(u);
+    stack.pop();(redo?s.u:s.r).push(u);
     APPLYING=false;renderUndo();saveUndo(); // R78: auch die Wanderung zwischen den Stapeln sichern
   }).catch(function(err){
     APPLYING=false;
@@ -5092,12 +5146,13 @@ loadInfos();
 const stepQueue=[];
 let stepPump=null;
 function queueStep(redo){
-  if(stepQueue.length<4)stepQueue.push(redo);
+  if(stepQueue.length<4)stepQueue.push({redo:redo,tab:TAB}); // R129: gemerkt wird der Tab, in dem ↶/↷ gedrückt wurde
   if(!stepPump){
     fstatus('Eine Aktion schreibt gerade — Schritt kommt gleich');
     stepPump=setInterval(function(){
       if(APPLYING||PENDING>0||!stepQueue.length)return;
-      doStep(stepQueue.shift()); // waehrend des Schritts gilt APPLYING — der naechste Wartende wartet
+      const q=stepQueue.shift(); // R129: der Schritt gehört zum Tab des Klicks, auch nach einem Tab-Wechsel
+      doStep(q.redo,q.tab);      // waehrend des Schritts gilt APPLYING — der naechste Wartende wartet
     },120);
   }
 }
