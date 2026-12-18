@@ -495,6 +495,16 @@ li.draft input.draftinput::placeholder,.irowdraft input.draftinput::placeholder{
 /* Placeholder/Text der Entwurfszeile startet exakt in der Label-Spalte (Runde 50: neues Raster) */
 li.draft input.draftinput{padding-left:3px} /* Placeholder startet auf der Task-Textkante: Zeile bei 66 + 3 = 69 */
 li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
+/* RUNDE 138 (Nutzer, Screenshot: „Rein in neuer Task, Text verschwindet und Plus wird direkt zu
+   Kasten — sonst verwirrend wenn zweimal dasselbe da steht"): die AKTIVE Entwurfszeile sieht aus
+   wie eine echte Zeile — Platzhalter unsichtbar und das ＋ wird zum leeren Abhak-Kaestchen in
+   exakt der Geometrie von .cb (16 px, Radius 4, 1,5 px Rand; in getoenter Kachel wie dort der
+   volle Ton ueber --cbs). Die Klasse draftactive setzt das Bauprinzip bei Fokus/Blur.
+   Die folgende Stapel-Zeile behaelt ＋ + Platzhalter — sie ist die einzige "Neu"-Markierung.
+   Das ＋-Zeichen bleibt im Kasten (nur transparent): die Geraet-Ausrichtung (Block 2) misst
+   unveraendert die Glyphe, der Kasten erbt ihre sub-px-Feinlage wie das ＋. */
+li.draft.draftactive>span.draftplus{border:1.5px solid var(--cbs,#d6d3d1);border-radius:4px;color:transparent}
+li.draft.draftactive input.draftinput::placeholder{color:transparent}
 /* (Runde 39: der eigene "off"-Zustand des ✓ ist entfallen — ohne erledigte Eintraege ist das Feld unsichtbar) */
 /* Controls rechts (Runde 50): gleiche Abstaende wie links — 10px Text->Chip (li-gap), 10px Chip->✕, ~10px ✕->Kartenrand */
 .ctrls{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;margin-right:7px;padding-top:2px;padding-left:0}
@@ -1701,10 +1711,18 @@ document.addEventListener('click',function(e){
   if(Date.now()-a.t>1500)return;           // Rest einer abgebrochenen Geste — nicht verschlucken
   if(a.box.contains(e.target))return;      // Sicherheit: Klick liegt doch innerhalb (RUNDE 95: ganzer Popper)
   // RUNDE 136: landet der Abbruch-Tipp auf einer Entwurfszeile/-karte ⇒ Nachfokus erlauben
-  FOCDRAFT=(e.target.closest&&e.target.closest('li.draft,.info.listdraft,.info.boarddraft,.info.irowdraft'))?Date.now():0;
+  const dEl=(e.target.closest&&e.target.closest('li.draft,.info.listdraft,.info.boarddraft,.info.irowdraft'))||null;
+  FOCDRAFT=dEl?Date.now():0;
   closeUI(a);
   try{const s=getSelection();if(s)s.removeAllRanges();}catch(err){}  // RUNDE 83: kein Auswahl-Rest
   e.stopPropagation();e.preventDefault();  // derselbe Tipp löst sonst das nächste Element aus
+  // RUNDE 138: traf der Tipp eine noch leere Entwurfszeile (z. B. die Folgezeile aus 136), schreibt
+  // ihr Commit nichts und es gibt keinen Nachbau ⇒ keinen Nachfokus — sonst wäre der Fokus einfach
+  // weg. Das Feld wird direkt fokussiert (der Abdruck selbst blieb wie immer wirkungslos).
+  if(dEl&&dEl.isConnected){
+    const di=dEl.querySelector('input.draftinput');
+    if(di&&di.value===''&&!(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('draftinput')))di.focus();
+  }
 },true);
 
 // ===== Farbtoene pro Kachel (Spalte color; Kreis rechts oben zeigt den Ton, Popup mit Weiss + 6 Toenen) =====
@@ -2204,6 +2222,7 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
   let stack=null;
   function dropStack(){if(stack){stack.remove();stack=null;}}
   inp.addEventListener('focus',function(){
+    li.classList.add('draftactive'); // RUNDE 138: aktive Zeile = Kasten-Look, Platzhalter aus
     if(stack||li.classList.contains('draftstack'))return; // Zusatzzeile selbst stappelt nicht weiter
     const s=buildDraftRow(ul,rowClass,placeholder,onCommit);
     s.classList.add('draftstack');
@@ -2213,7 +2232,10 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
   function commit(){
     const v=inp.value.trim();
     if(!v){ // leer: nie DB-Schrieb; Zusatzzeile bleibt, wenn der Nutzer schon in ihr tippt
-      if(!(stack&&stack.contains(document.activeElement)))dropStack();
+      // RUNDE 138: blur feuert VOR dem neuen Fokus — die Entscheidung um einen Tick verschieben,
+      // sonst verschwindet ausgerechnet die Folgezeile, die der Nutzer gerade antippen wollte
+      const s=stack;
+      setTimeout(function(){if(stack===s&&!(s&&s.contains(document.activeElement)))dropStack();},0);
       return;
     }
     dropStack(); // die eigentliche Entwurfszeile kommt beim Nachbau zurück (bzw. wird fokussiert)
@@ -2224,7 +2246,7 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
     if(e.key==='Enter'){e.preventDefault();commit();}
     else if(e.key==='Escape'){inp.value='';}
   });
-  inp.addEventListener('blur',commit);
+  inp.addEventListener('blur',function(){li.classList.remove('draftactive');commit();}); // RUNDE 138: ＋/Platzhalter zurueck
   ul.appendChild(li);alignSoon(li); // RUNDE 115: ＋-Mittellinie gegen Platzhaltertext (Geraet)
   return li;
 }
