@@ -1,54 +1,47 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Familienplaner-Icon (Runde 42, Crop Runde 44, Proportionen Runde 46, Mitte Runde 47, Freddie Runde 48):
-       vier Koepfe in den Familien-Toenen. hinten: Daniel (amber, gross) + Tina (rosen); Runde 70: Hintergrund himmelblau 8cb0d4 statt Off-White, Daniel amber cfae63 (= Palette-Ton samber);
-       vorn in der MITTE: Alfie (violett) + Freddie (mint, jetzt grosser und etwas weiter rechts).
-       Die Kinder ueberlagern sich (Koerper) und verdecken die Stelle, wo sich die Koerper
-       der Eltern kreuzen. Die Koerper laufen ueber die Unterkante hinaus und werden an der
-       Umrandung beschnitten. Runde 71: duenne weisse Kontur um jede Figur — Pro Figur zwei
-       PASSES: erst Union in Off-White fbf7f0 plus 5px-Rand (sichtbar bleiben ~2.5px), dann
-       dieselben Formen in der Figurenfarbe ohne Rand. So hat jede Silhouette einen gleich-
-       maessigen weissen Ring ohne Innen-Nahte zwischen Kopf und Koerper, und die vorderen
-       Figuren schneiden ihren Ring sichtbar in die hinteren. -->
+  <!-- Familienplaner-Icon (Runde 42; Proportionen/Crop Runden 44 bis 48; Runde 71 Konturen;
+       RUNDE 128 Umbau): flaches Shading nach Nutzer-Vorlage (Entwurf D3a). Vier Figuren OHNE
+       weisse Kontur; jede Figur zweigeteilt: linke Flaeche Grundton, rechte Flaeche Grundton
+       mit 12 % Tinte abgedunkelt, Trennkante als weiche S-Kurve (wie der Schlagschatten der
+       Vorlage); heller Lichtfleck oben links auf jedem Kopf. Farb-Rueckrevert zu Runde 128:
+       Daniel wieder himmel 8cb0d4, Hintergrund wieder Off-White fbf7f0 (Runde 70 Tausch rueckgaengig).
+       Gruppe auf 1.35 skaliert und nach unten geschoben (translate -86.9 -41.6): Daniels Koerper
+       links und Tinas Koerper rechts werden an den Kartenkanten beschnitten, Koerper unten ebenso;
+       Kopf-Obergrenze bleibt bei y 104. Alfie (violett) sitzt hoeher und mittig, Freddie (mint)
+       zwischen den Eltern. -->
   <defs>
     <clipPath id="card"><rect x="32" y="32" width="448" height="448" rx="112"/></clipPath>
   </defs>
-  <rect x="32" y="32" width="448" height="448" rx="112" fill="#8cb0d4"/>
+  <rect x="32" y="32" width="448" height="448" rx="112" fill="#fbf7f0"/>
   <g clip-path="url(#card)">
-    <!-- Daniel (hinten links, der grosse Kopf) -->
-    <g stroke="#fbf7f0" stroke-width="5" fill="#fbf7f0">
-      <circle cx="180" cy="160" r="56"/>
-      <path d="M92 520 L92 298 A88 88 0 0 1 268 298 L268 520 Z"/>
-    </g>
-    <g fill="#cfae63">
-      <circle cx="180" cy="160" r="56"/>
-      <path d="M92 520 L92 298 A88 88 0 0 1 268 298 L268 520 Z"/>
-    </g>
-    <!-- Tina (hinten rechts, etwas tiefer) -->
-    <g stroke="#fbf7f0" stroke-width="5" fill="#fbf7f0">
-      <circle cx="336" cy="178" r="52"/>
-      <path d="M256 520 L256 304 A80 80 0 0 1 416 304 L416 520 Z"/>
-    </g>
-    <g fill="#d6a392">
-      <circle cx="336" cy="178" r="52"/>
-      <path d="M256 520 L256 304 A80 80 0 0 1 416 304 L416 520 Z"/>
-    </g>
-    <!-- Freddie (vorn mitte-rechts, mint; Runde 48: grosser und etwas weiter rechts) -->
-    <g stroke="#fbf7f0" stroke-width="5" fill="#fbf7f0">
-      <circle cx="286" cy="286" r="37"/>
-      <path d="M228 520 L228 376 A58 58 0 0 1 344 376 L344 520 Z"/>
-    </g>
-    <g fill="#87bda1">
-      <circle cx="286" cy="286" r="37"/>
-      <path d="M228 520 L228 376 A58 58 0 0 1 344 376 L344 520 Z"/>
-    </g>
-    <!-- Alfie (vorn mitte-links, ueberlagert Freddie leicht) -->
-    <g stroke="#fbf7f0" stroke-width="5" fill="#fbf7f0">
-      <circle cx="210" cy="310" r="38"/>
-      <path d="M150 520 L150 402 A60 60 0 0 1 270 402 L270 520 Z"/>
-    </g>
-    <g fill="#ab93c8">
-      <circle cx="210" cy="310" r="38"/>
-      <path d="M150 520 L150 402 A60 60 0 0 1 270 402 L270 520 Z"/>
+    <g transform="translate(-86.9 -41.6) scale(1.35)">      <!-- daniel -->
+      <clipPath id="u_daniel"><circle cx="180" cy="160" r="56"/><path d="M84 520 L84 298 A88 88 0 0 1 268 298 L268 520 Z"/></clipPath>
+      <g clip-path="url(#u_daniel)">
+        <rect x="-40" y="-40" width="600" height="680" fill="#8cb0d4"/>
+        <path d="M191.2 100 C 191.2 252.64 154.8 252.64 154.8 312 C 154.8 362.88 205.2 362.88 205.2 524 L288 524 L288 100 Z" fill="#80a0bf"/>
+        <ellipse cx="160.96" cy="138.72" rx="30.800000000000004" ry="20.16" fill="#c0d4e7" transform="rotate(-24 160.96 138.72)"/>
+      </g>
+      <!-- tina -->
+      <clipPath id="u_tina"><circle cx="336" cy="178" r="52"/><path d="M256 520 L256 304 A80 80 0 0 1 424 304 L424 520 Z"/></clipPath>
+      <g clip-path="url(#u_tina)">
+        <rect x="-40" y="-40" width="600" height="680" fill="#d6a392"/>
+        <path d="M346.4 122 C 346.4 266.72 312.6 266.72 312.6 323 C 312.6 371.24 359.4 371.24 359.4 524 L444 524 L444 122 Z" fill="#c19485"/>
+        <ellipse cx="318.32" cy="158.24" rx="28.6" ry="18.72" fill="#e8ccc3" transform="rotate(-24 318.32 158.24)"/>
+      </g>
+      <!-- freddie -->
+      <clipPath id="u_freddie"><circle cx="272" cy="250" r="37"/><path d="M214 520 L214 340 A58 58 0 0 1 330 340 L330 520 Z"/></clipPath>
+      <g clip-path="url(#u_freddie)">
+        <rect x="-40" y="-40" width="600" height="680" fill="#87bda1"/>
+        <path d="M279.4 209 C 279.4 322.4 255.35 322.4 255.35 366.5 C 255.35 404.3 288.65 404.3 288.65 524 L350 524 L350 209 Z" fill="#7cab92"/>
+        <ellipse cx="259.42" cy="235.94" rx="20.35" ry="13.32" fill="#bddbcb" transform="rotate(-24 259.42 235.94)"/>
+      </g>
+      <!-- alfie -->
+      <clipPath id="u_alfie"><circle cx="208" cy="288" r="38"/><path d="M148 520 L148 380 A60 60 0 0 1 268 380 L268 520 Z"/></clipPath>
+      <g clip-path="url(#u_alfie)">
+        <rect x="-40" y="-40" width="600" height="680" fill="#ab93c8"/>
+        <path d="M215.6 246 C 215.6 346.08 190.9 346.08 190.9 385 C 190.9 418.36 225.1 418.36 225.1 524 L288 524 L288 246 Z" fill="#9c86b4"/>
+        <ellipse cx="195.07999999999998" cy="273.56" rx="20.900000000000002" ry="13.68" fill="#d1c4e1" transform="rotate(-24 195.07999999999998 273.56)"/>
+      </g>
     </g>
   </g>
   <rect x="32" y="32" width="448" height="448" rx="112" fill="none" stroke="#dcd6cc" stroke-width="8"/>

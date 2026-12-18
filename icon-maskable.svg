@@ -1,55 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Familienplaner-Icon, maskable-Variante (Runde 67): randlos fuer Android-Launcher (Pixel).
-     Ganze Flaeche in himmelblau 8cb0d4 (Runde 70; vorher Off-White), kein Kartenrand, keine Transparenz — Launcher fuellen die Kachel
-     sonst nur zu ~2/3 und das Icon wirkt klein in der Mitte. Figuren gegenueber icon.svg auf 0.85
-     zur Bildmitte geschrumpft, damit alle vier Koepfe komplett innerhalb der Launcher-Safe-Zone
-     (Kreis r=168 um 256/256) bleiben — Daniel am knappsten: 152 < 168. Koerper laufen bis y=600
-     (nach Skalierung 548 > 512) und werden an der Unterkante beschnitten.
-     Runde 71: weisse Figuren-Konturen wie in icon.svg — zwei PASSES pro Figur (Union in
-     Off-White fbf7f0 plus 6px-Rand, dann Figurenfarbe ohne Rand); 6px mal 0.85 Skalierung
-     = ~2.5px sichtbarer Ring, identisch zur Nicht-maskable-Variante. -->
+  <!-- Familienplaner-Icon, maskable-Variante (Runde 67; RUNDE 128 wie icon.svg):
+       randlos fuer Android-Launcher, ganze Flaeche Off-White fbf7f0 (Runde 128: zurueck von
+       himmelblau), Figuren wie in icon.svg ohne Kontur mit Zwei-Ton-Flaechen (12 % Tinte rechts)
+       und Lichtfleck. Gruppe auf 1.05 skaliert, translate -6 30: alle vier Koepfe bleiben in der
+       Launcher-Safe-Zone (Kreis r=168 um 256/256) — Tina am knappsten: 153. Koerper laufen ueber
+       die Unterkante hinaus und werden beschnitten. -->
   <defs>
     <clipPath id="full"><rect x="0" y="0" width="512" height="512"/></clipPath>
   </defs>
-  <rect width="512" height="512" fill="#8cb0d4"/>
+  <rect width="512" height="512" fill="#fbf7f0"/>
   <g clip-path="url(#full)">
-   <g transform="translate(38.4 38.4) scale(0.85)">
-    <!-- Daniel (hinten links, der grosse Kopf; Runde 70: amber statt himmel) -->
-    <g stroke="#fbf7f0" stroke-width="6" fill="#fbf7f0">
-      <circle cx="180" cy="160" r="56"/>
-      <path d="M92 600 L92 298 A88 88 0 0 1 268 298 L268 600 Z"/>
+    <g transform="translate(-6 30) scale(1.05)">      <!-- daniel -->
+      <clipPath id="u_daniel"><circle cx="180" cy="160" r="56"/><path d="M84 600 L84 298 A88 88 0 0 1 268 298 L268 600 Z"/></clipPath>
+      <g clip-path="url(#u_daniel)">
+        <rect x="-40" y="-40" width="600" height="680" fill="#8cb0d4"/>
+        <path d="M191.2 100 C 191.2 281.44 154.8 281.44 154.8 352 C 154.8 412.48 205.2 412.48 205.2 604 L288 604 L288 100 Z" fill="#80a0bf"/>
+        <ellipse cx="160.96" cy="138.72" rx="30.800000000000004" ry="20.16" fill="#c0d4e7" transform="rotate(-24 160.96 138.72)"/>
+      </g>
+      <!-- tina -->
+      <clipPath id="u_tina"><circle cx="336" cy="178" r="52"/><path d="M256 600 L256 304 A80 80 0 0 1 424 304 L424 600 Z"/></clipPath>
+      <g clip-path="url(#u_tina)">
+        <rect x="-40" y="-40" width="600" height="680" fill="#d6a392"/>
+        <path d="M346.4 122 C 346.4 295.52 312.6 295.52 312.6 363 C 312.6 420.84 359.4 420.84 359.4 604 L444 604 L444 122 Z" fill="#c19485"/>
+        <ellipse cx="318.32" cy="158.24" rx="28.6" ry="18.72" fill="#e8ccc3" transform="rotate(-24 318.32 158.24)"/>
+      </g>
+      <!-- freddie -->
+      <clipPath id="u_freddie"><circle cx="272" cy="250" r="37"/><path d="M214 600 L214 340 A58 58 0 0 1 330 340 L330 600 Z"/></clipPath>
+      <g clip-path="url(#u_freddie)">
+        <rect x="-40" y="-40" width="600" height="680" fill="#87bda1"/>
+        <path d="M279.4 209 C 279.4 351.2 255.35 351.2 255.35 406.5 C 255.35 453.9 288.65 453.9 288.65 604 L350 604 L350 209 Z" fill="#7cab92"/>
+        <ellipse cx="259.42" cy="235.94" rx="20.35" ry="13.32" fill="#bddbcb" transform="rotate(-24 259.42 235.94)"/>
+      </g>
+      <!-- alfie -->
+      <clipPath id="u_alfie"><circle cx="208" cy="288" r="38"/><path d="M148 600 L148 380 A60 60 0 0 1 268 380 L268 600 Z"/></clipPath>
+      <g clip-path="url(#u_alfie)">
+        <rect x="-40" y="-40" width="600" height="680" fill="#ab93c8"/>
+        <path d="M215.6 246 C 215.6 374.88 190.9 374.88 190.9 425 C 190.9 467.96000000000004 225.1 467.96000000000004 225.1 604 L288 604 L288 246 Z" fill="#9c86b4"/>
+        <ellipse cx="195.07999999999998" cy="273.56" rx="20.900000000000002" ry="13.68" fill="#d1c4e1" transform="rotate(-24 195.07999999999998 273.56)"/>
+      </g>
     </g>
-    <g fill="#cfae63">
-      <circle cx="180" cy="160" r="56"/>
-      <path d="M92 600 L92 298 A88 88 0 0 1 268 298 L268 600 Z"/>
-    </g>
-    <!-- Tina (hinten rechts, etwas tiefer) -->
-    <g stroke="#fbf7f0" stroke-width="6" fill="#fbf7f0">
-      <circle cx="336" cy="178" r="52"/>
-      <path d="M256 600 L256 304 A80 80 0 0 1 416 304 L416 600 Z"/>
-    </g>
-    <g fill="#d6a392">
-      <circle cx="336" cy="178" r="52"/>
-      <path d="M256 600 L256 304 A80 80 0 0 1 416 304 L416 600 Z"/>
-    </g>
-    <!-- Freddie (vorn mitte-rechts, mint) -->
-    <g stroke="#fbf7f0" stroke-width="6" fill="#fbf7f0">
-      <circle cx="286" cy="286" r="37"/>
-      <path d="M228 600 L228 376 A58 58 0 0 1 344 376 L344 600 Z"/>
-    </g>
-    <g fill="#87bda1">
-      <circle cx="286" cy="286" r="37"/>
-      <path d="M228 600 L228 376 A58 58 0 0 1 344 376 L344 600 Z"/>
-    </g>
-    <!-- Alfie (vorn mitte-links, ueberlagert Freddie leicht) -->
-    <g stroke="#fbf7f0" stroke-width="6" fill="#fbf7f0">
-      <circle cx="210" cy="310" r="38"/>
-      <path d="M150 600 L150 402 A60 60 0 0 1 270 402 L270 600 Z"/>
-    </g>
-    <g fill="#ab93c8">
-      <circle cx="210" cy="310" r="38"/>
-      <path d="M150 600 L150 402 A60 60 0 0 1 270 402 L270 600 Z"/>
-    </g>
-   </g>
   </g>
 </svg>
