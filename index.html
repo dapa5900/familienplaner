@@ -615,6 +615,12 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
   font:inherit;font-size:.95rem;line-height:1;font-style:normal;color:currentColor}
 .dpop .pen:hover{opacity:1}
 .dpop .drow .dedit{flex:1;font:inherit;color:var(--ink);border:1.5px solid var(--accent);background:var(--bg);border-radius:3px;padding:1px 5px;min-width:0}
+/* RUNDE 124: Zutaten-Entwurfszeile = klickbare Ganz-Zeile (Hand-Cursor + dezenter Hover wie die
+   Entwurfskarten) — sie öffnet den Vorrats-Popper (.dpop.ipop); kein direktes Schreibfeld mehr.
+   Duplikate pro Gericht gibt es nicht: vorhandene Zutaten sind im Popper markiert (drow.now) */
+li.draft.ingdraft{cursor:pointer}
+li.draft.ingdraft .draftlabel{color:var(--faint)}
+li.draft.ingdraft:hover .draftlabel,li.draft.ingdraft:hover .draftplus{color:var(--ink)}
 .qbtns .qyes{background:var(--band);color:var(--card)}
 .pmenu .phint{display:block;color:var(--muted);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 4px 6px}
 .prow{display:flex;align-items:center;gap:8px;padding:4px;border-radius:8px}
@@ -1214,6 +1220,25 @@ function applyStep(u,dir){
       return Promise.all(ps).then(function(){renderMeals();});
     }
     return applyTitle(redo?u.now:u.was);
+  }else if(u.kind==='ing-del'){
+    // RUNDE 124: Vorrats-Eintrag geloescht — ↶ stellt die Zeile wieder her (Wochen-Zutaten wurden
+    // nie angefasst), ↷ loescht erneut.
+    if(redo)return sbDelete('ingredients',u.row.id).then(function(){INGREDIENTS=INGREDIENTS.filter(function(x){return x.id!==u.row.id;});});
+    return sbUpsert('ingredients',u.row).then(function(){INGREDIENTS.push(Object.assign({},u.row));});
+  }else if(u.kind==='ing-rename'){
+    // RUNDE 124: Vorrats-Eintrag umbenannt (Stift im Popper oder Umbenennung einer Zutaten-Zeile) —
+    // ↶/↷ stellen Eintrag UND die gefuehrten Wochen-Zutaten um; ein offener Popper wird dafuer
+    // geschlossen (die Zeilenbeschriftung darin wuerde sonst altern).
+    closeDishPop();
+    function applyIngTitle(t){
+      const g=INGREDIENTS.find(function(x){return x.id===u.id;});
+      const ps=[];
+      if(g){g.label=t;g.at=new Date().toISOString();ps.push(sbUpsert('ingredients',Object.assign({},g)));}
+      (u.items||[]).forEach(function(l){const i=MEAL_ITEMS.find(function(x){return x.id===l.id;});
+        if(i){i.label=t;if(i.src_ing==null)i.src_ing=u.id;}ps.push(sbUpsert('mealitems',{id:l.id,label:t,src_ing:u.id}));});
+      return Promise.all(ps).then(function(){renderMeals();});
+    }
+    return applyIngTitle(redo?u.now:u.was);
   }else if(u.kind==='meal-swap'){
     // RUNDE 107: Ersetzen an vollem Tag — ↶: neues Gericht (+Zutaten) weg, altes samt Zutaten
     // zurueck; ↷: alte Zeile(n) weg, neue(n) wieder rein. Ein Schritt, beide Richtungen.
@@ -1609,10 +1634,12 @@ function alignInkCenters(root){
       set(ic,rc-_svgInkCenter(ic.querySelector('svg')));}
   });
   // 2) innere Entwurfszeilen (Tasks/Punkte/Zutaten/Personen): ＋ gegen Text-Mittellinie
+  //    (RUNDE 124: die Zutaten-Entwurfszeile hat kein Feld mehr — Referenz ist dann der Platzhalter-Text)
   (root.matches&&root.matches('li.draft,.padd')?[root]:root.querySelectorAll('li.draft,.padd')).forEach(function(row){
     const inp=row.querySelector('input'),pl=row.querySelector('.draftplus');
-    if(!inp||!pl||!inp.placeholder)return;
-    const rc=_capCenter(inp),pc=_glyphCenter(pl,'＋');
+    const ref=(inp&&inp.placeholder)?inp:row.querySelector('.draftlabel');
+    if(!ref||!pl)return;
+    const rc=_capCenter(ref),pc=_glyphCenter(pl,'＋');
     if(rc!=null&&pc!=null)set(pl,rc-pc);
   });
   // 3) Gericht-Popper: ＋ der neuen Zeile (RUNDE 116: Platzhalter „Name eingeben") gegen Text,
@@ -3898,6 +3925,198 @@ function renameDishEntry(g,v){
   if(links.length)renderMeals();
   fstatus('„'+was.slice(0,24)+'" umbenannt'+(links.length?' — auch das Wochen-Gericht':'')+' — ↶ stellt den alten Namen wieder her');
 }
+// ===== RUNDE 124: Zutaten-Vorrat (ingredients) + Popper an der Zutaten-Entwurfszeile =====
+// Pool-Muster wie die Gerichtsbibliothek: waechst automatisch (Neueingabe im Popper, Umbenennen
+// einer Zutaten-Zeile), Label eindeutig ueber lower(label)-Index. Titel-Tipp setzt die Zutat ins
+// Gericht — pro Gericht KEINE Duplikate (Nutzerentscheid): vorhandene Eintraege sind im Popper
+// markiert (fett), ein Tipp darauf ist nur ein Hinweis. Umbenennen fuehrt DENSELBEN Eintrag um:
+// alle Wochen-Zutaten darauf (src_ing; Altdaten ohne src_ing: Labelentsprechung) bekommen den
+// Namen — ein Undo-Schritt (ing-rename) in beide Richtungen. Das ✕ loescht hart nur den
+// Vorratseintrag; die Wochen-Zutaten bleiben (Muster dishes).
+let INGREDIENTS=[];
+function ingSort(a,b){return (a.label||'').localeCompare(b.label||'','de');}
+function loadIngredients(){
+  sbGet('ingredients?select=*').then(function(rows){INGREDIENTS=rows||[];}).catch(function(){});
+}
+function mealMaxIngOrd(mid){
+  let mx=0;MEAL_ITEMS.forEach(function(i){if(i.meal_id===mid&&i.ord>mx)mx=i.ord;});return mx;
+}
+// Steckt dieser Vorratseintrag schon in diesem Gericht? (src_ing; Altdaten: Labelentsprechung)
+function ingInMeal(g,mid){
+  const l=(g.label||'').trim().toLowerCase();
+  return MEAL_ITEMS.some(function(i){return i.meal_id===mid&&!i.hidden&&
+    (i.src_ing===g.id||(i.src_ing==null&&(i.label||'').trim().toLowerCase()===l));});
+}
+// Vorrat fortschreiben (KEIN Undo-Schritt — der Vorrat ist Bestand, nicht Inhalt): bestehendes
+// Label aktualisiert Zeit, neues Label legt einen Eintrag an. Gibt die Eintrags-id zurueck —
+// der Anlege-Weg schreibt sie als mealitems.src_ing auf die Zeile.
+function ingAutofill(label){
+  const t=(label||'').trim();if(!t)return null;
+  const nowIso=new Date().toISOString();
+  const g=INGREDIENTS.find(function(x){return (x.label||'').trim().toLowerCase()===t.toLowerCase();});
+  if(g){g.label=t;g.at=nowIso;sbUpsert('ingredients',g).catch(function(){});return g.id;}
+  const row={id:newId('z'),label:t,at:nowIso};INGREDIENTS.push(row);
+  sbUpsert('ingredients',row).catch(function(){});
+  return row.id;
+}
+// RUNDE 124: Popper an der Zutaten-Entwurfszeile eines Gerichts. Papeterie wie der Gericht-Popper:
+// Klasse dpop+ipop, haengt am selben DPOP — Draussen-Klick, Esc, Realtime-Sperre, Abbruch-Waechter
+// und die Popper-Ausrichtung (Block 3) wirken unveraendert (es gilt weiter: immer nur ein Popper offen).
+// Oben „Neue Zutat hinzufügen" (zweistufiges Rausklicken wie R114: leer = nichts, Feld zu;
+// Text = anlegen und schließen), darunter der Vorrat alphabetisch mit Titel/Stift/✕.
+function openIngPop(anchor,mid){
+  closePop();closePMenu();closeQPop();closeDishPop();
+  const m=MEALS.find(function(x){return x.id===mid;});if(!m)return;
+  const pop=document.createElement('div');pop.className='dpop ipop';
+  const h1=document.createElement('div');h1.className='dhead';h1.textContent='Neue Zutat hinzufügen';pop.appendChild(h1);
+  const nw=document.createElement('div');nw.className='dnew';
+  const plus=document.createElement('span');plus.textContent='＋';
+  const ninp=document.createElement('input');ninp.type='text';ninp.placeholder='Name eingeben';
+  nw.append(plus,ninp);
+  let newDone=false,newEsc=false;
+  function commitNew(){
+    if(newDone||newEsc)return;
+    const v=ninp.value.trim();
+    if(!v)return;                    // leer + Rausklicken = nichts, der Popper bleibt offen
+    newDone=true;
+    closeDishPop();addIngToMeal(m,v,true);
+  }
+  ninp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();commitNew();}
+    else if(e.key==='Escape'){newEsc=true;closeDishPop();}
+  });
+  ninp.addEventListener('blur',commitNew);
+  pop.appendChild(nw);
+  INGREDIENTS.slice().sort(ingSort).forEach(function(g){
+    const row=document.createElement('div');row.className='drow';row.dataset.zid=g.id;
+    const inMeal=ingInMeal(g,mid);
+    if(inMeal)row.classList.add('now'); // schon in diesem Gericht — Markierung statt Duplikat
+    const nm=document.createElement('span');nm.className='dname';nm.textContent=g.label;
+    const pen=document.createElement('button');pen.className='pen';pen.title='Name „'+(g.label||'').slice(0,40)+'" ändern — Enter speichert, Esc bricht ab';
+    pen.textContent='\u270E';
+    const del=document.createElement('button');del.className='del';del.title='„'+(g.label||'').slice(0,40)+'" aus dem Vorrat löschen — ↶ stellt ihn zurück';
+    row.append(nm,pen,del);
+    row.onclick=function(e){if(e.target.closest('button')||e.target.tagName==='INPUT')return;
+      if(inMeal){fstatus('„'+(g.label||'').slice(0,30)+'" ist schon in diesem Gericht');return;} // keine Duplikate (Nutzerentscheid)
+      closeDishPop();addIngToMeal(m,g.label,false,g);};
+    pen.onclick=function(e){e.stopPropagation();startIngRowRename(row,g);};
+    del.onclick=function(e){e.stopPropagation();deleteIng(g,row);};
+    pop.appendChild(row);
+  });
+  document.body.appendChild(pop);
+  // Verankerung wie der Gericht-Popper: unter dem Anker, seitlich geklemmt, klappt nach oben
+  const r=anchor.getBoundingClientRect();
+  const host=(anchor.closest&&anchor.closest('.info'))||anchor;
+  const w=Math.min(Math.max(190,host.getBoundingClientRect().width),window.innerWidth-16);
+  pop.style.width=w+'px';
+  pop.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+'px';
+  let top=r.bottom+6;
+  if(top+pop.offsetHeight>window.innerHeight-8)top=Math.max(8,r.top-pop.offsetHeight-6);
+  pop.style.top=top+'px';
+  DPOP=pop;
+  alignSoon(pop); // ＋ der Neu-Zeile + Stifte gegen die Titel ausmessen (Block 3)
+}
+// Eine Zutat ins Gericht (Vorrats-Einsatz oder Neueingabe) — optimistisch, EIN ↶-Schritt.
+// Die Neueingabe wandert in den Vorrat (Pool waechst automatisch, Nutzerentscheid); der
+// Einsatz frischt nur die Benutzung auf (at) — sortiert wird alphabetisch.
+function addIngToMeal(m,label,isNew,g){
+  const v=(label||'').trim();if(!v)return;
+  if(!isNew&&ingInMeal(g,m.id)){fstatus('„'+v.slice(0,30)+'" ist schon in diesem Gericht');return;}
+  const gid=isNew?ingAutofill(v):g.id;
+  const id=newId('mi');
+  const zeile={id:id,meal_id:m.id,label:v,ord:mealMaxIngOrd(m.id)+1,done:false,hidden:false,src_ing:gid};
+  MEAL_ITEMS.push(zeile); // optimistisch: Zeile sofort da, DB im Hintergrund
+  setUndo({kind:'create',table:'mealitems',id:id,row:zeile,label:'Zutat „'+v.slice(0,40)+'" '+(isNew?'anlegen':'einfügt')});
+  renderMeals();
+  const ps=[sbUpsert('mealitems',zeile)];
+  if(!isNew&&g)ps.push(sbUpsert('ingredients',Object.assign({},g,{at:new Date().toISOString()}))); // Benutzung merken
+  Promise.all(ps).then(function(){dishAutofill(m.title,mealItemLabels(m.id));}) // Zutaten-Snapshot der Bibliothek mitführen
+    .catch(function(){MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.id!==id;});renderMeals();});
+}
+function deleteIng(g,rowEl){
+  const copy=Object.assign({},g);
+  sbDelete('ingredients',g.id).then(function(){
+    INGREDIENTS=INGREDIENTS.filter(function(x){return x.id!==g.id;});
+    if(rowEl&&rowEl.parentNode)rowEl.remove();
+    setUndo({kind:'ing-del',row:copy,label:'„'+(copy.label||'').slice(0,40)+'" aus dem Vorrat gelöscht'});
+    fstatus('Vorratszutat „'+(copy.label||'').slice(0,24)+'" gelöscht — ↶ stellt sie zurück');
+  }).catch(function(){fstatus('Löschen fehlgeschlagen — keine Verbindung?');});
+}
+// Stift in der Vorratszeile: Inline-Umbenennen (Enter/Rausklicken speichert, Esc bricht nur die
+// Umbenennung ab — der Popper bleibt offen). Muster startRowRename (Gerichtsbibliothek).
+function startIngRowRename(rowEl,g){
+  if(rowEl.querySelector('input.dedit'))return;
+  const inp=document.createElement('input');inp.type='text';inp.className='dedit';
+  inp.value=g.label;inp.placeholder='Namen ändern — Enter speichert';
+  rowEl.replaceChild(inp,rowEl.querySelector('.dname'));inp.focus();inp.select();
+  let done=false,esc=false;
+  function label(t){
+    if(!rowEl.parentNode)return;
+    const s=document.createElement('span');s.className='dname';s.textContent=t;
+    rowEl.replaceChild(s,inp);
+  }
+  function commit(){
+    if(done||esc)return;done=true;
+    const v=inp.value.trim();
+    if(!v){label(g.label);fstatus('Leerer Name verworfen — nichts geändert');return;}
+    if(v===(g.label||'').trim()){label(g.label);return;}
+    if(INGREDIENTS.some(function(x){return x.id!==g.id&&(x.label||'').trim().toLowerCase()===v.toLowerCase();})){
+      label(g.label);fstatus('„'+v.slice(0,30)+'" gibt es schon — bitte anderen Namen');return;
+    }
+    if(!renameIngEntry(g,v)){label(g.label);return;} // Kollision im Gericht — rueckwaerts beschriften
+  }
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();commit();}
+    else if(e.key==='Escape'){esc=true;e.stopPropagation();label(g.label);} // nur die Umbenennung brechen, der Popper bleibt offen
+  });
+  inp.addEventListener('blur',commit); // Rausklicken = übernehmen (Muster Entwurfszeilen)
+}
+// Pool-Kaskade: Eintrag + alle Wochen-Zutaten darauf bekommen den neuen Namen — EIN Undo-Schritt.
+// Kollisionen (Nutzer: keine Duplikate im Gericht): der neue Name steht in einem betroffenen
+// Gericht schon als andere Zeile ⇒ nichts ändert sich, Hinweis. Gibt true zurück, wenn umbenannt.
+function renameIngEntry(g,v){
+  const was=(g.label||'').trim();
+  const led=MEAL_ITEMS.filter(function(i){return i.src_ing===g.id||(i.src_ing==null&&(i.label||'').trim().toLowerCase()===was.toLowerCase());});
+  const ids=new Set(led.map(function(i){return i.id;}));
+  const clash=led.some(function(i){return MEAL_ITEMS.some(function(x){return x.meal_id===i.meal_id&&!ids.has(x.id)&&!x.hidden&&
+    (x.label||'').trim().toLowerCase()===v.toLowerCase();});});
+  if(clash){fstatus('„'+v.slice(0,30)+'" ist schon in diesem Gericht — bitte anderen Namen');return false;}
+  const links=led.map(function(i){return {id:i.id,was:i.label};});
+  g.label=v;g.at=new Date().toISOString();
+  led.forEach(function(i){i.label=v;if(i.src_ing==null)i.src_ing=g.id;});
+  setUndo({kind:'ing-rename',id:g.id,was:was,now:v,items:links,
+    label:'Vorrat „'+was.slice(0,30)+'" → „'+v.slice(0,30)+'"'});
+  const ps=[sbUpsert('ingredients',Object.assign({},g))];
+  links.forEach(function(l){ps.push(sbUpsert('mealitems',{id:l.id,label:v,src_ing:g.id}));});
+  Promise.all(ps).then(function(){
+    const mids={};led.forEach(function(i){mids[i.meal_id]=true;});
+    Object.keys(mids).forEach(function(mid){const mm=MEALS.find(function(x){return x.id===mid;});
+      if(mm)dishAutofill(mm.title,mealItemLabels(mid));}); // Bibliotheks-Snapshots auffrischen
+  }).catch(function(){fstatus('Speichern fehlgeschlagen — bitte erneut versuchen.');});
+  if(links.length)renderMeals();
+  fstatus('„'+was.slice(0,24)+'" umbenannt'+(links.length?' — auch in '+links.length+' Gericht(en)':'')+' — ↶ stellt den alten Namen wieder her');
+  return true;
+}
+// Umbenennung einer Zutaten-ZEILE (Klick aufs Label) ist vorratsbewusst: der geführte Eintrag
+// (src_ing; sonst alte Labelentsprechung; sonst Anlage) wird über renameIngEntry umgeführt —
+// alle Wochen-Zutaten auf dem Eintrag ziehen mit (ein ↶-Schritt). Der neue Name ist ein ANDERER
+// Vorratseintrag ⇒ nichts (Verschmelzen wie bei dishes), Hinweis. Gibt true zurück, wenn gespeichert.
+function renameIngRow(it,v){
+  const old=(it.label||'').trim();
+  const other=INGREDIENTS.find(function(x){return (x.label||'').trim().toLowerCase()===v.toLowerCase();});
+  let g=it.src_ing?INGREDIENTS.find(function(x){return x.id===it.src_ing;}):null;
+  if(!g)g=INGREDIENTS.find(function(x){return (x.label||'').trim().toLowerCase()===old.toLowerCase();});
+  if(other&&(!g||other.id!==g.id)){fstatus('„'+v.slice(0,30)+'" gibt es schon — bitte anderen Namen');return false;}
+  if(!g){ // Name noch nicht im Vorrat: anlegen, nur diese Zeile zieht mit (Kaskade wäre leer)
+    const gid=ingAutofill(v);it.label=v;it.src_ing=gid;
+    sbUpsert('mealitems',{id:it.id,label:v,src_ing:gid}).then(function(){
+      const mm=MEALS.find(function(x){return x.id===it.meal_id;});if(mm)dishAutofill(mm.title,mealItemLabels(it.meal_id));
+    }).catch(function(){});
+    renderMeals();
+    return true;
+  }
+  return renameIngEntry(g,v);
+}
 function renderMeals(){
   const wrap=document.getElementById('meallist');
   if(!wrap)return;
@@ -3912,13 +4131,9 @@ function renderMeals(){
     // Tagen ohne Gericht; ein volles Tag bekommt keinen zweiten Entwurf mehr
     if(!MEALS.some(function(m){return m.day_key===d&&!m.hidden;}))wrap.appendChild(mealDraftCard(d));
   });
-  if(MEALFOCUS){
-    if(refocusAllowed()){ // RUNDE 83-Muster: nach Abbruch-Klick nicht nachfokussieren
-      if(MEALFOCUS.draft){/* RUNDE 107: die Entwurfskarte hat kein Feld mehr — Kette laeuft ins Zutat-Feld der neuen Gerichtskachel */const el=wrap.querySelector('.info[data-meal] li.draft input');if(el)el.focus();}
-      else{const el=wrap.querySelector('.info[data-meal="'+MEALFOCUS.item+'"] li.draft input');if(el)el.focus();}
-    }
-    MEALFOCUS=null;
-  }
+  // RUNDE 124: die Zutat-Entwurfszeile hat kein Schreibfeld mehr — die alte Nachfokus-Kette
+  // (Gericht anlegen → Zutat-Feld) entfällt; der Vorrats-Popper ist der neue Weg.
+  if(MEALFOCUS)MEALFOCUS=null;
   applyCollapsed();
   alignSoon(wrap); // RUNDE 115: ＋/Besteck-Icon/Platzhalter der ESSEN-Entwurfskarte + Zutat-Entwurfszeilen
 }
@@ -3942,21 +4157,17 @@ function mealCard(m){
   MEAL_ITEMS.filter(function(i){return i.meal_id===m.id&&!i.hidden&&!i.done;})
     .sort(function(a,b){return (a.ord||0)-(b.ord||0);})
     .forEach(function(it){ul.appendChild(mealItemRow(it,false));});
-  // Standige Entwurfszeile "Neue Zutat" (Keep-Stil wie die Punkte)
-  const dft=buildDraftRow(ul,'it','Neue Zutat',function(label){
-    let maxord=0;MEAL_ITEMS.forEach(function(i){if(i.meal_id===m.id&&i.ord>maxord)maxord=i.ord;});
-    const id=newId('mi');
-    const zeile={id:id,meal_id:m.id,label:label,ord:maxord+1,done:false,hidden:false};
-    MEAL_ITEMS.push(zeile); // optimistisch: Zeile sofort da, DB im Hintergrund
-    setUndo({kind:'create',table:'mealitems',id:id,row:zeile,label:'Zutat „'+label.slice(0,40)+'" anlegen'});
-    MEALFOCUS={item:m.id};renderMeals();
-    sbUpsert('mealitems',zeile).then(function(){dishAutofill(m.title,mealItemLabels(m.id));})  // RUNDE 106: Zutaten-Snapshot der Bibliothek mitführen
-      .catch(function(){
-        MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.id!==id;});
-        renderMeals();
-      });
-  });
-  if(MEALFOCUS&&MEALFOCUS.item===m.id){if(refocusAllowed())dft.querySelector('input').focus();MEALFOCUS=null;}
+  // RUNDE 124 (Nutzer): die Entwurfszeile ist kein direktes Schreibfeld mehr — eine klickbare
+  // Ganz-Zeile (Hand-Cursor, dezenter Hover wie die Entwurfskarten) mit ＋ und Platzhalter.
+  // Der Tipp öffnet den Zutaten-Vorrats-Popper; der Schreibfeld-Weg sitzt dort oben.
+  const dft=document.createElement('li');dft.className='it draft ingdraft';
+  const dsp=document.createElement('span');dsp.className='spacer';
+  const dpl=document.createElement('span');dpl.className='draftplus';dpl.textContent='＋';
+  const dl=document.createElement('span');dl.className='draftlabel';dl.textContent='Neue Zutat';
+  dft.append(dsp,dpl,dl);
+  dft.title='Zutat aus dem Vorrat wählen oder neu eingeben';
+  dft.addEventListener('click',function(e){e.stopPropagation();openIngPop(dft,m.id);}); // Doc-Fallback wuerde den frisch offenen Popper sonst sofort wieder schliessen
+  ul.appendChild(dft);alignSoon(dft); // RUNDE 124: ＋-Mittellinie gegen den Platzhaltertext (Gerät)
   card.appendChild(ul);
   // erledigte Zutaten — Umschaltzeile + Block wie in den Packkarten (Runde 43/48-Muster)
   const erledigte=MEAL_ITEMS.filter(function(i){return i.meal_id===m.id&&!i.hidden&&i.done;})
@@ -4088,7 +4299,12 @@ function attachMealItemLabel(lbl,it){
   lbl.addEventListener('blur',function(){
     lbl.contentEditable='false';
     const v=lbl.textContent.trim();
-    if(!cancelled&&v&&v!==it.label){it.label=v;fillLabel(lbl,v,null,true);sbUpsert('mealitems',{id:it.id,label:v}).then(function(){const mm=MEALS.find(function(x){return x.id===it.meal_id;});if(mm)dishAutofill(mm.title,mealItemLabels(it.meal_id));}).catch(function(){});}
+    if(!cancelled&&v&&v!==it.label){
+      // RUNDE 124: vorratsbewusste Umbenennung — der geführte Vorratseintrag (und alle
+      // Wochen-Zutaten darauf) ziehen mit, ein ↶-Schritt. Abgelehnt (Name existiert schon
+      // im Gericht oder als anderer Vorratseintrag) ⇒ Label zurücksetzen.
+      if(!renameIngRow(it,v))fillLabel(lbl,it.label,null,true);
+    }
     else fillLabel(lbl,it.label,null,true);
   });
 }
@@ -4669,6 +4885,7 @@ document.getElementById('redo').onclick=function(){
 loadPack();
 loadMeals(); // RUNDE 94: Essensplanung
 loadDishes(); // RUNDE 106: Gerichtsbibliothek (Selection-Popper am leeren Tag)
+loadIngredients(); // RUNDE 124: Zutaten-Vorrat (Selection-Popper an der Zutaten-Entwurfszeile)
 
 // ===== Live-Sync (Runde 64): Supabase Realtime per handgeschriebenem WebSocket — kein CDN, kein Fremdcode.
 // Aenderungen anderer Geraete ziehen den betroffenen Bereich nach (300 ms gedampft, pro Tabelle gefuehrt).
@@ -4763,7 +4980,7 @@ function rtConnect(){
   ws.onerror=function(){}; // auf onerror folgt onclose — dort passiert der Neustart
 }
 function rtResyncAll(){
-  loadTasks();loadPack();loadInfos();loadPeople();loadDays();loadMeals();loadDishes(); // RUNDE 106: Bibliothek frisiert sich beim Nachzug
+  loadTasks();loadPack();loadInfos();loadPeople();loadDays();loadMeals();loadDishes();loadIngredients(); // RUNDE 106/124: Bibliothek + Vorrat frisren sich beim Nachzug
   if(!rtSock||rtSock.readyState===2||rtSock.readyState===3)rtConnect();
 }
 // RUNDE 125 (Backlog 17a): Vor-Holen aus dem Hintergrund >=30 s zaehlt als neuer Besuch —

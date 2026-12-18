@@ -428,8 +428,11 @@ create table if not exists public.mealitems(
   label text,
   done boolean default false,
   ord int,
-  hidden boolean default false
+  hidden boolean default false,
+  src_ing text   -- RUNDE 124: ingredients.id, aus dem die Zutat eingesetzt/angelegt wurde;
+                 -- Umbenennen schreibt genau diesen Eintrag um (kein Duplikat im Vorrat)
 );
+alter table public.mealitems add column if not exists src_ing text; -- RUNDE 124 (Bestandstabellen)
 create index if not exists meals_day_idx on public.meals(day_key);
 create index if not exists mealitems_meal_idx on public.mealitems(meal_id);
 grant select, insert, update, delete on public.meals to anon;
@@ -488,3 +491,24 @@ select 'g_seed_'||m.id, m.title,
 from public.meals m
 where m.hidden is distinct from true
 on conflict (lower(title)) do nothing;
+
+-- RUNDE 124: ingredients = Zutaten-Vorrat (ESSEN). Wächst automatisch: jede neu angelegte oder
+-- umbenannte Zutat landet hier (label eindeutig über lower(label)-Index — Duplikate verschmelzen).
+-- Popper an der Zutat-Entwurfszeile: Titel antippen setzt die Zutat ins Gericht (Duplikate pro
+-- Gericht verboten — vorhandene Zeilen sind im Popper markiert), Stift benennt den Eintrag und
+-- alle Wochen-Zutaten darauf um, nacktes ✕ löscht nur den Vorratseintag (Wochen-Zutaten bleiben).
+-- at = letzte Änderung/Benutzung. Kein Realtime (der Popper lädt beim Öffnen, Seite beim Start).
+-- Neue Zeilen z<Zeitstempel>; Seed z_seed_<md5(lower(label))> aus allen je benutzten Zutaten.
+create table if not exists public.ingredients(
+  id text primary key,
+  label text,
+  at timestamptz default now()
+);
+create unique index if not exists ingredients_label_uniq on public.ingredients(lower(label));
+grant select, insert, update, delete on public.ingredients to anon;
+insert into public.ingredients(id,label,at)
+select 'z_seed_'||md5(lower(trim(mi.label))), min(mi.label), now()
+from public.mealitems mi
+where mi.label is not null and btrim(mi.label) <> ''
+group by lower(trim(mi.label))
+on conflict (id) do nothing;
