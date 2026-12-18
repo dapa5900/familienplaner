@@ -98,10 +98,11 @@ height:32px;display:inline-flex;align-items:center;justify-content:center;
 box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .tabpills button:hover{box-shadow:0 0 0 1px rgba(43,40,35,.8)}
 .tabpills button.on{background:var(--band);color:var(--card);border-color:var(--card)}
-/* RUNDE 132: fünf Tabs — auf dem Handy (<641px) stehen die Pills enger, damit alle fünf in eine Zeile passen:
-   Innenabstand 17→8 px, Zwischenraum 8→6 px. Real gemessen (dieselbe Regel am offenen Blatt): 350,7 px bei
-   390er Viewport (358 px Platz, 7 px Luft) und 412er (380 px Platz); Desktop bleibt unverändert */
-@media(max-width:640px){.tabpills{gap:6px}.tabpills button{padding:6px 8px}}
+/* RUNDE 132: fünf Tabs — auf dem Handy (<641px) füllt die Tab-Zeile die KOMPLETTE Kartenbreite darunter:
+   die Zeile bricht auf eigene Reihe (Basis 100 %), alle fünf Pills sind gleich breit (flex:1) und fluchten
+   links wie rechts exakt mit den Kacheln (barinner-Polster 16 px = wrap-Polster); Zwischenraum 6 px,
+   Innenabstand klein (Text bleibt zentriert), Typografie unverändert. Desktop bleibt wie bisher */
+@media(max-width:640px){.tabpills{flex:1 1 100%;gap:6px}.tabpills button{flex:1;min-width:0;padding:6px 4px}}
 /* Aktionen rechts: gleiche Zurueckhaltung wie der Karten-Caret, einfarbig grau */
 .baricons{margin-left:auto;display:flex;gap:8px;align-items:center}
 /* Runde 71: zwei Icon-Reihenfolgen — Desktop die alte (Person Kalender ↶ ↷ ▾): die
@@ -1137,6 +1138,10 @@ function renderUndo(){
 // ordsTo waehlt pro Richtung die neuen (redo) oder bisherigen (undo) Werte, applyDayOrds
 // schreibt sie in die DB und auf die DAYS-Eintraege
 function ordsTo(u,toNew){return (u.ords||[]).map(function(o){return {day_key:o.day_key,ord:toNew?o.nw:o.prev};});}
+// RUNDE 132: Rueckweg-Kopie einer Task-Zeile auf die echten DB-Spalten — das Modell haengt
+// zusaetzlich Anzeige-Felder an (z.B. `past`), und PostgREST lehnt unbekannte Schluessel mit
+// 400 (PGRST204) ab. created_at wird nie mitgeschickt (Default now() wie bei jedem Restore).
+function taskCols(t){return {id:t.id,day_key:t.day_key,label:t.label,done:!!t.done,who:t.who||null,ord:t.ord,hidden:!!t.hidden};}
 function applyDayOrds(u,pairs){
   pairs.forEach(function(p){const d=DAYS.find(function(x){return x.day_key===p.day_key;});if(d)d.ord=p.ord;});
   if(!pairs.length)return Promise.resolve();
@@ -1158,7 +1163,7 @@ function applyStep(u,dir){
         });
       }
       const saves=[sbUpsert('daynotes',u.row,'day_key')]
-        .concat((u.tasks||[]).map(function(t){return sbUpsert('tasks',t);}));
+        .concat((u.tasks||[]).map(function(t){return sbUpsert('tasks',taskCols(t));}));
       mineAddRows(u.tasks); // RUNDE 123c: vom Geraet wieder eingefügte Tasks => kein Neu-Ring
       return Promise.all(saves).then(function(){
         DAYS.push(Object.assign({},u.row));
@@ -1176,7 +1181,7 @@ function applyStep(u,dir){
           renderBoards();
         });
       }
-      const saves=[sbUpsert('boards',u.row)].concat((u.tasks||[]).map(function(t){return sbUpsert('tasks',t);}));
+      const saves=[sbUpsert('boards',u.row)].concat((u.tasks||[]).map(function(t){return sbUpsert('tasks',taskCols(t));}));
       mineAddRows(u.tasks); // R123c: vom Gerät wieder eingefügte Tasks => kein Neu-Ring
       return Promise.all(saves).then(function(){
         BOARDS.push(Object.assign({},u.row));
@@ -3631,7 +3636,7 @@ function boardDelButton(b){
   del.onclick=function(e){
     e.stopPropagation();
     const copy=Object.assign({},b);
-    const tasks=TASKS.filter(function(t){return t.day_key===b.id;}).map(function(t){return Object.assign({},t);});
+    const tasks=TASKS.filter(function(t){return t.day_key===b.id;}).map(taskCols);
     // RUNDE 126 (Backlog 18): die Kachel fadet aus, die Themen-Kacheln daneben rücken im Raster nach
     const cardEl=del.closest('.info');
     const fin=delRun([cardEl],function(){
@@ -5122,7 +5127,10 @@ function dayDelButton(div,key){
     const dr=DAYS.find(function(d){return d.day_key===key;});
     if(!dr)return;
     const dcopy=Object.assign({},dr);
-    const tasks=TASKS.filter(function(t){return t.day_key===key;}).map(function(t){return Object.assign({},t);});
+    // RUNDE 132-Nebenfix: das Modell traegt an Tasks das Anzeigefeld `past` (hat keine DB-Spalte) —
+    // ein Volldurchziehungs-Upsert mit `past` lehnt PostgREST mit 400 (PGRST204) ab. Sauber:
+    // Rueckweg-Zeilen auf die echten Spalten reduzieren.
+    const tasks=TASKS.filter(function(t){return t.day_key===key;}).map(taskCols);
     // RUNDE 126 (Backlog 18): die Tageskarte fadet aus (ihre Tasks mit), die Karten darunter rücken nach
     const fin=delRun([div],function(){
       DAYS=DAYS.filter(function(d){return d.day_key!==key;});

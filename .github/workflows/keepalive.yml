@@ -41,7 +41,7 @@ jobs:
           url="https://myecfezqculekkiovsyb.supabase.co/rest/v1"
           key="sb_publishable_0bXH0qv97WXWEyuec0aZKw_h37atRJn"   # oeffentlicher Publishable-Key (steht in index.html)
           stamp=$(date -u +%Y-%m-%d_%H%M)
-          for t in daynotes tasks items lists cards people meals mealitems dishes ingredients; do
+          for t in daynotes tasks items lists cards people meals mealitems dishes ingredients boards; do
             rows=$(curl -sS --max-time 30 -H "apikey: $key" -H "Authorization: Bearer $key" -H "cache-control: no-store" "$url/$t?select=*")
             if ! echo "$rows" | jq -e 'type=="array"' >/dev/null 2>&1; then
               echo "::error::Schnappschuss $t: unerwartete Antwort (kein JSON-Array)"; exit 1
@@ -58,7 +58,7 @@ jobs:
           pcode=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 -X DELETE \
             -H "apikey: $key" -H "Authorization: Bearer $key" "$url/backups?at=lt.$cutoff")
           echo "Aufraeumen aelter 14 Tage -> HTTP $pcode"
-          echo "Schnappschuesse $stamp: 9 Tabellen gespeichert, Aufraeumen HTTP $pcode (Wiederherstellung: Rezept in docs/hermes-api.md)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Schnappschuesse $stamp: 11 Tabellen gespeichert, Aufraeumen HTTP $pcode (Wiederherstellung: Rezept in docs/hermes-api.md)" >> "$GITHUB_STEP_SUMMARY"
       - name: Abraum tagesgebundener Inhalt (Aufbewahrung 60 Tage)   # RUNDE 100: nur daynotes + tasks mit ISO-day_key aelter als 60 Tage; niemals Zukunfts-Tage. Packlisten/Gerichte/Personen/Infos bleiben langfristig (Infos loescht der Nutzer per Hand). Laeuft bewusst NACH dem Schnappschuss — das Fangnetz (14 Tage) enthaelt den Bestand immer vor dem Abraum.
         run: |
           set -u

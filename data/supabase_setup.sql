@@ -512,3 +512,25 @@ from public.mealitems mi
 where mi.label is not null and btrim(mi.label) <> ''
 group by lower(trim(mi.label))
 on conflict (id) do nothing;
+
+-- RUNDE 132: boards = Themen-Kacheln des TASKS-Tabs (Aufgaben ohne Wochentag).
+-- Tasks haengen an tasks.day_key = boards.id (Spalte ist freier Text, kein DDL an tasks noetig;
+-- Muster meals.day_key = Wochenposition). board-ids b<Zeitstempel>. Die 60-Tage-Abraum-Filter im
+-- Keepalive-Workflow (day_key >= 1900-01-01 AND < cutoff) treffen 'b…' per Stringvergleich nie.
+-- Titel umbenennbar, info = Agenda-artiger Notizblock, color wie ueberall, ord = Kartenreihenfolge.
+create table if not exists public.boards(
+  id text primary key,
+  title text,
+  info text,
+  color text,
+  ord int default 0,
+  hidden boolean default false
+);
+grant select, insert, update, delete on public.boards to anon;
+alter table public.boards replica identity full;
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='boards') then
+    execute 'alter publication supabase_realtime add table public.boards';
+  end if;
+end $$;
