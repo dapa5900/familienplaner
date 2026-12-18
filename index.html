@@ -277,14 +277,16 @@ i.who{cursor:pointer}
    Gericht-Kacheln sind .info (looken/getönt wie die Pack-/Info-Kacheln), Zutaten erben die Basis-li-Regel.
    Die Kopfzeile "MO…SO" sitzt wie ein Kachelkopf (Versalien, 1,1rem) — ohne Kasten, ohne Pflege. */
 .meallist{display:block}
-/* RUNDE 135 (Nutzer): die Wochentags-Koepfe sind als sichtbare Zeilen entfallen — der Trenner
-   bleibt als unsichtbare Strukturmarke im Fluss (Zonen-Grenze fuer Drag/Tausch; commitMealOrder
-   und die Live-Vorschau lesen den Tag weiterhin aus ihm). Der sichtbare Wochentag lebt jetzt als
-   Prefix (.wdtag) im Kachelkopf bzw. auf der Entwurfskarte — er wird je Render aus der Zone
-   abgeleitet und wandert beim Drag live mit. */
-.mealday{height:0;margin:0;padding:0;font-size:0;line-height:0;color:transparent}
+/* RUNDE 135 (Nutzer): die Wochentags-Koepfe waren als sichtbare Zeilen entfallen — der Trenner
+   blieb als unsichtbare Strukturmarke im Fluss, der Tag lebte als Prefix (.wdtag) im Kachelkopf.
+   RUNDE 144 (Nutzer: „lass uns die Tage doch wieder aus den Kacheln nehmen, das hat besser
+   geklappt"): die Koepfe Mo–So sind zurueck — linksbündige Trennzeile im alten Look vor 135
+   (Versalien 1,1rem wie die Kachelkoepfe, ohne Kasten, nicht pflegbar); dataset.day bleibt
+   Zonen-Grenze fuer Drag/Tausch, commitMealOrder und die Live-Vorschau lesen den Tag aus ihm.
+   Der Prefix (.wdtag) entfaellt — Gerichtnamen starten wieder direkt nach Caret/Farb-Kasten auf
+   einheitlicher Textkante, die Live-Umbeschriftung beim Drag entfaellt ersatzlos. */
+.mealday{font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px;padding-left:3px}
 .meallist>.mealday:first-child{margin-top:0}
-.wdtag{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);flex:none}
 .meallist .info h4{font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
 .warn{color:#9a6b00}
 /* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
@@ -855,19 +857,30 @@ pastBtn.onclick = () => {
 };
 applyPast();
 
-// ===== RUNDE 140 (Nutzer): Entwurfsfeld ins obere Drittel =====
+// ===== RUNDE 140 (Nutzer): Entwurfsfeld ins obere Drittel — RUNDE 142 neu verankert =====
 // Ist ein Entwurfsfeld (Dauer-Entwurfszeile, Entwurfskarte Liste/Kachel/Thema) aktiv, schiebt die
-// Seite den Stand so, dass die Obergrenze des Feldes auf Höhe eines Drittels der sichtbaren Höhe
-// liegt — die Handy-Tastatur hat darunter Platz und der Nutzer sieht, was er tippt. Nie höher als
-// direkt unter die klebrige Leiste; liegt das Feld schon im Band (oder darüber), passiert nichts.
-// Nachjustiert wird ein zweites Mal, sobald die sichtbare Höhe sich ändert (Tastatur geht auf).
+// Seite den Stand so, dass die Obergrenze des Feldes auf Höhe von 40 % der sichtbaren Höhe liegt
+// (RUNDE 141 Nutzer-Wunsch: etwas tiefer als ein Drittel) — die Handy-Tastatur hat darunter Platz
+// und der Nutzer sieht, was er tippt. Nie höher als direkt unter die klebrige Leiste; liegt das
+// Feld schon im Band (oder darüber), passiert nichts.
+// RUNDE 142 (Nutzer: „wenn das Feld schon oben ist, springt es beim Reinklicken aus dem View"):
+// das Ziel sitzt IM DOKUMENT (offsetTop-Aufstieg, Muster rectOf aus R92 — transform-frei), nicht
+// als Momentaufnahme im Viewport. Der Browser rollt beim Fokus selbst ein und die Tastatur schubst
+// die Seite — wer dann absolute Viewport-Werte nachrechnet, zieht das Feld über den Rand. Das
+// Dokument-Ziel ist davon unabhängig, und jeder Frame der sanften Bewegung setzt von der JEWILIG
+// aktuellen Position auf dasselbe Ziel neu an (convergiert statt zurückzuziehen).
 // Wahrend eines Karten-/Zeilen-Zugs greift der Helfer nicht; Popper-Schreibfelder (Gericht/Zutat/
 // Person) sind bewusst ausgenommen — ihr Popper wuerde sonst unter dem Scrollen mitwandern.
 let REVEAL_EL=null,REVEAL_RAF=0,REVEAL_VV=0,REVEAL_T=0,REVEAL_PAD=0;
 function revealPad(p){ // RUNDE 140: Luft am Blattende — ohne sie liesse sich ein Feld ganz unten
-  p=Math.max(0,Math.round(p));                       // nie unters obere Drittel schieben
+  p=Math.max(0,Math.round(p));                       // nie unters Ziel schieben
   if(p===REVEAL_PAD)return;
   REVEAL_PAD=p;document.body.style.paddingBottom=p?p+'px':'';
+}
+function docTopOf(el){ // RUNDE 142: Position im Dokument (offsetTop-Aufstieg, FLIP-/Transform-fest)
+  let y=0,node=el;
+  while(node){y+=node.offsetTop;node=node.offsetParent;}
+  return y;
 }
 function revealField(inp){
   if(!inp||!inp.isConnected)return;
@@ -875,23 +888,30 @@ function revealField(inp){
   const bar=document.querySelector('.tabs');
   const barB=bar?bar.getBoundingClientRect().bottom:0;
   const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
-  const r=inp.getBoundingClientRect();
-  const line=Math.max(barB+12,Math.round(vh/3));
-  const delta=Math.round(r.top-line);
-  if(delta<12)return;                                    // schon im Band (oder darueber): nichts tun
-  const y0=window.scrollY;
+  const line=Math.max(barB+12,Math.round(vh*0.4));       // RUNDE 141: 1/3 -> 40 % der sichtbaren Höhe
+  const docTop=docTopOf(inp);
+  const delta=Math.round(docTop-window.scrollY-line);
+  if(delta<12)return;              // schon im Band (oder darueber): nie nach unten schieben
+  if(delta>vh)return;              // Mess-Ausreisser: ueber eine volle Bildschirmhoehe waere ein Sprung
+  // Luft am Blattende IDMPOTENT: sie wird aus dem Dokument-Ziel berechnet — der scrollHeight
+  // enthaelt das schon gesetzte Polster, ein zweiter Pass legt also nichts mehrfach nach (RUNDE 142).
   let maxY=Math.max(0,document.documentElement.scrollHeight-vh);
-  if(y0+delta>maxY)revealPad(REVEAL_PAD+(y0+delta-maxY)); // Blatt strecken, damit es hochrollbar wird
+  const wantY=docTop-line;
+  if(wantY>maxY)revealPad(REVEAL_PAD+(wantY-maxY));     // Blatt strecken, damit es hochrollbar wird
   maxY=Math.max(0,document.documentElement.scrollHeight-vh);
-  const y1=Math.min(y0+delta,maxY);
-  if(y1===y0)return;
+  const y1=Math.min(wantY,maxY);
+  if(y1===window.scrollY)return;
   if(REDUCED_MOTION.matches){window.scrollTo(0,y1);return;}   // Dauer/Kurve wie die Motion-Token
   cancelAnimationFrame(REVEAL_RAF);
-  const t0=performance.now(),DUR=MS_S;
-  (function start(){REVEAL_RAF=requestAnimationFrame(function step(now){
-    const p=Math.min((now-t0)/DUR,1),e=1-Math.pow(1-p,3);     // ease-out, Muster Nach-oben-Knopf
-    window.scrollTo(0,Math.round(y0+(y1-y0)*e));
-    if(p<1)REVEAL_RAF=requestAnimationFrame(step);
+  // RUNDE 142: weiches NACHFAHREN zum Dokument-Ziel — jeder Frame startet von der aktuellen
+  // Position. Ein gleichzeitiger Fremd-Schub (native Einrollung, Tastatur, Nutzer) wird nicht auf
+  // einen alten absoluten Wert zurueckgezogen, sondern laeuft mit und convergiert.
+  const t0=performance.now(),DUR=MS_S*2;
+  (function start(){REVEAL_RAF=requestAnimationFrame(function step(){
+    const y=window.scrollY,gap=y1-y;
+    if(Math.abs(gap)<1||performance.now()-t0>DUR){window.scrollTo(0,y1);return;}
+    window.scrollTo(0,Math.round(y+gap*0.35));
+    REVEAL_RAF=requestAnimationFrame(step);
   });})();
 }
 function revealResync(){
@@ -899,8 +919,10 @@ function revealResync(){
 }
 function revealSchedule(t){
   REVEAL_EL=t;
-  // Der Browser rollt das Feld selbst ein (erst im/nach dem Fokus-Takt) — Messen WURF davor wäre
-  // falsch, also zwei Pässe: bald (rAF) und einer, nachdem das native Einrollen sitzen muss.
+  // Zwei Pässe (rAF + 150 ms): der Browser rollt beim Fokus selbst ein — da der Zielwert seit
+  // RUNDE 142 dokument-verankert ist, kann kein Pass mehr daran vorbeirechnen; der zweite Pass
+  // sitzt nur noch als Sicherheitsnetz NACH dem nativen Einrollen (delta-Regel: er schiebt nie
+  // nach unten, wenn das Feld inzwischen hoeher steht).
   requestAnimationFrame(function(){if(REVEAL_EL===t)revealField(t);});
   setTimeout(function(){if(REVEAL_EL===t&&document.activeElement===t)revealField(t);},150);
 }
@@ -977,8 +999,12 @@ document.addEventListener('touchstart',function(e){
   // mitlaufen (das gedämpfte Panel-Follow ließ auf dem Handy „die ganze Seite" wackeln)
   const tg=e.target;
   if(tg&&tg.closest&&tg.closest('.handle')){swp=null;return;}
-  const el=document.activeElement;
-  if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.isContentEditable)){swp=null;return;}
+  // RUNDE 143 (Nutzer: „swipen zu anderen Tabs sollte auch möglich sein, wenn man gerade was
+  // eintippt — aktuelle Eingabe wird übernommen"): die Schreibfeld-Sperre entfällt. Der Wisch
+  // startet jetzt auch IN Feldern/Editoren; beim erfolgreichen Wechsel wird das aktive Feld vor
+  // dem Umschalten den Fokus entlassen — der Rausfokus legt über die bestehenden Commit-Handler
+  // an (kein eigener Speicher-Code, kein Undo-Schritt). Unter der Schwelle bleibt alles wie
+  // bisher: Panel federt zurück, das Feld bleibt aktiv (Cursor-Setzen funktioniert weiter).
   if(document.querySelector('.swatches,.pmenu,.calpop,.dpop')){swp=null;return;}
   const t=e.touches[0];
   swp={x:t.clientX,y:t.clientY,t:Date.now()};
@@ -1018,6 +1044,11 @@ document.addEventListener('touchend',function(e){
   if(Math.abs(dx)<SWIPE_DX||Math.abs(dx)<SWIPE_RATIO*Math.abs(dy)){panelRelease(p);return;}
   const i=TABS.indexOf(TAB)+(dx<0?1:-1);
   if(i<0||i>=TABS.length){panelRelease(p);return;}                   // an den Enden: nichts
+  // RUNDE 143: der Wechsel übernimmt die aktuelle Eingabe — Rausfokus vor dem Umschalten löst
+  // die bestehenden Commit-Handler aus (Entwurfszeile legt an, Editor speichert) und nimmt die
+  // Blatt-Luft aus Runde 140 über den regulären focusout-Mechanismus zurück.
+  {const a=document.activeElement;
+   if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)){try{a.blur();}catch(err){}}}
   /* RUNDE 134b (Nutzer: „Der Fade gefällt mir nicht"): kein Auslauf und kein Ausblenden am
    alten Panel — der Wechsel ist hart, aber OHNE den R134-Ruck: der Follow-Versatz wird erst
    geloescht, nachdem applyTab den alten Panel bereits ausgeblendet hat (display:none), also
@@ -1773,6 +1804,17 @@ document.addEventListener('pointerdown',function(e){
   // dem Handy genau der Fall „Nutzer anlegen, dann Farbton/Loeschen — Menue geht einfach zu".
   const box=(u.el.closest&&u.el.closest('.pmenu,.calpop,.swatches,.dpop'))||u.el;
   if(box.contains(e.target)){ABORT=null;return;} // innerhalb der aktiven UI: ganz normal
+  // RUNDE 141 (Nutzer: „Tastatur geht immer noch weg"): trifft der DRUCK eine Entwurfszeile oder
+  // -karte und ist das aktive Feld selbst ein Entwurfsfeld, ist das KEIN Abbruch — der eigene
+  // mousedown-Handler der Zeile/Karte setzt den Fokus schon beim Druck (preventScroll), die
+  // Tastatur wandert direkt auf das neue Feld, statt erst beim Loslassen hinterhergeholt zu
+  // werden. Der Rausfokus des alten Feldes legt wie üblich an; für alles andere (Kartenköpfe,
+  // Popper, andere Kacheln, Rausklick ins Leere) gilt der Abbruch-Wächter unverändert (R82).
+  if(u.kind==='field'&&u.el.classList&&u.el.classList.contains('draftinput')&&
+     e.target.closest&&e.target.closest('li.draft,.info.listdraft,.info.boarddraft,.info.irowdraft')){
+    FOCDRAFT=Date.now();          // Kette: der Nachfokus des Nachbaus ist gewollt (refocusAllowed)
+    ABORT=null;return;
+  }
   ABORT={kind:u.kind,el:u.el,box:box,t:Date.now()};
   // RUNDE 83: der Abdruck selbst soll GAR nichts auslösen — preventDefault am pointerdown
   // verhindert Fokus ins Schreibfeld („Neuer Task“ wurde mitauserwählt), Textauswahl,
@@ -4225,9 +4267,9 @@ function longPressCardDrag(card,sel,apply,sepSel){
       const v=liveSwap.victimEl,vn=liveSwap.victimNext;
       if(vn&&vn.parentNode===wrap)wrap.insertBefore(v,vn);else wrap.appendChild(v);
       // RUNDE 135b (Nutzer: „beim Draggen über mehrere Tage kommt Durcheinander"): der
-      // Zurueckgestellte bekam seinen Zonen-Tag nie zurueck — er stand mit geliehenem Tag
-      // (z.B. „Mo") in seiner alten Zone. liveSwap.day ist sein Stamm-Tag: zuruecksetzen.
-      const vt=v.querySelector('.wdtag');if(vt)vt.textContent=MEAL_WDAY[liveSwap.day]||'';
+      // Zurueckgestellte bekam seinen Zonen-Tag nie zurueck — er stand mit geliehenem Tag in
+      // seiner alten Zone. RUNDE 144: der Tag ist wieder die Kopfzeile der Zone — zurueck an die
+      // Heim-Stelle genuügt; liveSwap.day bleibt als Stamm-Tag der Markierung.
       liveSwap=null;
     }
     // RUNDE 135c (Nutzer): Tausch-Ausfuehrung aus dem place()-Block herausgelöst — sie wird
@@ -4250,7 +4292,8 @@ function longPressCardDrag(card,sel,apply,sepSel){
       liveSwap={victimEl:vic,victimNext:vn,day:pday};
       if(homeNext&&homeNext.parentNode===wrap)wrap.insertBefore(vic,homeNext);
       else wrap.appendChild(vic);
-      const vt=vic.querySelector('.wdtag');if(vt)vt.textContent=MEAL_WDAY[liveSrc]||'';
+      // RUNDE 144: keine Prefix-Umbeschriftung mehr — das verdraengte Gericht steht an der
+      // Heim-Stelle des gezogenen, der Kopf der Zone darunter zeigt seinen (neuen) Tag.
     }
     // x,y = Dokumentkoordinaten der Geist-Mitte (RUNDE 92/93 — die sichtbare Position der
     // gezogenen Kachel, nicht der nackte Zeiger); entschieden wird ausschliesslich gegen den Cache
@@ -4291,13 +4334,8 @@ function longPressCardDrag(card,sel,apply,sepSel){
           },SWAP_DWELL_MS);
         }
       }
-      // RUNDE 135 (Nutzer-Wunsch): Live-Beschriftung — der Wochentags-Prefix wird von der Zone
-      // geliehen und wandert mit: die gezogene Kachel zeigt den Tag der Einfuegestelle. Das
-      // live verdraengte Gericht beschriftet doSwap (135c); revertSwap (135b) stellt zurueck.
-      if(sepSel){
-        const zt=card.querySelector('.wdtag');
-        if(zt){const zday=swapDayOfPh();zt.textContent=zday?(MEAL_WDAY[zday]||''):zt.textContent;}
-      }
+      // RUNDE 144: die Live-Beschriftung des Wochentags-Prefixes entfaellt ersatzlos — der Tag
+      // einer Kachel ist wieder allein die Kopfzeile der Zone, die beim Tausch mitwandert.
       lastMove={el:ref.el,x:x,y:y};lastSide=before;
       flipPlay();
       posGhost();                            // RUNDE 83: nach dem Umbruch am Zeiger festhalten
@@ -5011,9 +5049,10 @@ function renderMeals(){
   if(!wrap)return;
   wrap.innerHTML='';
   MEAL_DAYS.forEach(function(d){
-    // RUNDE 135: Kopf ohne Text — nur noch unsichtbare Zonenmarke (dataset.day bleibt Grundlage
-    // fuer Drag, Tausch-Vorschau und Commit)
+    // RUNDE 144: Kopf mit Text — sichtbare linksbündige Tages-Trennzeile (dataset.day bleibt
+    // Grundlage fuer Drag, Tausch-Vorschau und Commit)
     const h=document.createElement('div');h.className='mealday';h.dataset.day=d;
+    h.textContent=MEAL_WDAY[d];
     wrap.appendChild(h);
     MEALS.filter(function(m){return m.day_key===d&&!m.hidden;})
       .sort(function(a,b){return (a.ord||0)-(b.ord||0);})
@@ -5032,8 +5071,7 @@ function mealCard(m){
   if(m.color)card.dataset.color=m.color;
   const head=document.createElement('div');head.className='packhead';
   const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
-  // RUNDE 135: Wochentags-Prefix im Kopf — aus der Zone abgeleitet, nie editierbar, nie in der DB
-  const wd=document.createElement('span');wd.className='wdtag';wd.textContent=MEAL_WDAY[m.day_key]||'';
+  // RUNDE 144: kein Wochentags-Prefix mehr im Kopf — der Tag steht wieder als Kopfzeile ueber der Zone
   const h4=document.createElement('h4');h4.textContent=m.title;h4.title='Klicken zum Umbenennen';
   const del=mealDelButton(m);
   const cbtn=colorButton(card,'meals',function(){return m.id;},function(){return m.color||null;},function(c){m.color=c;},
@@ -5044,7 +5082,7 @@ function mealCard(m){
   };
   attachMealTitle(h4,m);
   initMealLongPress(card);
-  head.append(caret,cbtn,wd,h4,del);card.appendChild(head);
+  head.append(caret,cbtn,h4,del);card.appendChild(head);
   const ul=document.createElement('ul');
   MEAL_ITEMS.filter(function(i){return i.meal_id===m.id&&!i.hidden&&!i.done;})
     .sort(function(a,b){return (a.ord||0)-(b.ord||0);})
@@ -5226,8 +5264,7 @@ function mealDraftCard(d){
       +'<rect x="7.4" y="6.1" width="1.2" height="7.4" rx="0.6" fill="currentColor" stroke="none"/></g>'
     +'</svg>';
   const lb=document.createElement('span');lb.className='draftlabel';lb.textContent='Neues Gericht';
-  const wd=document.createElement('span');wd.className='wdtag';wd.textContent=MEAL_WDAY[d]||''; // RUNDE 135: Prefix zeigt, welcher Tag hier offen ist
-  card.append(wd,pl,ic,lb);
+  card.append(pl,ic,lb); // RUNDE 144: kein Tages-Prefix mehr — der Tag steht als Kopfzeile ueber der Zone
   card.addEventListener('click',function(e){e.stopPropagation();openDishPop(card,d);}); // stopPropagation: der Doc-Fallback wuerde den frisch offenen Popper sonst sofort wieder schliessen
   return card;
 }
