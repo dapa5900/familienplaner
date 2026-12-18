@@ -241,12 +241,8 @@ i.who{cursor:pointer}
 /* RUNDE 125 (Nutzer: Agenda pro Tag): Tages-Agenda (daynotes.info) — editierbarer Block zwischen
    Tageskopf und Tasks; Look identisch zum Info-Block, Textkante 69px wie Datum/Task-Labels
    (1px Rand + 13px Polster + 55px Einzug), ohne Kasten — Karten-Geometrie bleibt unveraendert */
-.dayagenda{white-space:pre-line;margin:0 6px 18px 0;padding:1px 3px 8px 55px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative} /* Korrektur i (Nutzer): Text links buendig wie Headline/Task-Labels (padding-left 55px = die alte 69px-Flucht ab Kartenaußenkante, Diff 0 gemessen); rechts Ende auf der Senkrechten des Kopf-✕-Kastens (6px Einzug + 3px Polster = 9px ab Karteninnenkante); 18px Unterabstand zu den Tasks, die 2px-Trennlinie mittig darin (8/8) */
-/* Korrektur i oben: bei nicht leerer Agenda spiegelt eine 2px-Linie den unteren Trenner — der Block
-   wird als eigenflaechiger Abschnitt lesbar. Randkopf-Abstand 8px (kollabiert mit dem 6px des Kopfes),
-   2px Linie (border-top), 8px bis zum Text. Leere Agenda (Platzhalter) bleibt ohne jede Linie */
-.dayagenda:not(.empty){margin-top:8px;border-top:2px solid #e3dbd0;padding-top:8px}
-/* RUNDE 126 (Variante A) + Korrekturen b/c/g/h/i: der 2px-Akzentstrich sitzt seit Korrektur i
+.dayagenda{white-space:pre-line;margin:0 6px 18px 0;padding:1px 3px 8px 55px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative} /* Korrektur i (Nutzer): Text links buendig wie Headline/Task-Labels (padding-left 55px = die alte 69px-Flucht ab Kartenaußenkante, Diff 0 gemessen); rechts Ende auf der Senkrechten des Kopf-✕-Kastens (6px Einzug + 3px Polster = 9px ab Karteninnenkante); 18px Unterabstand zu den Tasks, die 1px-Trennlinie mittig darin (Korrektur j) */
+/* RUNDE 126 (Variante A) + Korrekturen b/c/g/h/i/j: der 2px-Akzentstrich sitzt seit Korrektur i
    zentriert unter der Kaestchen-Spalte — seine Mitte fluchtet mit der Mitte der Abhak-Kaestchen
    und dem Farb-Kasten im Kartenkopf (Achse cx, Diff 0 gemessen; left 33px ab Blockrand =
    Kaestchenmittelpunkt minus halbe Strichbreite); der Agendatext startet seit Korrektur i auf
@@ -254,15 +250,17 @@ i.who{cursor:pointer}
    Rechts (Korrektur g, Nutzer: volle Breite): margin-right 6px + 3px Innenpolster = das Textende
    sitzt auf der Senkrechten des Kopf-✕-Kastens (9px ab Karteninnenkante; die Zeilen-✕ und der
    Umschalt-✕ fluchten bereits auf derselben Linie, Diff 0) — Mobil-Ausnahme entfallen.
-   Trennlinien (Korrektur i): oben + unten, randbreit von der Caret-Spalte (0) bis 3px vor dem
-   Blockrand (= ✕-Kasten-Senkrechte), 2px DURCHGEHEND #e3dbd0 (Nutzer: die 1px-gestrichelte war
-   kaum zu erkennen) — oben 8px unter dem Kopf + 8px bis zum Text (border-top), unten mittig im
-   18px-Unterabstand (bottom -10px: 8px ueber der Linie, 8px darunter bis zur Task-Zeile).
+   Trennlinie (Korrektur j, Nutzer): die OBERE Linie aus 126i ist entfallen (gefiel nicht;
+   Kopf-Abstand wieder 6px ohne Linie) — es bleibt nur die UNTERE, randbreit von der Caret-Spalte
+   (0) bis 3px vor dem Blockrand (= ✕-Kasten-Senkrechte), jetzt 1px DURCHGEHEND im selben Ton wie
+   der Akzentstrich (var(--faint) — 126i hatte 2px #e3dbd0, der Nutzer wollte duenner + einheitlich
+   mit dem senkrechten Strich) — mittig im 18px-Unterabstand (bottom -9px: 8px ueber der Linie,
+   9px darunter bis zur Task-Zeile; exakte Mitte ginge bei 1px nur mit halben Pixwerten).
    Leere Agenda traegt keine Linie. Bewusst ausschliesslich ganzzahlige, moeglichst gerade
    Pixwerte (Prozent rechnete Kommawerte — darum 126e zurueck auf absolute Werte) */
 .dayagenda::before{content:'';position:absolute;left:33px;top:1px;bottom:1px;width:2px;background:var(--faint)}
-/* Korrektur i: untere Trennlinie randbreit, mittig im 18px-Unterabstand (bottom -10px); entfaellt bei leerer Agenda */
-.dayagenda:not(.empty)::after{content:'';position:absolute;left:0;right:3px;bottom:-10px;border-bottom:2px solid #e3dbd0}
+/* Korrektur j: untere Trennlinie randbreit, 1px im Ton des Akzentstrichs, mittig im 18px-Unterabstand (bottom -9px); entfaellt bei leerer Agenda */
+.dayagenda:not(.empty)::after{content:'';position:absolute;left:0;right:3px;bottom:-9px;border-bottom:1px solid var(--faint)}
 .dayagenda[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
 .dayagenda.empty{color:var(--faint)}
 .dayagenda a{color:inherit}
@@ -3128,6 +3126,19 @@ function normBullets(s){
       .replace(/([^\n])[ \t]+([-*])[ \t]+(?!\d)/g,'$1\n$2 ');
   }).join('');
 }
+// RUNDE 126j (Nutzer: "alle Punkte … immer mit Bullet Points automatisch versehen"):
+// Anzeigen-Dekor fuer die Tages-Agenda — jede nicht leere Zeile bekommt "· " vorangestellt,
+// sofern sie nicht schon mit einem Punkt beginnt. Nie in der Datenbank, nie im Editor
+// (Muster 📅/📍-Vorzeichen: reine Anzeige). So sehen Hermes-Zeilen, Altbestand und eingefuegter
+// Text genauso bepunktet aus wie manuell getippte (deren Enter bereits "· " einfuegt).
+function agDecorBullets(s){
+  if(!s)return s;
+  return s.split('\n').map(function(line){
+    if(!line.trim())return line;
+    if(/^\s*[·•‣]/.test(line))return line;
+    return '\u00b7 '+line;
+  }).join('\n');
+}
 function dayAgCal(info,key){
   const dr=DAYS.find(function(d){return d.day_key===key;});
   return calEvent(info,(dr?dr.title:key)+' — Tagesagenda','');
@@ -3137,7 +3148,7 @@ function attachDayInfo(el,key){
   const dr=DAYS.find(function(d){return d.day_key===key;});
   const info=dr?(dr.info||''):'';
   el.classList.remove('empty');
-  if(info){fillLabel(el,normBullets(info),dayAgCal(info,key));el.title='Klicken zum Bearbeiten';} // RUNDE 126i: Anzeige mit Bullet-Zeilen
+  if(info){fillLabel(el,agDecorBullets(normBullets(info)),dayAgCal(info,key));el.title='Klicken zum Bearbeiten';} // RUNDE 126i/j: Anzeige mit Bullet-Zeilen + Auto-Bullet je Zeile
   else{el.textContent='＋ Agenda';el.classList.add('empty');el.title='Klicken — notieren, was an dem Tag ansteht';}
   if(el._agkey===key)return; // Handlers haengen genau einmal je Element
   el._agkey=key;
@@ -3153,12 +3164,13 @@ function attachDayInfo(el,key){
     const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
   };
   el.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();document.execCommand('insertText',false,'\n');}
+    if(e.key==='Enter'){e.preventDefault();document.execCommand('insertText',false,'\n\u00b7 ');} // RUNDE 126j: neue Zeile bekommt automatisch ihren Bullet
     if(e.key==='Escape'){cancelled=true;el.blur();}
   });
   el.addEventListener('blur',function(){
     el.contentEditable='false';
-    const v=normBullets(el.innerText.replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/^\n+/,'').replace(/\n+$/,'').trimEnd()); // RUNDE 126i: Stichpunkte je eigene Zeile
+    let v=normBullets(el.innerText.replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/^\n+/,'').replace(/\n+$/,'').trimEnd()); // RUNDE 126i: Stichpunkte je eigene Zeile
+    v=v.split('\n').filter(function(ln){return !/^[ \t]*[·•‣][ \t]*$/.test(ln);}).join('\n'); // RUNDE 126j: Zeile, die nur aus dem Auto-Bullet besteht (Enter ohne Text), entfaellt beim Speichern — echte Leerzeilen bleiben
     const d1=DAYS.find(function(d){return d.day_key===key;});
     const cur=(d1&&d1.info)||'';
     if(!cancelled&&v!==cur){

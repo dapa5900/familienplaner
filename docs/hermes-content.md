@@ -100,6 +100,9 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
    Speichern und rendert nach (ein `·`/`•` mitten in der Zeile wird zum Zeilenumbruch; `—`/`–`
    bleiben Gedanken-/Bereichsstrich), aber Hermes schreibt die Zeilen von sich aus getrennt:
    `vormittags Arbeit` / newline / `nachmittags Impfen mit Alfie`.
+    **Zusatz Runde 126j:** den Punkt am Zeilenanfang NICHT selbst schreiben — die Seite stellt ihn
+    automatisch vor jede Agendazeile (reine Anzeige, nie in der DB) und setzt ihn im Seiten-Editor
+    beim Enter selbst; ein doch geschriebener Punkt am Zeilenanfang führt nicht zur Doppelung.
 
 Bestandsbeispiel (so soll es aussehen): Task-Label
 `Kino-Tickets für den Kindergeburtstag besorgen — liegt auf dem Weg von der Bibliothek [[Kino Toni|https://…]]`
