@@ -279,8 +279,14 @@ i.who{cursor:pointer}
    Gericht-Kacheln sind .info (looken/getönt wie die Pack-/Info-Kacheln), Zutaten erben die Basis-li-Regel.
    Die Kopfzeile "MO…SO" sitzt wie ein Kachelkopf (Versalien, 1,1rem) — ohne Kasten, ohne Pflege. */
 .meallist{display:block}
-.mealday{font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px;padding-left:3px}
+/* RUNDE 135 (Nutzer): die Wochentags-Koepfe sind als sichtbare Zeilen entfallen — der Trenner
+   bleibt als unsichtbare Strukturmarke im Fluss (Zonen-Grenze fuer Drag/Tausch; commitMealOrder
+   und die Live-Vorschau lesen den Tag weiterhin aus ihm). Der sichtbare Wochentag lebt jetzt als
+   Prefix (.wdtag) im Kachelkopf bzw. auf der Entwurfskarte — er wird je Render aus der Zone
+   abgeleitet und wandert beim Drag live mit. */
+.mealday{height:0;margin:0;padding:0;font-size:0;line-height:0;color:transparent}
 .meallist>.mealday:first-child{margin-top:0}
+.wdtag{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--faint);flex:none}
 .meallist .info h4{font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
 .warn{color:#9a6b00}
 /* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
@@ -599,16 +605,13 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
 @keyframes newflash{from{box-shadow:0 0 0 2px var(--accent)}to{box-shadow:0 0 0 2px rgba(74,68,60,0)}}
 .day.newflash{animation:newflash 1.2s var(--ez)}
 /* RUNDE 82 (82a): Wisch-Feedback — das neue Panel gleitet von der Seite herein, aus der
-   gewischt wurde; während des Wischens folgt das aktive Panel gedämpft dem Finger (JS). */
-@keyframes tabinr{from{transform:translateX(36px);opacity:.35}to{transform:none;opacity:1}}
-@keyframes tabinl{from{transform:translateX(-36px);opacity:.35}to{transform:none;opacity:1}}
+   gewischt wurde; während des Wischens folgt das aktive Panel gedämpft dem Finger (JS).
+   RUNDE 134b (Nutzer: „Der Fade gefällt mir nicht"): der Deckkraft-Durchgang beim Einlauf
+   ist entfallen — reines Gleiten. */
+@keyframes tabinr{from{transform:translateX(36px)}to{transform:none}}
+@keyframes tabinl{from{transform:translateX(-36px)}to{transform:none}}
 .tabpanel.tin-r{animation:tabinr var(--ms-s) var(--ez)}
 .tabpanel.tin-l{animation:tabinl var(--ms-s) var(--ez)}
-/* RUNDE 134: der alte Panel gleitet beim Wisch in Wischrichtung aus (JS setzt Transform/Opacity
-   als Transition), statt in einem Frame von Follow-Position auf 0 zurueckzuspringen. Er haelt
-   fuer 160 ms seine Bildschirm-Position (fixed, linke/obere Kante + Breite setzt das JS auf die
-  Rect-Flucht), loest sich also aus dem Fluss — der neue Panel nimmt ihn im Fluss ein. */
-.tabpanel.tin-out{display:block;position:fixed;z-index:25;pointer-events:none;margin:0}
 /* RUNDE 129 (Nutzer): Popper-Reinanimation — ganz kurzer Slide von unten (16 px) plus
    Einblenden, als reiner Kommt-gerade-indikator; nur beim Oeffnen (die Popper werden je
    Oeffnung neu gebaut, die Basis-Regel truiggert die Animation automatisch), kein Overshoot,
@@ -930,22 +933,14 @@ document.addEventListener('touchend',function(e){
   if(Math.abs(dx)<SWIPE_DX||Math.abs(dx)<SWIPE_RATIO*Math.abs(dy)){panelRelease(p);return;}
   const i=TABS.indexOf(TAB)+(dx<0?1:-1);
   if(i<0||i>=TABS.length){panelRelease(p);return;}                   // an den Enden: nichts
-  /* RUNDE 134 (Punkt 3): saubere Uebergabe — der alte Panel federte bisher NICHT zurueck, er
-   sprang mit bis zu ±64 px Follow-Versatz in einem Frame auf 0 und verschwand (der sichtbare
-   Ruck). Jetzt gleitet er in Wischrichtung aus und blendet aus; fuer die Uebergabezeit loest
-   er sich aus dem Fluss (fixed auf seiner Bildschirm-Position, CSS .tin-out), damit der neue
-   Panel ihn im Fluss ablöst ohne Stapel-Sprung. Kurve/Dauer wie Inhalt-Bewegungen (--ez/--ms-s). */
-  if(p){
-    const r0=p.getBoundingClientRect();
-    p.classList.add('tin-out');
-    p.style.left=r0.left+'px';p.style.top=r0.top+'px';p.style.width=r0.width+'px';
-    p.style.transition='transform .16s var(--ez),opacity .16s var(--ez)';
-    p.style.transform='translateX('+(dx<0?-96:96)+'px)';p.style.opacity='0';
-    const gone=p;
-    setTimeout(function(){gone.classList.remove('tin-out');gone.style.cssText='';},200);
-  }
+  /* RUNDE 134b (Nutzer: „Der Fade gefällt mir nicht"): kein Auslauf und kein Ausblenden am
+   alten Panel — der Wechsel ist hart, aber OHNE den R134-Ruck: der Follow-Versatz wird erst
+   geloescht, nachdem applyTab den alten Panel bereits ausgeblendet hat (display:none), also
+   sieht kein Frame das Zurueckspringen. Der neue Panel gleitet rein (tin-r/tin-l, ohne Fade). */
   TAB=TABS[i];localStorage.setItem('familienplaner-tab',TAB);
-  applyTab();if(window.scrollY>0)window.scrollTo(0,0); /* RUNDE 84: nur bei echtem Scrollstand hochspringen —
+  applyTab();
+  if(p)p.style.cssText='';
+  if(window.scrollY>0)window.scrollTo(0,0); /* RUNDE 84: nur bei echtem Scrollstand hochspringen —
    ein grundloses scrollTo(0,0) bei jedem Wisch lohnt nicht und klappt im Browser die Adressleiste zurueck */
   const inn=document.getElementById('tab-'+TAB);
   if(inn){inn.classList.remove('tin-l','tin-r');void inn.offsetWidth;
@@ -4127,6 +4122,15 @@ function longPressCardDrag(card,sel,apply,sepSel){
           }
         }
       }
+      // RUNDE 135 (Nutzer-Wunsch): Live-Beschriftung — der Wochentags-Prefix wird von der Zone
+      // geliehen und wandert mit: die gezogene Kachel zeigt den Tag der Einfuegestelle, das live
+      // verdraengte Gericht dessen bisherigen Tag. Verlaesst die Stelle den Tag zurueck, rechnet
+      // derselbe Block zurueck (liveSwap ist dann null, die Zone des Platzhalters wieder heim).
+      if(sepSel){
+        const zt=card.querySelector('.wdtag');
+        if(zt){const zday=swapDayOfPh();zt.textContent=zday?(MEAL_WDAY[zday]||''):zt.textContent;}
+        if(liveSwap){const vt=liveSwap.victimEl.querySelector('.wdtag');if(vt)vt.textContent=MEAL_WDAY[liveSrc]||'';}
+      }
       lastMove={el:ref.el,x:x,y:y};lastSide=before;
       flipPlay();
       posGhost();                            // RUNDE 83: nach dem Umbruch am Zeiger festhalten
@@ -4831,7 +4835,9 @@ function renderMeals(){
   if(!wrap)return;
   wrap.innerHTML='';
   MEAL_DAYS.forEach(function(d){
-    const h=document.createElement('div');h.className='mealday';h.dataset.day=d;h.textContent=MEAL_WDAY[d];
+    // RUNDE 135: Kopf ohne Text — nur noch unsichtbare Zonenmarke (dataset.day bleibt Grundlage
+    // fuer Drag, Tausch-Vorschau und Commit)
+    const h=document.createElement('div');h.className='mealday';h.dataset.day=d;
     wrap.appendChild(h);
     MEALS.filter(function(m){return m.day_key===d&&!m.hidden;})
       .sort(function(a,b){return (a.ord||0)-(b.ord||0);})
@@ -4851,6 +4857,8 @@ function mealCard(m){
   if(m.color)card.dataset.color=m.color;
   const head=document.createElement('div');head.className='packhead';
   const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
+  // RUNDE 135: Wochentags-Prefix im Kopf — aus der Zone abgeleitet, nie editierbar, nie in der DB
+  const wd=document.createElement('span');wd.className='wdtag';wd.textContent=MEAL_WDAY[m.day_key]||'';
   const h4=document.createElement('h4');h4.textContent=m.title;h4.title='Klicken zum Umbenennen';
   const del=mealDelButton(m);
   const cbtn=colorButton(card,'meals',function(){return m.id;},function(){return m.color||null;},function(c){m.color=c;},
@@ -4861,7 +4869,7 @@ function mealCard(m){
   };
   attachMealTitle(h4,m);
   initMealLongPress(card);
-  head.append(caret,cbtn,h4,del);card.appendChild(head);
+  head.append(caret,cbtn,wd,h4,del);card.appendChild(head);
   const ul=document.createElement('ul');
   MEAL_ITEMS.filter(function(i){return i.meal_id===m.id&&!i.hidden&&!i.done;})
     .sort(function(a,b){return (a.ord||0)-(b.ord||0);})
@@ -5043,7 +5051,8 @@ function mealDraftCard(d){
       +'<rect x="7.4" y="6.1" width="1.2" height="7.4" rx="0.6" fill="currentColor" stroke="none"/></g>'
     +'</svg>';
   const lb=document.createElement('span');lb.className='draftlabel';lb.textContent='Neues Gericht';
-  card.append(pl,ic,lb);
+  const wd=document.createElement('span');wd.className='wdtag';wd.textContent=MEAL_WDAY[d]||''; // RUNDE 135: Prefix zeigt, welcher Tag hier offen ist
+  card.append(wd,pl,ic,lb);
   card.addEventListener('click',function(e){e.stopPropagation();openDishPop(card,d);}); // stopPropagation: der Doc-Fallback wuerde den frisch offenen Popper sonst sofort wieder schliessen
   return card;
 }
