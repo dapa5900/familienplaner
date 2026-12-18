@@ -350,7 +350,7 @@ Vorgeschlagene Reihenfolge (klein → groß): **3 → 1 → 8 → 4 → 5 → 2 
 
 
 18. LÖSCH-ANIMATION — ausfaden + nachrücken:
-    Status: offen — geplant als eigene Runde nach 124.
+    Status: übernommen — Runde 126 (18.12., zusammen mit 19 auf develop).
     Wenn etwas gelöscht wird (Task-Zeile, Punkt, Zutat, Gericht, Person,
     Kachel/Tag), verschwindet es bisher ohne jeden Übergang — ein harter Sprung,
     gerade weil das Löschen bewusst ohne Rückfrage-Popper läuft. Gewünscht:
@@ -362,7 +362,7 @@ Vorgeschlagene Reihenfolge (klein → groß): **3 → 1 → 8 → 4 → 5 → 2 
     visuell und ändert nichts am sofortigen DB-Löschen.
 
 19. EASING-PASS — Animationskurven verfeinern:
-    Status: offen — Politur-Runde, zuletzt in der Liste.
+    Status: übernommen — Runde 126 (18.12.; Nutzerwunsch „snappier“, Kurve 0,35/0,65).
     Für alle bestehenden/bewegten Abläufe (Drag-Geist, Abhaken/Uncheck-Flow,
     Ausklappen, Nach-oben-Scroll, Popper-Öffnen, Lösch-Animation aus 18) ein
     durchdachtes Easing-System planen statt Default-Kurven: sanft beschleunigende
@@ -373,7 +373,7 @@ Vorgeschlagene Reihenfolge (klein → groß): **3 → 1 → 8 → 4 → 5 → 2 
 
 ## In Arbeit / als Nächstes
 
-- **In Arbeit: keine** — Runde 124 wurde am 18.12. vom Nutzer abgenommen und auf `main` ausgeliefert (erster develop→main-Zyklus nach neuer Regel).
+- **In Arbeit: Runde 126 (Backlog 18 Lösch-Animation + 19 Easing-Pass + Agenda-Optik A)** — auf `develop`, Abnahme steht aus. Easing nach Nutzerwunsch: eine Kurve `cubic-bezier(.35,.65,.35,1)` als CSS-Token `--ez`, Dauern `--ms-m` 120 / `--ms-s` 160 ms, FLIP 130 ms, kein Overshoot; keine Popper-Öffnungs-Animation. Lösch-Animation einheitlich über alle harten ✕ (Helper `delRun`, Klasse `delgo`, DB bleibt sofort). Agenda: 2-px-Akzentstrich + gedämpfter kleinerer Text (Variante A).
 
 - **Pipeline nach R124:** die Serie 117–121 plus 122/123/123b–123j plus 125 plus **124** (Zutaten-Vorrat `ingredients` + Popper an der klickbaren Zutaten-Entwurfszeile, keine Duplikate pro Gericht, Vorrat wächst automatisch, Undo-Typen `ing-del`/`ing-rename`; erster develop→main-Zyklus nach neuer Auslieferungs-Regel) ist erledigt und live; als Nächstes aus dem Backlog: **18 Lösch-Animation** (Zeilen ausfaden + Nachbarn rücken beim harten ✕-Löschen), **19 Easing-Pass** (Animationskurven verfeinern). Weiter offen älter: **6 Mengenfragen (nutzerabgesagt im alten Sinn — aber als „Mengensteuerung pro Zutat“ wieder aufgegriffen, Format noch offen: Menge im Label vs. echtes Rezeptfeld)**, 7 ANSTEHEND-Status, 5 Fußleiste (zurückgestellt), 9 Icon/Name (pur, zurückgestellt), 10 RLS/Härtung (erst nach der Reise). Die Liste der offenen Wünsche steht hier im Backlog-Abschnitt (Statuszeilen laut Handshake) — unsortierte Notize in `data/todo.md`.
 - RLS + Policies: bewusst erst **nach der Reise** (Backlog-Punkt 10). Seit 15.12. zusätzlich zu bedenken: anon hat jetzt auch DELETE (und TRUNCATE) — Revoken von TRUNCATE auf `items`/`tasks`/`lists` wäre ein kleiner Härtungsschritt, nur auf Ansage.
