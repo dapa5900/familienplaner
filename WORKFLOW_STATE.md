@@ -305,6 +305,65 @@ Vorgeschlagene Reihenfolge (klein → groß): **3 → 1 → 8 → 4 → 5 → 2 
     bekannte Nutzer. Siehe AGENTS.md „RLS + Policies: bewusst erst nach der
     Reise".
 
+### Nachtrag aus dem Nutzer-Chat 18.12. (16)
+
+16. KACHEL-KOEPFE GENERALUEBERARBEIT — Ausrichtung + Farb-Kasten-Ton:
+    Sammel-Punkt: die drei Kopf-Elemente (Caret, Farb-Kasten, Kopf-X), der
+    Headline-Text und ihre Zeile muessen endlich ordentlich zueinander aussehen
+    — zentriert/aligned, sodass der Kopf wie eine ruhige Zeile wirkt.
+
+    16a) ALIGNMENT erneut vermurkst, diesmal ROBUST machen:
+    Die Headline (Titel/Datum im Kachelkopf) sitzt schon wieder nicht auf der
+    Mittellinie der Kaestchen daneben. Das Alignment war in Runde 98 schon mal
+    gemessen und gefixt (margin-top 2 px, Diff -0,01 px) — seitdem haben mehrere
+    Runden (u.a. Kopf-Umbau/Rueckbau Prio in 119/122, Icon-Arbeiten) am
+    Kopf-Markup/CSS gedreht und es wieder verschoben.
+    Erwartung: nicht erneut nur den aktuellen Versatz nachjustieren, sondern die
+    Ausrichtung robust machen — z. B. eine einzige zentrale Regel/Ausricht-
+    Funktion fuer Kopf-Text + alle drei Kopf-Kaestchen (Caret, Farb-Kasten,
+    Kopf-X), die bei Layout-Aenderungen nicht kaputtgeht, plus einen
+    Nachweis-Messschritt (Mittellinien-Diff) in jeder Runde, die den Kopf anfasst.
+
+    16b) FARB-KASTEN IM KOPF: Outline in gewaehlter Farbe statt grau:
+    Der Farb-Kasten im Kopf hat weiterhin den grauen Rand (#8d8478) wie ohne Ton.
+    Gewuenscht: genau wie die Abhak-Kaestchen darunter soll sein Rand die
+    ausgewaehlte Kachelfarbe tragen (Ton-Rand — Muster Runde 61/72 bei .cb:
+    border-color = voller Ton --cbs). Ohne Ton bleibt der neutrale graue Rand.
+
+17. NEU-RING + AUTO-AUSBLENDEN — Lücken bei fremden Geräten und Fremd-Schreibwegen:
+    a) Neu-Ring: Holt man die App aus dem Hintergrund, wird kein JS neu geladen —
+       Besuchs-Marke veraltet, live eingetroffene Tasks bleiben dauerhaft unmarkiert.
+       Gewünscht: Besuch auch bei Reaktivierung aktualisieren (visibilitychange),
+       sodass der Ring beim nächsten Vor-Holen erscheint; live-Anlagen im offenen
+       Tab bleiben bewusst ohne Ring.
+    b) Auto-Ausblenden: Regelt nur der Klick-Ablauf der Seite. Ist ein Tag über
+       einen anderen Weg vollständig erledigt (Hermes/REST, Altbestand), bleibt er
+       sichtbar (DB-Befund 17.12.: 13.–15.12. alle done, hidden=false). Gewünscht:
+       Regel beim Laden/Realtime nachprüfen (Tag mit Tasks, alle done, nicht heute,
+       nicht manuell eingeblendet => hidden=true). Der heutige Tag bleibt laut
+       Design ausgenommen.
+
+
+18. LÖSCH-ANIMATION — ausfaden + nachrücken:
+    Wenn etwas gelöscht wird (Task-Zeile, Punkt, Zutat, Gericht, Person,
+    Kachel/Tag), verschwindet es bisher ohne jeden Übergang — ein harter Sprung,
+    gerade weil das Löschen bewusst ohne Rückfrage-Popper läuft. Gewünscht:
+    a) die gelöschte Zeile/Kachel faden schnell aus (~150-200 ms, kurz und
+       direkt — wie beim Aus-Gleiten-Ansatz aus Runde 103, nur knapper),
+    b) die darunterliegenden Elemente rücken sichtbar nach (weiches Nachrücken
+       der Liste in die entstehende Lücke, statt abruptem Umsprung).
+    Danach erst Remove/Render. Undo ↶ bleibt wie bisher; die Animation ist rein
+    visuell und ändert nichts am sofortigen DB-Löschen.
+
+19. EASING-PASS — Animationskurven verfeinern:
+    Für alle bestehenden/bewegten Abläufe (Drag-Geist, Abhaken/Uncheck-Flow,
+    Ausklappen, Nach-oben-Scroll, Popper-Öffnen, Lösch-Animation aus 18) ein
+    durchdachtes Easing-System planen statt Default-Kurven: sanft beschleunigende
+    und abbremsende Kurven (z. B. cubic-bezier mit leichtem Overshoot nur wo es
+    lebt, kein Overshoot bei Listen-Umbauten), einheitliche Dauern-Staffel
+    (Mikro ~120 ms, Standard ~200-250 ms). Ziel: die App fühlt sich "geschmiert"
+    an, nicht mechanisch. Reine Politur-Runde, gern als eigene Runde später.
+
 ## In Arbeit / als Nächstes
 
 - **Pipeline nach R123j:** die Serie 117–121 plus 122/123/123b/123c/123d/123e/123f/123g/123h/123i/123j (Prio zurückgebaut, Neu-Ring 3 px nur für fremde Anlagen, zeilenweises Durchstreichen, Reset-Knopf repariert/auch für Zutaten/Symbol im Leisten-Duktus mit Radier-Animation, Punkte-Drag ohne Raster-Umbau) ist erledigt und live; als Nächstes: **Runde 124 Zutaten-Popper** (Plan steht: Tabelle `ingredients` mit Pool aus allen je benutzten Zutaten, Popper wie der Gericht-Popper, Anlage/Umbau im Build). Dahinter offen aus dem Backlog: **6 Mengenfragen (nutzerabgesagt — nicht machen)**, 7 ANSTEHEND-Status, 5 Fußleiste (zurückgestellt), 9 Icon/Name (pur, zurückgestellt), 10 RLS/Härtung (erst nach der Reise). Die Liste der offenen Wünsche steht in `data/todo.md` und hier im Backlog — dort auch die Punkte, die nie umgesetzt wurden.
