@@ -116,11 +116,20 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
    dunkle :active-/Hover-Zustand sonst bis zum naechsten Tipp DANEBEN stehen (das Kalender-Icon
    der Leiste wirkte nach dem Deaktivieren noch aktiv). */
 @media (hover:hover){.bbtn:hover{color:var(--ink);box-shadow:0 0 0 1px rgba(43,40,35,.8)}}
+/* RUNDE 131 (Nutzer-Wunsch, Handy): echter ZUSTAND statt Hover — Schaltfelder der Leiste stehen
+   dunkel, solange ihre Funktion aktiv ist: Kalender-Icon, solange „Vergangene Tage" ein ist;
+   Personen-Icon, solange das Nutzer-Menue offen ist (Rausklick/Esc/Menue-zu => zurueck). Look =
+   der bisherige Hover (dunkler Balken + dunklere 1px-Aussenlinie). */
+.bbtn.on{color:var(--ink);box-shadow:0 0 0 1px rgba(43,40,35,.8)}
 .bbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Rueckgaengig/Wiederholen (Runde 28): zwei Knöpfe nebeneinander, unnutzbare Richtung ausgegraut */
 /* Ausgraute Richtung (Runde 40): Flaeche, Ring und 1px-Aussenlinie bleiben exakt wie im aktiven Zustand —
    nur der Pfeil selbst steht auf 50 % (vorige Stufen: ganzer Button 32 %, dann Flaeche+Pfeil 70 %/50 %) */
 .bbtn.dis{cursor:not-allowed;color:rgba(124,117,108,.5)}
+/* RUNDE 131 (Nutzer: Kontrast benutzbar vs. leer zu subtil): die Pfeile von ↶/↷ in der
+   BENUTZBAREN Richtung stehen auf voller Tinte — die leere Richtung bleibt die halbe Stufe
+   (Flaeche/Ring/Aussenlinie andern sich wie seit Runde 40 nicht). Nur diese zwei Knöpfe. */
+#undo:not(.dis),#redo:not(.dis){color:var(--ink)}
 @media (hover:hover){.bbtn.dis:hover{color:rgba(124,117,108,.5);box-shadow:0 0 0 1px rgba(43,40,35,.45)}}
 .bbtn.gone{visibility:hidden}          /* Platz bleibt reserviert, die Nachbarn wandern nicht */
 .tabpanel{display:none;padding-top:12px}
@@ -786,6 +795,7 @@ TOTOP.onclick=function(){
 let showPast = localStorage.getItem('familienplaner-show-past') === 'true';
 function applyPast() {
   document.body.classList.toggle('show-past', showPast);
+  pastBtn.classList.toggle('on', showPast); // RUNDE 131: dunkler Zustands-Indikator, solange ein
   pastBtn.title = showPast ? 'Vergangene Tage verbergen' : 'Vergangene Tage anzeigen';
   totopSoon();   // RUNDE 86: Sicherheits-Nachzug (Regel selbst ist scrollY-basiert)
 }
@@ -1863,7 +1873,7 @@ function nextPerson(cur){
   return PEOPLE[(i<0?0:i+1)%PEOPLE.length].id;
 }
 let PMENU=null;
-function closePMenu(){if(PMENU){PMENU.remove();PMENU=null;}}
+function closePMenu(){if(PMENU){PMENU.remove();PMENU=null;}peopleBtn.classList.remove('on');} // R131: Zustands-Dunkel am Leisten-Icon endet mit dem Menue
 document.addEventListener('click',function(e){ // RUNDE 97: Tipps in die Rueckfrage-Popper (haengt oft
   // ueber dem Menues-Rand) duerfen das Nutzer-Menue nicht schliessen
   if(PMENU&&!PMENU.contains(e.target)&&!(QPOP&&QPOP.contains(e.target)))closePMenu();});
@@ -1953,7 +1963,7 @@ function personMenu(anchor,onPick){
   inp.onblur=commit;
   placeMenu(menu,anchor);
   PMENU=menu;
-  if(!onPick)inp.focus();
+  if(!onPick){peopleBtn.classList.add('on');inp.focus();} // R131: Nutzer-Menue offen => Leisten-Icon dunkel (Zuweisungs-Popup nicht)
 }
 function personRow(p,onPick){
   const row=document.createElement('div');row.className='prow';
