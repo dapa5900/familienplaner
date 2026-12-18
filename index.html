@@ -604,6 +604,11 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
 @keyframes tabinl{from{transform:translateX(-36px);opacity:.35}to{transform:none;opacity:1}}
 .tabpanel.tin-r{animation:tabinr var(--ms-s) var(--ez)}
 .tabpanel.tin-l{animation:tabinl var(--ms-s) var(--ez)}
+/* RUNDE 134: der alte Panel gleitet beim Wisch in Wischrichtung aus (JS setzt Transform/Opacity
+   als Transition), statt in einem Frame von Follow-Position auf 0 zurueckzuspringen. Er haelt
+   fuer 160 ms seine Bildschirm-Position (fixed, linke/obere Kante + Breite setzt das JS auf die
+  Rect-Flucht), loest sich also aus dem Fluss — der neue Panel nimmt ihn im Fluss ein. */
+.tabpanel.tin-out{display:block;position:fixed;z-index:25;pointer-events:none;margin:0}
 /* RUNDE 129 (Nutzer): Popper-Reinanimation — ganz kurzer Slide von unten (16 px) plus
    Einblenden, als reiner Kommt-gerade-indikator; nur beim Oeffnen (die Popper werden je
    Oeffnung neu gebaut, die Basis-Regel truiggert die Animation automatisch), kein Overshoot,
@@ -848,7 +853,10 @@ function applyTab(){
   peopleBtn.classList.toggle('gone',!(TAB==='days'||TAB==='boards'));
   if(UNDO_READY)renderUndo(); // RUNDE 129: Knopf-Status (leer/gefüllt, Zähler, Tooltip) folgt dem Stapel des neuen Tabs
   totopSoon();   // RUNDE 86: Nachzug beim Tab-Wechsel (Regel ist scrollY-basiert)
-  alignSoon(document); // RUNDE 115: im jetzt sichtbaren Panel neu ausmessen (versteckte werden uebersprungen)
+  // RUNDE 134 (Punkt 4): das Geräte-Nachmessen (alignSoon rastert Glyphen per Canvas) wandert
+  // hinter die Einlauf-Animation — es verschiebt nur sub-pixel-fein und ist unsichtbar, aber
+  // sein Messaufwand lag genau im ersten Frame des Wechsels und ließ den Einlauf hakeln
+  setTimeout(function(){alignSoon(document);},320); // RUNDE 115: im jetzt sichtbaren Panel neu ausmessen (versteckte werden uebersprungen)
 }
 document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
   b.onclick=function(){
@@ -861,13 +869,19 @@ document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
 applyTab();
 
 // ===== Runde 79: Tabs per Wisch wechseln (mobil) =====
-// Wisch nach links -> Tab rechts daneben (TAGE->LISTEN->ESSEN->INFOS), Wisch nach rechts -> zurueck.
-// Bedingungen: ein Finger, Dauer <= 400 ms, Weg >= 64 px und >= 2,2x der vertikale Weg.
-// Die Zeitgrenze ist der Drag-Schutz: ein echter Kachel-Drag beginnt erst bei LP_MS=400 und
-// endet spaeter — er wird nie als Wisch gewertet. Kein preventDefault: vertikales Scrollen
-// bleibt unberuehrt. Offener Kalender-/Personen-/Farb-Popper oder fokussiertes Schreibfeld =>
-// kein Wechsel; an den Enden (TAGE/INFOS) passiert nichts.
-const SWIPE_MS=400,SWIPE_DX=64,SWIPE_RATIO=2.2;
+// Wisch nach links -> Tab rechts daneben (TAGE->LISTEN->ESSEN->INFOS->TASKS), Wisch nach rechts -> zurueck.
+// RUNDE 134 (Nutzer: „Wischen fühlt sich hakelig an"): Bedingungen vereinheitlicht —
+// Dauer <= 600 ms (vorher 400: ein langsamer, bewusster Wisch wurde immer verschmaehert; der
+// Kachel-Drag schaetzt sich selbst — er setzt beim Aktivieren swp=null), Weg >= 64 px und
+// >= 1,8x der vertikale Weg (vorher 2,2). Vorher divergierten Follow und Annahme (Follow ab
+// 1,2x Dominanz, Annahme erst ab 2,2x): der Panel bewegte sich mit und federte zurueck — genau
+// das „Hakelige“. Kein preventDefault: vertikales Scrollen bleibt unberuehrt. Offener
+// Kalender-/Personen-/Farb-Popper oder fokussiertes Schreibfeld => kein Wechsel; an den Enden
+// (TAGE/TASKS) passiert nichts.
+const SWIPE_MS=600,SWIPE_DX=64,SWIPE_RATIO=1.8;
+// RUNDE 134: Follow-Staerke 40 %/±40 px -> 60 %/±64 px — die alte Klemme saturierte mitten im
+// Wisch (Schwelle 64 px), der Panel blieb stehen, waehrend der Finger weiterwanderte.
+const SWIPE_FOLLOW=0.6,SWIPE_CAP=64;
 let swp=null;
 document.addEventListener('touchstart',function(e){
   if(e.touches.length!==1){swp=null;return;}
@@ -890,15 +904,21 @@ function panelRelease(p){
   if(!p||!p.style.transform)return;
   // RUNDE 126 Korrektur (Nutzer): Wisch-Rueckfederung bleibt bei der alten Standard-Kurve
   p.style.transition='transform .16s ease';p.style.transform='';
-  setTimeout(function(){p.style.transition='';},220);
+  // RUNDE 134: Compositor-Ebene nach der Rückfederung wieder lösen
+  setTimeout(function(){p.style.transition='';p.style.willChange='';},220);
 }
 document.addEventListener('touchmove',function(e){
   if(!swp)return;
   const t=e.touches&&e.touches[0];if(!t)return;
   const dx=t.clientX-swp.x,dy=t.clientY-swp.y;
-  if(Math.abs(dx)<=Math.abs(dy)*1.2)return;                          // (noch) keine horizontale Dominanz
+  // RUNDE 134: dieselbe Dominanz-Schwelle wie bei der Annahme (SWIPE_RATIO) — es folgt nie mehr
+  // ein Panel, der gleich zurueckfedert; 8-px-Totzone gegen Zittern
+  if(Math.abs(dx)<8||Math.abs(dx)<SWIPE_RATIO*Math.abs(dy))return;
   const p=swpPanel();
-  if(p)p.style.transform='translateX('+Math.max(-40,Math.min(40,dx*0.4))+'px)';
+  // RUNDE 134: eigene Compositor-Ebene fuer die Dauer des Wischens (Muster R84 Leiste) — ohne
+  // sie musste jeder Follow-Frame auf dem Handy neu gepaint werden (hakelig)
+  if(p){p.style.willChange='transform';
+    p.style.transform='translateX('+Math.max(-SWIPE_CAP,Math.min(SWIPE_CAP,dx*SWIPE_FOLLOW))+'px)';}
 },{passive:true});
 document.addEventListener('touchend',function(e){
   if(!swp)return;
@@ -910,14 +930,28 @@ document.addEventListener('touchend',function(e){
   if(Math.abs(dx)<SWIPE_DX||Math.abs(dx)<SWIPE_RATIO*Math.abs(dy)){panelRelease(p);return;}
   const i=TABS.indexOf(TAB)+(dx<0?1:-1);
   if(i<0||i>=TABS.length){panelRelease(p);return;}                   // an den Enden: nichts
-  if(p)p.style.transform='';
+  /* RUNDE 134 (Punkt 3): saubere Uebergabe — der alte Panel federte bisher NICHT zurueck, er
+   sprang mit bis zu ±64 px Follow-Versatz in einem Frame auf 0 und verschwand (der sichtbare
+   Ruck). Jetzt gleitet er in Wischrichtung aus und blendet aus; fuer die Uebergabezeit loest
+   er sich aus dem Fluss (fixed auf seiner Bildschirm-Position, CSS .tin-out), damit der neue
+   Panel ihn im Fluss ablöst ohne Stapel-Sprung. Kurve/Dauer wie Inhalt-Bewegungen (--ez/--ms-s). */
+  if(p){
+    const r0=p.getBoundingClientRect();
+    p.classList.add('tin-out');
+    p.style.left=r0.left+'px';p.style.top=r0.top+'px';p.style.width=r0.width+'px';
+    p.style.transition='transform .16s var(--ez),opacity .16s var(--ez)';
+    p.style.transform='translateX('+(dx<0?-96:96)+'px)';p.style.opacity='0';
+    const gone=p;
+    setTimeout(function(){gone.classList.remove('tin-out');gone.style.cssText='';},200);
+  }
   TAB=TABS[i];localStorage.setItem('familienplaner-tab',TAB);
   applyTab();if(window.scrollY>0)window.scrollTo(0,0); /* RUNDE 84: nur bei echtem Scrollstand hochspringen —
    ein grundloses scrollTo(0,0) bei jedem Wisch lohnt nicht und klappt im Browser die Adressleiste zurueck */
   const inn=document.getElementById('tab-'+TAB);
   if(inn){inn.classList.remove('tin-l','tin-r');void inn.offsetWidth;
+    inn.style.willChange='transform';                                 // R134: Einlauf auf eigener Ebene
     inn.classList.add(dx<0?'tin-r':'tin-l');                          // neue Panel kommt aus Wischrichtung
-    setTimeout(function(){inn.classList.remove('tin-l','tin-r');},300);}
+    setTimeout(function(){inn.classList.remove('tin-l','tin-r');inn.style.willChange='';},300);}
 },{passive:true});
 document.addEventListener('touchcancel',function(){panelRelease(swpPanel());swp=null;},{passive:true});
 
