@@ -241,20 +241,22 @@ i.who{cursor:pointer}
 /* RUNDE 125 (Nutzer: Agenda pro Tag): Tages-Agenda (daynotes.info) — editierbarer Block zwischen
    Tageskopf und Tasks; Look identisch zum Info-Block, Textkante 69px wie Datum/Task-Labels
    (1px Rand + 13px Polster + 55px Einzug), ohne Kasten — Karten-Geometrie bleibt unveraendert */
-.dayagenda{white-space:pre-line;margin:0 152px 6px 0;padding:1px 3px 1px 67px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative} /* Korrektur d+e+f: rechts 152px Desktop, mobil <641px 72px (Ausnahme direkt darunter) — nur ganzzahlige, durch 2 teilbare Pixwerte */
+.dayagenda{white-space:pre-line;margin:0 6px 10px 0;padding:1px 3px 8px 67px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative} /* Korrektur g: volle Breite — Ende auf der Senkrechten des Kopf-✕-Kastens (6px Einzug + 3px Polster = 9px ab Karteninnenkante); 8px Text->Trennlinie, 10px Linie->Tasks; nur ganzzahlige, gerade Pixwerte */
 /* RUNDE 126 (Variante A) + Korrektur nach Nutzer-Gegencheck: die LINKE Kante des 2px-Akzentstrichs
    fluchtet mit der Text-Senkrechten von Datumszeile und Task-Labels (Strich bei 68..70 px ab
    Kartenaußenkante — eine durchgehende Linie von der Headline runter); der Agendatext beginnt
    rechts neben dem Strich — Abstand Strichkante->Text 10 px (Korrektur c: padding-left 67px).
-   Rechts begrenzt: margin-right 152px Desktop — ~70% Spalte (Textbox ~578px), kompakt und weit
-   vor der Personen-Spalte. Korrektur d+e+f: auf dem Handy waeren 152px fast halbe Karte, darum
-   Mobil-Ausnahme unter 641px mit 72px — die Zuweisungs-Blase beginnt 47px vor der Karten-Innen-
-   kante (Blase 20 + Abstand 10 + ✕ 10 + Rand 7), der Agenda-Text endet damit ~25px links vom
-   linken Blasen-Rand und flullt ~52% der Karte. Bewusst absolute Werte statt Prozent — Prozent
-   rechnete 152,07/24,99px (halbe Pixel, gewunscht sind laut Nutzer ausschliesslich ganzzahlige,
-   moeglichst gerade Pixwerte) */
-@media (max-width:640px){.dayagenda{margin-right:72px}}
+   Rechts (Korrektur g, Nutzer: volle Breite): margin-right 6px + 3px Innenpolster = das Textende
+   sitzt auf der Senkrechten des Kopf-✕-Kastens (9px ab Karteninnenkante; die Zeilen-✕ und der
+   Umschalt-✕ fluchten bereits auf derselben Linie, Diff 0) — Mobil-Ausnahme entfallen.
+   Unterhalb: dezente Trennlinie nur bei nicht leerer Agenda (1px gestrichelt #eee7dd wie die
+   Zeilen-Trennlinien) — sie beginnt an der Strich-Senkrechten (55px) und endet 3px vor dem
+   Blockrand (= ✕-Kasten-Senkrechte), 8px unter dem Text, danach 10px bis zur ersten Task-Zeile.
+   Bewusst ausschliesslich ganzzahlige, moeglichst gerade Pixwerte (Prozent rechnete Kommawerte
+   — darum 126e zurueck auf absolute Werte) */
 .dayagenda::before{content:'';position:absolute;left:55px;top:1px;bottom:1px;width:2px;background:var(--faint)}
+/* Korrektur g: Trennlinie unterhalb (entfaellt bei leerer Agenda mit Platzhalter) */
+.dayagenda:not(.empty)::after{content:'';position:absolute;left:55px;right:3px;bottom:0;border-bottom:1px dashed #eee7dd}
 .dayagenda[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
 .dayagenda.empty{color:var(--faint)}
 .dayagenda a{color:inherit}
