@@ -241,13 +241,15 @@ i.who{cursor:pointer}
 /* RUNDE 125 (Nutzer: Agenda pro Tag): Tages-Agenda (daynotes.info) — editierbarer Block zwischen
    Tageskopf und Tasks; Look identisch zum Info-Block, Textkante 69px wie Datum/Task-Labels
    (1px Rand + 13px Polster + 55px Einzug), ohne Kasten — Karten-Geometrie bleibt unveraendert */
-.dayagenda{white-space:pre-line;margin:0 152px 6px 0;padding:1px 3px 1px 67px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative}
+.dayagenda{white-space:pre-line;margin:0 19% 6px 0;padding:1px 3px 1px 67px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative} /* Korrektur d: rechter Einzug in % der Karteninnenbreite (19% = 152px bei 802px innen) */
 /* RUNDE 126 (Variante A) + Korrektur nach Nutzer-Gegencheck: die LINKE Kante des 2px-Akzentstrichs
    fluchtet mit der Text-Senkrechten von Datumszeile und Task-Labels (Strich bei 68..70 px ab
    Kartenaußenkante — eine durchgehende Linie von der Headline runter); der Agendatext beginnt
    rechts neben dem Strich — Abstand Strichkante->Text 10 px (Korrektur c: padding-left 67px).
-   Rechts begrenzt: margin-right 152px — die Agendaspalte ist damit ~70% der Kachelbreite
-   (Textbreite ~580px bei 828px Kachel), deutlich kompakter und weit vor der Personen-Spalte */
+   Rechts begrenzt: margin-right 19% DER KARTENINNENBREITE (Korrektur d, vorher 152px fix —
+   auf dem Handy war das fast halbe Karte): Desktop ~70% Spalte (Textbox ~578px), mobil unter
+   641px greift die Ausnahme darunter mit 8% — Agengetext fuellt dort wieder ~65-70% der Karte */
+@media (max-width:640px){.dayagenda{margin-right:8%}}
 .dayagenda::before{content:'';position:absolute;left:55px;top:1px;bottom:1px;width:2px;background:var(--faint)}
 .dayagenda[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
 .dayagenda.empty{color:var(--faint)}
