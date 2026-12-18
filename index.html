@@ -12,10 +12,13 @@
      der hellen Leiste und wirke sonst wie ein eigener Streifen ueber dem Header -->
 <title>Familienplaner</title>
 <style>
-/* RUNDE 126 (Backlog 19, Nutzer/Motion-Design: "snappier"): EINE Kurve fuer alle Bewegungen —
-   cubic-bezier(.35,.65,.35,1): schnell rein, weich ausgebremst (kein Overshoot, Listen wippen
-   nicht). Dauer-Staffel: --ms-m Mikro, --ms-s Standard. JS liest die Werte beim Start (MS_M/MS_S). */
-:root{--ez:cubic-bezier(.35,.65,.35,1);--ms-m:120ms;--ms-s:160ms;--radius:10px;--band:#6e6c69;--bandline:#3f3e3c;--bg:#f2f0ea;--barsurface:#e9e3d8;--card:#fbf7f0;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
+/* RUNDE 126 (Backlog 19, Nutzer/Motion-Design: "snappier"): Kurve fuer Inhalt-Bewegungen
+   (Durchstreichen, Abhaken, Loesch-Fade, Tab-Einlauf, Nach-oben-Scroll) —
+   cubic-bezier(.35,.65,.35,1): schnell rein, weich ausgebremst. --ms-s = Standard-Dauer,
+   JS liest den Wert beim Start (MS_S). KORREKTUR 126 (Nutzer-Gegencheck): Zieh-/Wisch-Gesten
+   (Geist-Einlaufen, FLIP beim Sortieren, Wisch-Rueckfederung) bleiben bewusst bei den alten
+   Standard-Werten (.12s/.14s/.16s ease) — die neue Kurve gefiel beim Draggen nicht. */
+:root{--ez:cubic-bezier(.35,.65,.35,1);--ms-s:160ms;--radius:10px;--band:#6e6c69;--bandline:#3f3e3c;--bg:#f2f0ea;--barsurface:#e9e3d8;--card:#fbf7f0;--ink:#2b2823;--muted:#7c756c;--line:#dcd6cc;
 /* ein dezentes Grau (Runde 42): Entwurfszeilen-Platzhalter + Erledigt-Block nutzen denselben Wert */
 --faint:#b6ada2;
 /* Papierkorn (Runde 28): feines Inline-SVG-Rauschen, feste 3% — keine externe Datei */
@@ -238,11 +241,14 @@ i.who{cursor:pointer}
 /* RUNDE 125 (Nutzer: Agenda pro Tag): Tages-Agenda (daynotes.info) — editierbarer Block zwischen
    Tageskopf und Tasks; Look identisch zum Info-Block, Textkante 69px wie Datum/Task-Labels
    (1px Rand + 13px Polster + 55px Einzug), ohne Kasten — Karten-Geometrie bleibt unveraendert */
-.dayagenda{white-space:pre-line;margin:0 0 6px;padding:1px 3px 1px 55px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative}
-/* RUNDE 126 (Nutzer: Agenda optisch abheben — Variante A): 2px-Akzentstrich links im Einzug
-   (61..63 px ab Kartenaußenkante, 6 px vor der Textkante); Text eine Stufe kleiner (.87rem) und
-   im gedämpften Ton --muted. Textkante 69px bleibt unveraendert (Raster-Diff 0 zu den Tasks) */
-.dayagenda::before{content:'';position:absolute;left:47px;top:1px;bottom:1px;width:2px;background:var(--faint)}
+.dayagenda{white-space:pre-line;margin:0 64px 6px 0;padding:1px 3px 1px 61px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative}
+/* RUNDE 126 (Variante A) + Korrektur nach Nutzer-Gegencheck: die LINKE Kante des 2px-Akzentstrichs
+   fluchtet mit der Text-Senkrechten von Datumszeile und Task-Labels (Strich bei 68..70 px ab
+   Kartenaußenkante — eine durchgehende Linie von der Headline runter); der Agendatext beginnt
+   rechts neben dem Strich (Strich + 4 px Abstand, Textkante 74 px — Agenda fuehrt damit 5 px).
+   Rechts begrenzt: margin-right 64px — das Textende der Agendazeilen fluchtet mit der Spalten-
+   rechtskante der Task-Labels vor der Personen-Spalte (kompakter, nicht randnah; gemessen Diff 0) */
+.dayagenda::before{content:'';position:absolute;left:55px;top:1px;bottom:1px;width:2px;background:var(--faint)}
 .dayagenda[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
 .dayagenda.empty{color:var(--faint)}
 .dayagenda a{color:inherit}
@@ -822,8 +828,9 @@ document.addEventListener('touchstart',function(e){
 function swpPanel(){return document.querySelector('.tabpanel.on');}
 function panelRelease(p){
   if(!p||!p.style.transform)return;
-  p.style.transition='transform '+MS_M+'ms var(--ez)';p.style.transform='';
-  setTimeout(function(){p.style.transition='';},MS_M+100);
+  // RUNDE 126 Korrektur (Nutzer): Wisch-Rueckfederung bleibt bei der alten Standard-Kurve
+  p.style.transition='transform .16s ease';p.style.transform='';
+  setTimeout(function(){p.style.transition='';},220);
 }
 document.addEventListener('touchmove',function(e){
   if(!swp)return;
@@ -2251,9 +2258,10 @@ function initDrag(li,handle,kind){
       });
     }
     function posGhost(soft){
-      if(soft)li.style.transition='left '+MS_M+'ms var(--ez),top '+MS_M+'ms var(--ez)';
+      // RUNDE 126 Korrektur (Nutzer): Geist-Einlaufen bleibt bei der alten Standard-Kurve
+      if(soft)li.style.transition='left .12s ease,top .12s ease';
       li.style.left=ghostX+'px';li.style.top=(ly-gy)+'px';
-      if(soft)setTimeout(function(){li.style.transition='';},MS_M+40);
+      if(soft)setTimeout(function(){li.style.transition='';},160);
     }
     function ghostCx(){return ghostX+li.offsetWidth/2+window.scrollX;}
     function ghostCy(){return ly-gy+li.offsetHeight/2+window.scrollY;}
@@ -2277,8 +2285,8 @@ function initDrag(li,handle,kind){
           if(!dx&&!dy)return;
           el.style.transition='none';el.style.transform='translate('+dx+'px,'+dy+'px)';
           requestAnimationFrame(function(){requestAnimationFrame(function(){
-            el.style.transition='transform '+FLIP_MS+'ms var(--ez)';el.style.transform='';
-            setTimeout(function(){el.style.transition='';},FLIP_MS+90);
+            el.style.transition='transform .14s ease';el.style.transform='';
+            setTimeout(function(){el.style.transition='';},200);
           });});
         });
       });
@@ -2784,12 +2792,10 @@ function doneToggleRow(n,open,onToggle,what,onDeleteAll,onReset){
 // ===== RUNDE 102/103 + RUNDE 123: Abhak-Animation — pro Textzeile ein Strich (alle parallel),
 // Zeile gleitet aus/fadet ein; Rueckwaertspfad radiert die Linien am selben Ort raus =====
 const REDUCED_MOTION=matchMedia('(prefers-reduced-motion: reduce)');
-// RUNDE 126 (Backlog 19): JS-Spiegel der CSS-Token (--ms-m/--ms-s in :root), einmal beim Start
-// gelesen; Nachjustieren = nur die :root-Zeile. FLIP_MS = Umbauten beim Ziehen/Sortieren —
-// kuerzer als der Standard und bewusst ohne Overshoot (Listen duerfen nicht wippen).
-const MS_M=(function(){const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ms-m'));return isFinite(v)?v:120;})();
+// RUNDE 126 (Backlog 19): JS-Spiegel des CSS-Tokens --ms-s in :root, einmal beim Start gelesen;
+// Nachjustieren = nur die :root-Zeile. KORREKTUR 126 (Nutzer): MS_M/FLIP_MS entfallen —
+// Ziehen/Wischen bleibt bei den alten Standard-Werten (.12s/.14s/.16s ease).
 const MS_S=(function(){const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ms-s'));return isFinite(v)?v:160;})();
-const FLIP_MS=130;
 // RUNDE 123 (Nutzer): der Strich endet nicht mehr an der Spaltenkante und ist nicht mehr
 // einzeilig begrenzt — gemessen werden die GERENDERTEN Textzeilen des Labels. Basis sind die
 // TEXT-KNOTEN (TreeWalker): Range-Rechtecke von Block-Spalten (Orts-/Datumszeile) wären
@@ -3351,8 +3357,9 @@ function longPressCardDrag(card,sel,apply,sepSel){
     function posGhost(soft){
       if(!active)return;
       if(soft){
-        card.style.transition='left '+MS_M+'ms var(--ez),top '+MS_M+'ms var(--ez)';
-        setTimeout(function(){card.style.transition='';},MS_M+40);
+        // RUNDE 126 Korrektur (Nutzer): Geist-Einlaufen bleibt bei der alten Standard-Kurve
+        card.style.transition='left .12s ease,top .12s ease';
+        setTimeout(function(){card.style.transition='';},150);
       }else if(card.style.transition)card.style.transition='';
       card.style.left=(ghostX===null?lx-gx:ghostX)+'px';card.style.top=(ly-gy)+'px';
     }
@@ -3554,8 +3561,8 @@ function longPressCardDrag(card,sel,apply,sepSel){
         if(!dx&&!dy)return;
         el.style.transition='none';el.style.transform='translate('+dx+'px,'+dy+'px)';
         requestAnimationFrame(function(){requestAnimationFrame(function(){
-          el.style.transition='transform '+FLIP_MS+'ms var(--ez)';el.style.transform='';
-          setTimeout(function(){el.style.transition='';},FLIP_MS+90);
+          el.style.transition='transform .14s ease';el.style.transform='';
+          setTimeout(function(){el.style.transition='';},200);
         });});
       });
       flipOld=null;
