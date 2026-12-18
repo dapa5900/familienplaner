@@ -1821,16 +1821,25 @@ document.addEventListener('pointerdown',function(e){
   // dem Handy genau der Fall „Nutzer anlegen, dann Farbton/Loeschen — Menue geht einfach zu".
   const box=(u.el.closest&&u.el.closest('.pmenu,.calpop,.swatches,.dpop'))||u.el;
   if(box.contains(e.target)){ABORT=null;return;} // innerhalb der aktiven UI: ganz normal
-  // RUNDE 141 (Nutzer: „Tastatur geht immer noch weg"): trifft der DRUCK eine Entwurfszeile oder
-  // -karte und ist das aktive Feld selbst ein Entwurfsfeld, ist das KEIN Abbruch — der eigene
-  // mousedown-Handler der Zeile/Karte setzt den Fokus schon beim Druck (preventScroll), die
-  // Tastatur wandert direkt auf das neue Feld, statt erst beim Loslassen hinterhergeholt zu
-  // werden. Der Rausfokus des alten Feldes legt wie üblich an; für alles andere (Kartenköpfe,
+  // RUNDE 141 (Nutzer: „Tastatur geht immer noch weg“): trifft der DRUCK eine Entwurfszeile oder
+  // -karte und ist das aktive Feld selbst ein Entwurfsfeld, ist das KEIN Abbruch. RUNDE 147
+  // (Nutzer-Handy: „beim ersten Abtippen verschwindet die Tastatur sofort“): auf Android feuern
+  // mousedown/click ERST nach dem Loslassen — der Fokus ueber den Zeilen-mousedown-Handler kam
+  // dort zu spaet, die Tastatur wurde beim Aufsetzen des Fingers eingezogen (und kam mit der
+  // Chrome-Autofill-Leiste zurueck). Jetzt setzt DIESE Stelle den Fokus selbst — synchron am
+  // pointerdown. Der Rausfokus des alten Feldes legt wie üblich an; für alles andere (Kartenköpfe,
   // Popper, andere Kacheln, Rausklick ins Leere) gilt der Abbruch-Wächter unverändert (R82).
   if(u.kind==='field'&&u.el.classList&&u.el.classList.contains('draftinput')&&
      e.target.closest&&e.target.closest('li.draft,.info.listdraft,.info.boarddraft,.info.irowdraft')){
+    const dEl=e.target.closest('li.draft,.info.listdraft,.info.boarddraft,.info.irowdraft');
     FOCDRAFT=Date.now();          // Kette: der Nachfokus des Nachbaus ist gewollt (refocusAllowed)
-    ABORT=null;return;
+    ABORT=null;
+    const di=dEl.querySelector('input.draftinput');
+    if(di&&di!==document.activeElement){
+      e.preventDefault();                      // keine Auswahl/kein Blinken, kein zweiter Fokus-Pfad
+      try{di.focus({preventScroll:true});}catch(err){}   // der Dritte-Satz (revealField) ist der einzige Scroll
+    }
+    return;
   }
   ABORT={kind:u.kind,el:u.el,box:box,t:Date.now()};
   // RUNDE 83: der Abdruck selbst soll GAR nichts auslösen — preventDefault am pointerdown
@@ -4174,6 +4183,7 @@ function longPressCardDrag(card,sel,apply,sepSel){
       rects=[];byEl=new Map();
       wrap.querySelectorAll(sel).forEach(function(el){
         if(el===card)return;
+        if(el.style&&el.style.display==='none')return; // RUNDE 146: ausgeblendete Zone-Slots sind keine Trefferzonen
         const q=rectOf(el);rects.push(q);byEl.set(el,q);
       });
       // RUNDE 94: Tagesköpfe als Separatoren wirken als Einfüge-Referenz mit (q.sep) —
@@ -4255,6 +4265,10 @@ function longPressCardDrag(card,sel,apply,sepSel){
       card.classList.add('dragging');
       buildRects();                          // Endpositionen der gefalteten Nachbarn (ohne Transform)
       flipPlay();                            // weiches Zu-Klappen aus den Vorher-Positionen
+      // RUNDE 146 (ESSEN): NACH dem Falt-Umbau frieren — jeder Tageskopf behält ab jetzt seine
+      // Position, die Zonen werden per Ausgleichs-Stück auf ihrer Falt-Höhe gehalten.
+      pinInit();
+      pinUpdate();
       // Runde 61: beim Aufnehmen wird NICHT einsortiert — erst ab der ersten Zeigerbewegung,
       // sonst springt die Kachel beim Greifen sofort einen Slot weit
       // RUNDE 82 (82c): Rand-Auto-Scroll bekommt einen Eigen-Takt — beim Touch bleibt der
@@ -4270,6 +4284,78 @@ function longPressCardDrag(card,sel,apply,sepSel){
         if(window.scrollY!==y0){posGhost();place(ghostCx(),ghostCy());}
       },120);
     },LP_MS);
+    // ===== RUNDE 146 (Nutzer: „die Tage beim Essen sollen nicht sliden — sie sollen fest
+    // sitzen, nur die Kacheln ändern ihre Positionen"): nach dem Falten bekommt jede Zone
+    // (Tageskopf + seine Kacheln) ihren JETZT-Wert als feste Zielhoehe. Nach jeder Umsortierung
+    // fuellt ein unsichtbarer Ausgleich (div.zpin am Zonenende) die Zone wieder auf diesen Wert
+    // auf — die Linkskante und Lage aller Tageskoepfe bleibt damit unveraendert, nur die
+    // Kacheln/der Platzhalter gleiten per FLIP. Ist eine Zone voller (Platzhalter in einem Tag
+    // mit Entwurfskarte), entfaellt die Entwurfskarte fuer die Dauer des Drags. Nur mit sepSel
+    // (= ESSEN); LISTEN/INFOS/TASKS bleiben unveraendert. =====
+    let zpin=null;
+    function pinInit(){
+      if(!sepSel){zpin=null;return;}
+      const heads=[...wrap.children].filter(function(el){return el.classList.contains('mealday');});
+      zpin=[];
+      for(let i=0;i<heads.length;i++){
+        const t=rectOf(heads[i]).t;
+        const b=(i+1<heads.length)?rectOf(heads[i+1]).t:rectOf(wrap).b;
+        zpin.push({el:heads[i],h:Math.max(0,b-t),sp:0});   // sp = aktuell gesetzter Ausgleich
+      }
+    }
+    function zoneEnd(i){
+      const kids=Array.prototype.slice.call(wrap.children);
+      const s=kids.indexOf(zpin[i].el);if(s<0)return -1;
+      let e=s+1;while(e<kids.length&&!kids[e].classList.contains('mealday'))e++;
+      return {kids:kids,s:s,e:e};
+    }
+    function pinUpdate(){
+      if(!sepSel||!zpin)return;
+      for(let i=0;i<zpin.length;i++){
+        const z=zpin[i],zEnd=zoneEnd(i);if(zEnd.s<0)continue;
+        const kids=zEnd.kids,s=zEnd.s,e=zEnd.e;
+        // Zone voller (Platzhalter drin)? Fuer die Dauer des Hoverns entfaellen die SONSTigen
+        // Slots der Zone (Entwurfskarte wie die noch nicht getauschte Gerichtskachel) — der
+        // Geist ist visuell schon „der Slot dieses Tages". Der Tausch (nach 250 ms oder beim
+        // Loslassen) setzt die Gerichtskachel an die Heimstelle zurueck; verlaesst der Zeiger
+        // die Zone vorher, ist sie gleich wieder dran. So ueberschreitet keine Zone ihre
+        // Ankerhoehe — die Koepfe bleiben in jedem Schritt des Transits dicht.
+        let hasPh=false;for(let k=s;k<e;k++)if(kids[k]===ph)hasPh=true;
+        for(let k=s;k<e;k++){
+          const el=kids[k];
+          if(el===ph||el===card)continue;
+          if(el.classList.contains('mealdraft')||(el.classList.contains('info')&&el.dataset.meal))
+            el.style.display=hasPh?'none':'';
+        }
+        // Aktuelle Spannweite der Zone (Layout-Box, transform-frei; die gezogene fixed-Kachel
+        // traegt nicht bei). RUNDE 146 Fix: der eigene (alt gesetzte) Ausgleich steckt IN der
+        // gemessenen Spannweite — er wird rausgerechnet, sonst misst jeder naechste Pass die
+        // bereits korrigierte Zone und setzt den Ausgleich auf 0 zurueck (Koepfe fielen wieder
+        // um, genau der 61-px-Rest im Transit).
+        const ownDiv=z.el._zpin&&z.el._zpin.isConnected?z.el._zpin:null;
+        const ownH=ownDiv?ownDiv.offsetHeight:0;
+        const b=(i+1<zpin.length)?rectOf(zpin[i+1].el).t:rectOf(wrap).b;
+        let sp=Math.round(z.h-(b-rectOf(z.el).t)+ownH);if(sp<0)sp=0;
+        let div=ownDiv;
+        if(!div){
+          div=document.createElement('div');div.className='zpin';
+          div.style.cssText='width:0;border:0;background:transparent;pointer-events:none;margin:0';
+          z.el._zpin=div;
+        }
+        div.style.height=sp?sp+'px':'0px';
+        if(div.parentNode!==wrap)wrap.insertBefore(div,e<kids.length?kids[e]:null);
+        z.sp=sp;
+        // RUNDE 145 Runner (146 Feinschliff): Rand/Margin-Details der Zone exakt zu kennen ist
+        // fehleranfaellig — nach dem Setzen einmal nachmessen und den Rest auffuellen (konvergiert
+        // in einem zweiten Pass auf Diff 0; negative Reste bleiben auf 0 geklemmt).
+        if(sp){
+          const b2=(i+1<zpin.length)?rectOf(zpin[i+1].el).t:rectOf(wrap).b;
+          let sp2=Math.round(sp+(z.h-(b2-rectOf(z.el).t)));if(sp2<0)sp2=0;
+          div.style.height=sp2?sp2+'px':'0px';
+          z.sp=sp2;
+        }
+      }
+    }
     // RUNDE 104 (ESSEN, Nutzer-Wunsch): Live-Tausch-Vorschau — landet die Einfuegestelle in
     // einem Tag, der schon ein Gericht hat, wandert DIESES SOFORT an die Heim-Stelle des
     // gezogenen Gerichts (und zurueck, sobald die Einfuegestelle den Tag wieder verlaesst).
@@ -4347,14 +4433,16 @@ function longPressCardDrag(card,sel,apply,sepSel){
           dwellTimer=setTimeout(function(){
             dwellTimer=null;
             if(!active)return;               // Drag endete in der Wartezeit — up() hat schon committet
-            flipCapture();doSwap(pday);flipPlay();posGhost();
+            flipCapture();doSwap(pday);pinUpdate();flipPlay();buildRects();posGhost(); // RUNDE 146: Zonen-Ausgleich vor FLIP, Cache danach
           },SWAP_DWELL_MS);
         }
       }
       // RUNDE 144: die Live-Beschriftung des Wochentags-Prefixes entfaellt ersatzlos — der Tag
       // einer Kachel ist wieder allein die Kopfzeile der Zone, die beim Tausch mitwandert.
       lastMove={el:ref.el,x:x,y:y};lastSide=before;
+      pinUpdate();                           // RUNDE 146: Zonen auf Ankerhoehe zuruecksetzen (vor FLIP)
       flipPlay();
+      buildRects();                          // RUNDE 146: Trefferzonen-Cache nach dem Ausgleich neu
       posGhost();                            // RUNDE 83: nach dem Umbruch am Zeiger festhalten
     }
     // FLIP: Positionen aller Kacheln vor dem Umbruch merken, nach dem Umbruch gegenläufig
@@ -4364,12 +4452,14 @@ function longPressCardDrag(card,sel,apply,sepSel){
     function flipCapture(){
       flipOld=new Map();
       wrap.querySelectorAll(flipSel).forEach(function(el){
+        if(el.style&&el.style.display==='none')return; // RUNDE 146: ausgeblendete Zone-Slots messen 0 — nicht erfassen
         const r=el.getBoundingClientRect();flipOld.set(el,{x:r.left,y:r.top});
       });
     }
     function flipPlay(){
       if(!flipOld)return;
       wrap.querySelectorAll(flipSel).forEach(function(el){
+        if(el.style&&el.style.display==='none'){el.style.transform='';return;} // RUNDE 146: versteckt — kein FLIP, kein Rest-Transform
         const r=el.getBoundingClientRect();
         const q=byEl&&byEl.get(el);if(q)Object.assign(q,rectOf(el)); // Cache = neue Endposition
         if(el===card)return; // die ziehende Karte bleibt angehoben (CSS .dragging)
@@ -4404,6 +4494,13 @@ function longPressCardDrag(card,sel,apply,sepSel){
     }
     function endDrag(){ // Runde 70: Karte zurueck in den Fluss an die Stelle des Platzhalters
       if(!active||!ph)return;
+      // RUNDE 146 (ESSEN): Zonen-Ausgleich VOR dem Entfalten-Rueckbau abziehen — die FLIP-Wege
+      // werden ohne die Ausgleichs-Stuecke gemessen, die Koepfe gleiten dann direkt in ihre
+      // Endposition (kein Ruck nach dem Loslassen).
+      if(sepSel){
+        wrap.querySelectorAll('.zpin').forEach(function(e){e.remove();});
+        wrap.querySelectorAll('.mealdraft').forEach(function(e){e.style.display='';});
+      }
       // Runde 71: dragfold/dragfoldgrid herunternehmen — jede Karte faellt exakt in ihren
       // Klapp-Zustand von vor dem Drag zurueck (zu bleibt zu, offen bleibt offen), das
       // Raster zurueck ins Mehrspalten-Layout; FLIP macht das Entfalten weich
@@ -4427,6 +4524,13 @@ function longPressCardDrag(card,sel,apply,sepSel){
       card.style.transition='';              // RUNDE 83: weicher Aufzieh-Uebergang auslaufen lassen
       try{if(card.hasPointerCapture&&card.hasPointerCapture(id))card.releasePointerCapture(id);}catch(err){}
       endDrag();
+      // RUNDE 146 (ESSEN): Zonen-Ausgleichs-Stuecke raus, evtl. ausgeblendete Entwurfskarten
+      // wieder dran — der normale Neuaufbau/Commit stellt die Reihenfolge ohnehin her.
+      if(sepSel){
+        wrap.querySelectorAll('.zpin').forEach(function(e){e.remove();});
+        wrap.querySelectorAll('.mealdraft').forEach(function(e){e.style.display='';});
+        zpin=null;
+      }
       window.removeEventListener('pointermove',move);
       window.removeEventListener('pointerup',up);
       window.removeEventListener('pointercancel',up);
