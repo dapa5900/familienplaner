@@ -112,13 +112,16 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .bbtn{width:32px;height:32px;padding:0;background:var(--card);color:var(--muted);
 border:2px solid var(--card);border-radius:var(--radius);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
 box-shadow:0 0 0 1px rgba(43,40,35,.45)}
-.bbtn:hover{color:var(--ink);box-shadow:0 0 0 1px rgba(43,40,35,.8)}
+/* RUNDE 130 (Nutzer, Handy): Hover nur auf echten Hover-Geraeten — auf Touch bleibt der
+   dunkle :active-/Hover-Zustand sonst bis zum naechsten Tipp DANEBEN stehen (das Kalender-Icon
+   der Leiste wirkte nach dem Deaktivieren noch aktiv). */
+@media (hover:hover){.bbtn:hover{color:var(--ink);box-shadow:0 0 0 1px rgba(43,40,35,.8)}}
 .bbtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 /* Rueckgaengig/Wiederholen (Runde 28): zwei Knöpfe nebeneinander, unnutzbare Richtung ausgegraut */
 /* Ausgraute Richtung (Runde 40): Flaeche, Ring und 1px-Aussenlinie bleiben exakt wie im aktiven Zustand —
    nur der Pfeil selbst steht auf 50 % (vorige Stufen: ganzer Button 32 %, dann Flaeche+Pfeil 70 %/50 %) */
 .bbtn.dis{cursor:not-allowed;color:rgba(124,117,108,.5)}
-.bbtn.dis:hover{color:rgba(124,117,108,.5);box-shadow:0 0 0 1px rgba(43,40,35,.45)}
+@media (hover:hover){.bbtn.dis:hover{color:rgba(124,117,108,.5);box-shadow:0 0 0 1px rgba(43,40,35,.45)}}
 .bbtn.gone{visibility:hidden}          /* Platz bleibt reserviert, die Nachbarn wandern nicht */
 .tabpanel{display:none;padding-top:12px}
 .tabpanel.on{display:block}
@@ -432,6 +435,12 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 /* Runde 39: ausgeblendete Tage — kein Chip-Pfad mehr; der Tag ist weg und kommt nur über ↶/↷ zurück
    (der Schalter selbst bleibt in der DB, die Tasks des Tages bleiben unangetastet) */
 .day.hiddenday{display:none}
+/* RUNDE 130 (Nutzer-Wunsch): der Schalter „Vergangene Tage" zeigt ALLE vergangenen Tage — auch die
+   still ausgeblendeten erledigten (82f/125-Sweep), damit man nachvollziehen und Tasks zurueckholen
+   kann. Reine Ansicht: die hidden-Marke in der DB bleibt, Schalter aus = wieder zu. Ausserhalb des
+   30-Tage-Fensters (.aged) bleibt alles aus; heutige/zukuenftige versteckte Tage bleiben weg
+   (das Auto-Ausblenden des aktuellen Tages ist gewollt). */
+body.show-past .day.past.hiddenday:not(.aged){display:block}
 /* Mit Ton: RUNDE 98 — die Outline des Farb-Kastens ist jetzt UEBERALL gleich wie Caret und Kopf-X:
    1,5px #8d8478, ohne zusaetzlichen Ton-Rand und ohne dunkle Aussenlinie. Vorher (Runden 33/72)
    bekam der Kasten in getoenten Kacheln den vollen Ton-Rand + 1px Schatten-Ring — dadurch wirkte
@@ -2804,14 +2813,33 @@ function taskRow(tk,doneBlock){
   openTaskEditor(lbl,tk);
   return li;
 }
+// RUNDE 130 (Nutzer-Wunsch): Reinklicken in einen Textblock setzt den CURSOR an der Klickstelle —
+// die alte Voll-Vorwahl (selectNodeContents) ist entfallen. Der Trefferpunkt wird VOR focus()
+// ermittelt (focus kann scrollen — die Klick-Koordinaten wuerden dann auf fremden Inhalt treffen);
+// das Range zeigt auf Knoten+Offset und ueberlebt jedes Scrollen. Klick ins Leere/außerhalb der
+// Textknoten => Cursor ans Ende (anhaengen wie bisher). Kurze Umbenenn-Felder (Titel, Personenname)
+// bleiben bewusst voll vorgewaehlt — dort ersetzt man meist den ganzen Namen.
+function editAt(el,e){
+  let r=null;
+  try{
+    if(document.caretRangeFromPoint)r=document.caretRangeFromPoint(e.clientX,e.clientY);
+    else if(document.caretPositionFromPoint){
+      const p=document.caretPositionFromPoint(e.clientX,e.clientY);
+      if(p){r=document.createRange();r.setStart(p.offsetNode,p.offset);r.collapse(true);}
+    }
+  }catch(err){r=null;}
+  el.focus();
+  const sel=window.getSelection();sel.removeAllRanges();
+  if(r&&el.contains(r.startContainer)){sel.addRange(r);return;}
+  const rg=document.createRange();rg.selectNodeContents(el);rg.collapse(false);sel.addRange(rg);
+}
 function openTaskEditor(lbl,tk){
   let editing=false,cancelled=false;
-  lbl.addEventListener('click',function(){
+  lbl.addEventListener('click',function(e){
     if(editing)return;
     editing=true;cancelled=false;
-    lbl.contentEditable='true';lbl.textContent=tk.label;lbl.focus();
-    const range=document.createRange();range.selectNodeContents(lbl);
-    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+    lbl.contentEditable='true';lbl.textContent=tk.label;
+    editAt(lbl,e); // R130: Cursor an der Klickstelle statt Vollauswahl
   });
   lbl.addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();lbl.blur();}
@@ -3274,9 +3302,8 @@ function attachDayInfo(el,key){
     cancelled=false;
     el.contentEditable='true';
     const d0=DAYS.find(function(d){return d.day_key===key;});
-    el.textContent=(d0&&d0.info)||'';el.classList.remove('empty');el.focus();
-    const range=document.createRange();range.selectNodeContents(el);
-    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+    el.textContent=(d0&&d0.info)||'';el.classList.remove('empty');
+    editAt(el,e); // R130: Cursor an der Klickstelle statt Vollauswahl
   };
   el.addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();document.execCommand('insertText',false,'\n\u00b7 ');} // RUNDE 126j: neue Zeile bekommt automatisch ihren Bullet
@@ -3946,13 +3973,12 @@ function itemRow(it,doneBlock){
 }
 function attachItemLabel(lbl,it){
   let cancelled=false;
-  lbl.onclick=function(){
+  lbl.onclick=function(e){
     if(lbl.contentEditable==='true')return;
     cancelled=false;
     lbl.textContent=it.label;                 // RUNDE 85: Rohformat zeigen (wie bei den Tasks)
-    lbl.contentEditable='true';lbl.focus();
-    const range=document.createRange();range.selectNodeContents(lbl);
-    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+    lbl.contentEditable='true';
+    editAt(lbl,e); // R130: Cursor an der Klickstelle statt Vollauswahl
   };
   lbl.addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();lbl.blur();}
@@ -4566,13 +4592,12 @@ function mealItemRow(it,doneBlock){
 }
 function attachMealItemLabel(lbl,it){
   let cancelled=false;
-  lbl.onclick=function(){
+  lbl.onclick=function(e){
     if(lbl.contentEditable==='true')return;
     cancelled=false;
     lbl.textContent=it.label;                 // Rohformat zeigen (wie bei Tasks/Punkten)
-    lbl.contentEditable='true';lbl.focus();
-    const range=document.createRange();range.selectNodeContents(lbl);
-    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+    lbl.contentEditable='true';
+    editAt(lbl,e); // R130: Cursor an der Klickstelle statt Vollauswahl
   };
   lbl.addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();lbl.blur();}
@@ -4989,9 +5014,8 @@ function attachCardInfo(el,c){
     if(e.target.closest('a'))return;
     if(el.contentEditable==='true')return;
     cancelled=false;
-    el.contentEditable='true';el.textContent=c.info||'';el.classList.remove('empty');el.focus();
-    const range=document.createRange();range.selectNodeContents(el);
-    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+    el.contentEditable='true';el.textContent=c.info||'';el.classList.remove('empty');
+    editAt(el,e); // R130: Cursor an der Klickstelle statt Vollauswahl
   };
   el.addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();document.execCommand('insertText',false,'\n');}
