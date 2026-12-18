@@ -627,6 +627,13 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
 @keyframes popin{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
 .calpop,.pmenu,.dpop,.swatches{animation:popin var(--ms-s) var(--ez)}
 @media (prefers-reduced-motion:reduce){.calpop,.pmenu,.dpop,.swatches{animation:none}}
+/* RUNDE 140 (Nutzer: „leichte Slide-Animation für neue Zeile drunter wie beim Pop-up"): die
+   Stapel-Zeile aus Runde 136 gleitet beim Entstehen genau wie die Popper ein (16 px von unten,
+   Einblenden, Motion-Token, kein Overshoot, keine Raus-Animation, reduzierte Bewegung aus).
+   Die Animation sitzt am Zeilenkasten — die Subpixel-Feinlage des ＋ (Align-Block 2) am inneren
+   Span bleibt davon unberuehrt; der Ausrichtungs-Nachzug laeuft nach der Animation nach. */
+li.draft.draftstack{animation:popin var(--ms-s) var(--ez)}
+@media (prefers-reduced-motion:reduce){li.draft.draftstack{animation:none}}
 /* RUNDE 82: kurzer Statushinweis unten mittig (z.B. „Tag existiert schon", „nichts rückgängig")
    — Blatt-Optik wie die Popper, selbstverschwindend, Klick-durchlässig */
 .fstatus{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;
@@ -848,6 +855,76 @@ pastBtn.onclick = () => {
 };
 applyPast();
 
+// ===== RUNDE 140 (Nutzer): Entwurfsfeld ins obere Drittel =====
+// Ist ein Entwurfsfeld (Dauer-Entwurfszeile, Entwurfskarte Liste/Kachel/Thema) aktiv, schiebt die
+// Seite den Stand so, dass die Obergrenze des Feldes auf Höhe eines Drittels der sichtbaren Höhe
+// liegt — die Handy-Tastatur hat darunter Platz und der Nutzer sieht, was er tippt. Nie höher als
+// direkt unter die klebrige Leiste; liegt das Feld schon im Band (oder darüber), passiert nichts.
+// Nachjustiert wird ein zweites Mal, sobald die sichtbare Höhe sich ändert (Tastatur geht auf).
+// Wahrend eines Karten-/Zeilen-Zugs greift der Helfer nicht; Popper-Schreibfelder (Gericht/Zutat/
+// Person) sind bewusst ausgenommen — ihr Popper wuerde sonst unter dem Scrollen mitwandern.
+let REVEAL_EL=null,REVEAL_RAF=0,REVEAL_VV=0,REVEAL_T=0,REVEAL_PAD=0;
+function revealPad(p){ // RUNDE 140: Luft am Blattende — ohne sie liesse sich ein Feld ganz unten
+  p=Math.max(0,Math.round(p));                       // nie unters obere Drittel schieben
+  if(p===REVEAL_PAD)return;
+  REVEAL_PAD=p;document.body.style.paddingBottom=p?p+'px':'';
+}
+function revealField(inp){
+  if(!inp||!inp.isConnected)return;
+  if(document.querySelector('.lpdrag,li.dragging,.info.dragging'))return;
+  const bar=document.querySelector('.tabs');
+  const barB=bar?bar.getBoundingClientRect().bottom:0;
+  const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+  const r=inp.getBoundingClientRect();
+  const line=Math.max(barB+12,Math.round(vh/3));
+  const delta=Math.round(r.top-line);
+  if(delta<12)return;                                    // schon im Band (oder darueber): nichts tun
+  const y0=window.scrollY;
+  let maxY=Math.max(0,document.documentElement.scrollHeight-vh);
+  if(y0+delta>maxY)revealPad(REVEAL_PAD+(y0+delta-maxY)); // Blatt strecken, damit es hochrollbar wird
+  maxY=Math.max(0,document.documentElement.scrollHeight-vh);
+  const y1=Math.min(y0+delta,maxY);
+  if(y1===y0)return;
+  if(REDUCED_MOTION.matches){window.scrollTo(0,y1);return;}   // Dauer/Kurve wie die Motion-Token
+  cancelAnimationFrame(REVEAL_RAF);
+  const t0=performance.now(),DUR=MS_S;
+  (function start(){REVEAL_RAF=requestAnimationFrame(function step(now){
+    const p=Math.min((now-t0)/DUR,1),e=1-Math.pow(1-p,3);     // ease-out, Muster Nach-oben-Knopf
+    window.scrollTo(0,Math.round(y0+(y1-y0)*e));
+    if(p<1)REVEAL_RAF=requestAnimationFrame(step);
+  });})();
+}
+function revealResync(){
+  if(REVEAL_EL&&REVEAL_EL.isConnected&&document.activeElement===REVEAL_EL)revealField(REVEAL_EL);
+}
+function revealSchedule(t){
+  REVEAL_EL=t;
+  // Der Browser rollt das Feld selbst ein (erst im/nach dem Fokus-Takt) — Messen WURF davor wäre
+  // falsch, also zwei Pässe: bald (rAF) und einer, nachdem das native Einrollen sitzen muss.
+  requestAnimationFrame(function(){if(REVEAL_EL===t)revealField(t);});
+  setTimeout(function(){if(REVEAL_EL===t&&document.activeElement===t)revealField(t);},150);
+}
+document.addEventListener('focusin',function(e){
+  const t=e.target;
+  if(!t||!t.classList||!t.classList.contains('draftinput'))return;
+  revealSchedule(t);
+  if(window.visualViewport){                    // Tastatur: Hoehe schwindet erst mit dem Aufgehen
+    window.visualViewport.removeEventListener('resize',revealResync);
+    window.visualViewport.addEventListener('resize',revealResync);
+    clearTimeout(REVEAL_T);
+    REVEAL_T=setTimeout(function(){window.visualViewport.removeEventListener('resize',revealResync);},700);
+  }
+},true);
+// Die Luft am Blattende ist nur waehrend der Eingabe da: ist kein Entwurfsfeld mehr aktiv, raus.
+document.addEventListener('focusout',function(e){
+  if(!REVEAL_PAD)return;
+  if(!e.target||!e.target.classList||!e.target.classList.contains('draftinput'))return;
+  setTimeout(function(){
+    const a=document.activeElement;
+    if(a&&a.classList&&a.classList.contains('draftinput'))return;
+    revealPad(0);REVEAL_EL=null;
+  },0);
+},true);
 
 // ===== Leiste: Tabs links, Aktionen rechts — Tab pro Geraet gemerkt, Scroll nach oben beim Wechsel =====
 // "Infos" (Panel-ID tab-extras) ist der Sammelort fuer alle zusaetzlichen Info-Bereiche (Unterkuenfte, Informationen, ...)
@@ -1721,7 +1798,7 @@ document.addEventListener('click',function(e){
   // weg. Das Feld wird direkt fokussiert (der Abdruck selbst blieb wie immer wirkungslos).
   if(dEl&&dEl.isConnected){
     const di=dEl.querySelector('input.draftinput');
-    if(di&&di.value===''&&!(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('draftinput')))di.focus();
+    if(di&&di.value===''&&!(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('draftinput')))di.focus({preventScroll:true});
   }
 },true);
 
@@ -2211,9 +2288,10 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
   const sp=document.createElement('span');sp.className='spacer';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder=placeholder;
+  inp.setAttribute('enterkeyhint','next'); // RUNDE 140: Handy-Tastatur zeigt „Weiter" (Enter = anlegen, nächstes Feld steht schon)
   li.append(sp,pl,inp);
   // Reinklicken irgendwo in die Zeile = Fokus ins Feld (Placeholder verschwindet beim ersten Tippzeichen)
-  li.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  li.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus({preventScroll:true});}}); // RUNDE 140
   // RUNDE 136 (Nutzer: „darunter auch schon wieder das neue Feld, sonst blockiert der letzte
   // Eintrag"): im aktiven Entwurfsfeld erscheint SOFORT darunter eine zweite leere Entwurfs-
   // zeile — nach dem Speichern (Enter wie Rausklick) ist das nächste Feld schon da bzw. der
@@ -2228,6 +2306,10 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
     s.classList.add('draftstack');
     stack=s;
     li.parentNode.insertBefore(s,li.nextSibling); // buildDraftRow haengt unten an — direkt hinter die aktive Zeile
+    // RUNDE 140: die Zeile gleitet ein (CSS popin) — das Geraet-Nachmessen (alignInkCenters misst
+    // Bildschirm-Kaesten) wuerde mitten in der Bewegung falsche Subpixel sehen, also nachziehen,
+    // sobald die Animation durch ist (Dauer = Motion-Token + Luft).
+    setTimeout(function(){alignSoon(s);},MS_S+140);
   });
   function commit(){
     const v=inp.value.trim();
@@ -2243,7 +2325,7 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
     onCommit(v);
   }
   inp.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();commit();}
+    if(e.key==='Enter'){e.preventDefault();FOCDRAFT=Date.now();commit();} // RUNDE 140: Enter = „weiter tippen" — der Nachfokus des Nachbaus ist gewollt (die Abbruch-Bremse aus Runde 83 wuerde ihn sonst schlucken)
     else if(e.key==='Escape'){inp.value='';}
   });
   inp.addEventListener('blur',function(){li.classList.remove('draftactive');commit();}); // RUNDE 138: ＋/Platzhalter zurueck
@@ -3397,7 +3479,7 @@ function renderTasks(){
       sbUpsert('tasks',{id:tk.id,day_key:key,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
         .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderTasks();});
     });
-    if(PENDINGFOCUS===key){if(refocusAllowed())dft.querySelector('input').focus();PENDINGFOCUS=null;} // RUNDE 83: nach Abbruch-Klick nicht nachfokussieren
+    if(PENDINGFOCUS===key){if(refocusAllowed())dft.querySelector('input').focus({preventScroll:true});PENDINGFOCUS=null;} // RUNDE 83: nach Abbruch-Klick nicht nachfokussieren
     // erledigte Tasks — Umschaltzeile am Ende der Liste, der Block klappt darunter auf (Runde 43)
     const erledigt=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&t.done;})
       .sort(function(a,b){return a.ord-b.ord;});
@@ -3558,10 +3640,10 @@ function renderPack(){
   // Knotel wirkt nicht, die Enter-Kette fiel hier still aus. Jetzt hier, nachdem das Raster steht.
   if(PENDINGFOCUS&&PL_LISTS.some(function(l){return l.id===PENDINGFOCUS;})){
     const pd=plWrap.querySelector('.info[data-list="'+PENDINGFOCUS+'"] li.draft:not(.draftstack) input');
-    if(pd&&refocusAllowed())pd.focus();
+    if(pd&&refocusAllowed())pd.focus({preventScroll:true});
     PENDINGFOCUS=null;
   }
-  if(PENDINGFOCUS==='__newlist'){if(refocusAllowed())plWrap.querySelector('.listdraft input').focus();PENDINGFOCUS=null;} // RUNDE 83
+  if(PENDINGFOCUS==='__newlist'){if(refocusAllowed())plWrap.querySelector('.listdraft input').focus({preventScroll:true});PENDINGFOCUS=null;} // RUNDE 83
   applyCollapsed();
   alignSoon(plWrap); // RUNDE 115: ＋/Icon/Platzhalter der LISTEN-Entwurfskarte ausmessen
 }
@@ -3585,8 +3667,9 @@ function newListDraft(){
     +'<circle cx="2.5" cy="12.5" r="1.3" fill="currentColor" stroke="none"/><rect x="5.3" y="11.55" width="8.3" height="1.9" rx="0.95" fill="currentColor" stroke="none"/>'
     +'</svg>';
   const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neue Liste';
+  inp.setAttribute('enterkeyhint','next'); // RUNDE 140
   card.append(pl,ic,inp);
-  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus({preventScroll:true});}}); // RUNDE 140: der Dritte-Satz (revealField) ist der einzige Scroll
   function commit(){
     const v=inp.value.trim();
     if(!v)return;
@@ -3606,7 +3689,7 @@ function newListDraft(){
       });
   }
   inp.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();commit();}
+    if(e.key==='Enter'){e.preventDefault();FOCDRAFT=Date.now();commit();} // RUNDE 140: Enter = weiter tippen
     else if(e.key==='Escape'){inp.value='';}
   });
   inp.addEventListener('blur',commit);
@@ -3801,8 +3884,9 @@ function newBoardDraft(){
     +'<circle cx="2.5" cy="12.5" r="1.3" fill="currentColor" stroke="none"/><rect x="5.3" y="11.55" width="8.3" height="1.9" rx="0.95" fill="currentColor" stroke="none"/>'
     +'</svg>';
   const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neues Thema';
+  inp.setAttribute('enterkeyhint','next'); // RUNDE 140
   card.append(pl,ic,inp);
-  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus({preventScroll:true});}}); // RUNDE 140: der Dritte-Satz (revealField) ist der einzige Scroll
   function commit(){
     const v=inp.value.trim();
     if(!v)return;
@@ -3817,7 +3901,7 @@ function newBoardDraft(){
       .catch(function(){BOARDS=BOARDS.filter(function(x){return x.id!==id;});renderBoards();});
   }
   inp.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();commit();}
+    if(e.key==='Enter'){e.preventDefault();FOCDRAFT=Date.now();commit();} // RUNDE 140: Enter = weiter tippen
     else if(e.key==='Escape'){inp.value='';}
   });
   inp.addEventListener('blur',commit);
@@ -3831,12 +3915,12 @@ function renderBoards(){
   for(let i=0;i<n;i++){const c=document.createElement('div');c.className='packcol';boardWrap.appendChild(c);cols.push(c);}
   const cards=BOARDS.filter(function(b){return !b.hidden;}).map(function(b){return boardCard(b);});
   cards.concat([newBoardDraft()]).forEach(function(el,i){cols[i%n].appendChild(el);});
-  if(PENDINGFOCUS==='__newboard'){if(refocusAllowed())boardWrap.querySelector('.boarddraft input').focus();PENDINGFOCUS=null;}
+  if(PENDINGFOCUS==='__newboard'){if(refocusAllowed())boardWrap.querySelector('.boarddraft input').focus({preventScroll:true});PENDINGFOCUS=null;}
   // RUNDE 136 (Nebenbei gefixt, Muster Packliste): Enter-Kette der Task-Zeilen — Nachfokus erst
   // nach dem Einhaengen der Karten (zuvor in boardCard vor appendChild — wirkungslos).
   if(PENDINGFOCUS&&BOARDS.some(function(b){return b.id===PENDINGFOCUS;})){
     const bd=boardWrap.querySelector('.info[data-board="'+PENDINGFOCUS+'"] li.draft:not(.draftstack) input');
-    if(bd&&refocusAllowed())bd.focus();
+    if(bd&&refocusAllowed())bd.focus({preventScroll:true});
     PENDINGFOCUS=null;
   }
   applyCollapsed();
@@ -3925,9 +4009,11 @@ const LP_MS=400,LP_SLOP=8; /* Runde 60: 300→350 ms · Runde 71: 350→400 ms (
 // LP_GUARD = Zeigerweg, der nach einem Umbruch noetig ist, bevor derselbe Nachbar auf der
 // anderen Seite erneut einsortiert wird (A/B/A-Ping-Pong).
 const LP_SNAP=240,LP_HYST=14,LP_GUARD=24;
-const SWAP_DWELL_MS=250; /* RUNDE 135c (Nutzer: „die Übersprungenen kriegen den falschen Wert"):
+const SWAP_DWELL_MS=350; /* RUNDE 135c (Nutzer: „die Übersprungenen kriegen den falschen Wert"):
    Gerichtstausch-Vorschau zündet erst, wenn die Einfügestelle so lange in der Zielzone steht —
-   durchfahrene Zonen werden nicht angehoben/umetikettiert; beim Loslassen wird nachgeholt */
+   durchfahrene Zonen werden nicht angehoben/umetikettiert; beim Loslassen wird nachgeholt.
+   RUNDE 139 (Nutzer-Gegencheck): 250 → 350 ms — beim zuegigen Ueber mehrere Tage soll nichts
+   wandern oder umbeschriftet werden; der Tausch kommt erst nach gut einer Drittel-Sekunde Stehen. */
 // RUNDE 123g (Nutzer: „das wäre doch über alles hinweg eine gemeinsame Funktion"): der
 // Entscheidungs-Kern ist jetzt GEMEINSAM — Zeilen-Drag (initDrag) und Kachel-Drag
 // (longPressCardDrag) rufen dieselbe Einordnung auf: Ziel-Referenz aus dem Geometrie-Cache,
@@ -5617,8 +5703,9 @@ function infoDraftCard(){
   const card=document.createElement('div');card.className='info irowdraft';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neue Kachel';
+  inp.setAttribute('enterkeyhint','next'); // RUNDE 140
   card.append(pl,inp);
-  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus({preventScroll:true});}}); // RUNDE 140: der Dritte-Satz (revealField) ist der einzige Scroll
   function commit(){
     const v=inp.value.trim();
     if(!v)return;
@@ -5632,7 +5719,7 @@ function infoDraftCard(){
       CARDS=CARDS.filter(function(x){return x.id!==row.id;});renderInfos();});
   }
   inp.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();commit();}
+    if(e.key==='Enter'){e.preventDefault();FOCDRAFT=Date.now();commit();} // RUNDE 140: Enter = weiter tippen
     else if(e.key==='Escape'){inp.value='';}
   });
   inp.addEventListener('blur',commit);
@@ -5646,7 +5733,7 @@ function renderInfos(){
     .forEach(function(c){wrap.appendChild(infoCard(c));});
   const dft=infoDraftCard();
   wrap.appendChild(dft);
-  if(INFOFOCUS==='new'){if(refocusAllowed())dft.querySelector('input').focus();INFOFOCUS=null;} // RUNDE 83
+  if(INFOFOCUS==='new'){if(refocusAllowed())dft.querySelector('input').focus({preventScroll:true});INFOFOCUS=null;} // RUNDE 83
   applyCollapsed();
   alignSoon(wrap); // RUNDE 125 (16a): auch die INFOS-Koepfe (Caret/Farb-Kasten/✕) neu ausmessen
 }
