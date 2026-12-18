@@ -241,13 +241,13 @@ i.who{cursor:pointer}
 /* RUNDE 125 (Nutzer: Agenda pro Tag): Tages-Agenda (daynotes.info) — editierbarer Block zwischen
    Tageskopf und Tasks; Look identisch zum Info-Block, Textkante 69px wie Datum/Task-Labels
    (1px Rand + 13px Polster + 55px Einzug), ohne Kasten — Karten-Geometrie bleibt unveraendert */
-.dayagenda{white-space:pre-line;margin:0 64px 6px 0;padding:1px 3px 1px 61px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative}
+.dayagenda{white-space:pre-line;margin:0 152px 6px 0;padding:1px 3px 1px 67px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative}
 /* RUNDE 126 (Variante A) + Korrektur nach Nutzer-Gegencheck: die LINKE Kante des 2px-Akzentstrichs
    fluchtet mit der Text-Senkrechten von Datumszeile und Task-Labels (Strich bei 68..70 px ab
    Kartenaußenkante — eine durchgehende Linie von der Headline runter); der Agendatext beginnt
-   rechts neben dem Strich (Strich + 4 px Abstand, Textkante 74 px — Agenda fuehrt damit 5 px).
-   Rechts begrenzt: margin-right 64px — das Textende der Agendazeilen fluchtet mit der Spalten-
-   rechtskante der Task-Labels vor der Personen-Spalte (kompakter, nicht randnah; gemessen Diff 0) */
+   rechts neben dem Strich — Abstand Strichkante->Text 10 px (Korrektur c: padding-left 67px).
+   Rechts begrenzt: margin-right 152px — die Agendaspalte ist damit ~70% der Kachelbreite
+   (Textbreite ~580px bei 828px Kachel), deutlich kompakter und weit vor der Personen-Spalte */
 .dayagenda::before{content:'';position:absolute;left:55px;top:1px;bottom:1px;width:2px;background:var(--faint)}
 .dayagenda[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
 .dayagenda.empty{color:var(--faint)}
