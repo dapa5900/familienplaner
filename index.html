@@ -1279,6 +1279,27 @@ function applyStep(u,dir){
     const val=redo?u.now:u.was;
     const tk=TASKS.find(function(x){return x.id===u.id;});if(tk)tk.who=val||null;
     return sbUpsert('tasks',{id:u.id,who:val||null}).then(function(){renderTasks();});
+  }else if(u.kind==='text'){
+    // RUNDE 133 (Nutzer-Wunsch, Handy: „Text geändert und ↶ macht das nicht rückgängig"):
+    // reines Editieren war bisher bewusst schrittlos — jetzt EIN Schritt pro Speicherung
+    // (Enter/Rausklicken; Esc und ein leeres Ergebnis bleiben schrittlos). ↶ setzt den alten,
+    // ↷ den neuen ROHWERT des Feldes (col = label/info/title). Der Schreibvorgang ist identisch
+    // zum Editor: daynotes über day_key, sonst über id; cards.title ist NOT NULL und wandert bei
+    // einer info-Änderung mit. Modell an Zeile/Kachel ersetzen, Bereich neu rendern — animationslos
+    // wie jeder andere Schritt. Zum Stapel: areaOf ordnet über die Tabelle zu (tasks/daynotes→TAGE,
+    // items/lists→LISTEN, cards→INFOS), ein eigener Bereich ist nicht nötig.
+    const val=redo?u.now:u.was;
+    const body={};
+    if(u.table==='daynotes')body.day_key=u.id;else body.id=u.id;
+    body[u.col]=(u.table==='daynotes'&&!val)?null:val;
+    if(u.table==='cards'&&u.col!=='title'){const c0=CARDS.find(function(x){return x.id===u.id;});body.title=(c0&&c0.title)||'';}
+    return sbUpsert(u.table,body,u.table==='daynotes'?'day_key':'id').then(function(){
+      if(u.table==='tasks'){const t=TASKS.find(function(x){return x.id===u.id;});if(t)t[u.col]=val;renderTasks();}
+      else if(u.table==='items'){const i=PL_ITEMS.find(function(x){return x.id===u.id;});if(i)i[u.col]=val;renderPack();}
+      else if(u.table==='lists'){const l=PL_LISTS.find(function(x){return x.id===u.id;});if(l)l[u.col]=val;renderPack();}
+      else if(u.table==='cards'){const c=CARDS.find(function(x){return x.id===u.id;});if(c)c[u.col]=val;renderInfos();}
+      else if(u.table==='daynotes'){const d=DAYS.find(function(x){return x.day_key===u.id;});if(d)d[u.col]=val||null;renderTasks();}
+    });
   }else if(u.kind==='person-add'){
     if(redo)return sbUpsert('people',u.row).then(function(){const p=Object.assign({},u.row);PEOPLE.push(p);pmenuRowInsert(p);renderTasks();});
     if(usedCount(u.id))return Promise.reject(new Error('person-in-use'));
@@ -2859,7 +2880,12 @@ function openTaskEditor(lbl,tk){
     if(!editing)return;
     editing=false;lbl.contentEditable='false';
     const v=lbl.textContent.trim();
-    if(!cancelled&&v&&v!==tk.label){tk.label=v;fillLabel(lbl,v,taskCal(tk),true);sbUpsert('tasks',{id:tk.id,label:v}).catch(function(){});}
+    if(!cancelled&&v&&v!==tk.label){
+      const was=tk.label;tk.label=v;
+      // RUNDE 133: eine Speicher-Umbenennung = EIN Undo-Schritt (Esc und leer bleiben schrittlos)
+      setUndo({kind:'text',table:'tasks',id:tk.id,col:'label',was:was,now:v,
+        label:'Text „'+v.slice(0,40)+'" geändert'});
+      fillLabel(lbl,v,taskCal(tk),true);sbUpsert('tasks',{id:tk.id,label:v}).catch(function(){});}
     else fillLabel(lbl,tk.label,taskCal(tk),true);
   });
 }
@@ -3327,6 +3353,12 @@ function attachDayInfo(el,key){
     const cur=(d1&&d1.info)||'';
     if(!cancelled&&v!==cur){
       if(d1)d1.info=v||null;
+      // RUNDE 133: Agenda-Edit = EIN Undo-Schritt pro Speicherung. Der Schritt trägt die
+      // ROHWerte (die normalisierte Form, die in der DB steht) — die Auto-Bullets der Anzeige
+      // (R126j) sind reines Anzeichen und tauchen nach dem Rückweg automatisch wieder auf.
+      const t1=(d1&&d1.title)||key;
+      setUndo({kind:'text',table:'daynotes',id:key,col:'info',was:cur,now:v,
+        label:'Agenda „'+t1+'" geändert'});
       sbUpsert('daynotes',{day_key:key,info:v||null},'day_key')
         .then(function(){renderTasks();}).catch(function(){renderTasks();});
     }else renderTasks();
@@ -3464,7 +3496,12 @@ function attachListTitle(h4,l){
   h4.addEventListener('blur',function(){
     h4.contentEditable='false';
     const v=h4.textContent.trim();
-    if(!cancelled&&v&&v!==l.title){l.title=v;sbUpsert('lists',{id:l.id,title:v}).catch(function(){});}
+    if(!cancelled&&v&&v!==l.title){
+      const was=l.title;l.title=v;
+      // RUNDE 133: Listen-Titel = EIN Undo-Schritt pro Speicherung
+      setUndo({kind:'text',table:'lists',id:l.id,col:'title',was:was,now:v,
+        label:'Liste „'+v.slice(0,40)+'" umbenannt'});
+      sbUpsert('lists',{id:l.id,title:v}).catch(function(){});}
     else h4.textContent=l.title;
   });
 }
@@ -3997,7 +4034,12 @@ function attachItemLabel(lbl,it){
   lbl.addEventListener('blur',function(){
     lbl.contentEditable='false';
     const v=lbl.textContent.trim();
-    if(!cancelled&&v&&v!==it.label){it.label=v;fillLabel(lbl,v,itemCal(it),true);sbUpsert('items',{id:it.id,label:v}).catch(function(){});}
+    if(!cancelled&&v&&v!==it.label){
+      const was=it.label;it.label=v;
+      // RUNDE 133: eine Speicher-Umbenennung = EIN Undo-Schritt (Esc und leer bleiben schrittlos)
+      setUndo({kind:'text',table:'items',id:it.id,col:'label',was:was,now:v,
+        label:'Text „'+v.slice(0,40)+'" geändert'});
+      fillLabel(lbl,v,itemCal(it),true);sbUpsert('items',{id:it.id,label:v}).catch(function(){});}
     else fillLabel(lbl,it.label,itemCal(it),true);
   });
 }
@@ -5035,7 +5077,10 @@ function attachCardInfo(el,c){
     el.contentEditable='false';
     const v=normBullets(el.innerText.replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/^\n+/,'').replace(/\n+$/,'').trimEnd()); // RUNDE 126i: Stichpunkte je eigene Zeile
     if(!cancelled&&v!==(c.info||'')){
-      c.info=v;
+      const was=c.info||'';c.info=v;
+      // RUNDE 133: Textblock einer Info-Kachel = EIN Undo-Schritt pro Speicherung
+      setUndo({kind:'text',table:'cards',id:c.id,col:'info',was:was,now:v,
+        label:'Text „'+(c.title||'').slice(0,40)+'" geändert'});
       sbUpsert('cards',{id:c.id,title:c.title,info:v}).then(renderInfos).catch(renderInfos);
     }else renderInfos();
   });
@@ -5076,7 +5121,10 @@ function attachCardTitle(h4,c){
     h4.contentEditable='false';
     const v=h4.textContent.trim();
     if(!cancelled&&v&&v!==c.title){
-      c.title=v;
+      const was=c.title;c.title=v;
+      // RUNDE 133: Kachel-Titel = EIN Undo-Schritt pro Speicherung
+      setUndo({kind:'text',table:'cards',id:c.id,col:'title',was:was,now:v,
+        label:'Kachel „'+v.slice(0,40)+'" umbenannt'});
       sbUpsert('cards',{id:c.id,title:v}).then(renderInfos).catch(renderInfos);
     }else renderInfos();
   });
