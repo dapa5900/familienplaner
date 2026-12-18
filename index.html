@@ -4078,6 +4078,10 @@ function longPressCardDrag(card,sel,apply,sepSel){
       if(!liveSwap)return;
       const v=liveSwap.victimEl,vn=liveSwap.victimNext;
       if(vn&&vn.parentNode===wrap)wrap.insertBefore(v,vn);else wrap.appendChild(v);
+      // RUNDE 135b (Nutzer: „beim Draggen über mehrere Tage kommt Durcheinander"): der
+      // Zurueckgestellte bekam seinen Zonen-Tag nie zurueck — er stand mit geliehenem Tag
+      // (z.B. „Mo") in seiner alten Zone. liveSwap.day ist sein Stamm-Tag: zuruecksetzen.
+      const vt=v.querySelector('.wdtag');if(vt)vt.textContent=MEAL_WDAY[liveSwap.day]||'';
       liveSwap=null;
     }
     // x,y = Dokumentkoordinaten der Geist-Mitte (RUNDE 92/93 — die sichtbare Position der
