@@ -232,6 +232,13 @@ i.who{cursor:pointer}
 .infotext.empty{color:var(--faint)}
 .infotext a{color:inherit} /* RUNDE 85: klickbar durch Schnitt + Icon, nicht durch Farbe */
 .infotext b{color:var(--ink)}
+/* RUNDE 125 (Nutzer: Agenda pro Tag): Tages-Agenda (daynotes.info) — editierbarer Block zwischen
+   Tageskopf und Tasks; Look identisch zum Info-Block, Textkante 69px wie Datum/Task-Labels
+   (1px Rand + 13px Polster + 55px Einzug), ohne Kasten — Karten-Geometrie bleibt unveraendert */
+.dayagenda{white-space:pre-line;margin:0 0 6px;padding:1px 3px 1px 55px;font-size:.93rem;cursor:text;overflow-wrap:anywhere}
+.dayagenda[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
+.dayagenda.empty{color:var(--faint)}
+.dayagenda a{color:inherit}
 .info.irowdraft{display:flex;align-items:center;gap:10px;padding-top:9px;padding-bottom:9px}
 /* RUNDE 94 ESSEN: Essensplanung — sieben feste Tagesköpfe (Mo–So) als Trenner auf einer Spalte;
    Gericht-Kacheln sind .info (looken/getönt wie die Pack-/Info-Kacheln), Zutaten erben die Basis-li-Regel.
@@ -269,7 +276,8 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .caret{flex:none;width:16px;margin-right:0;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);cursor:pointer} /* Runde 50: Abstand kommt uniform aus dem Kopf-gap (10px) */
 .caret svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round} /* Runde 57: Chevron in 16px-Kasten */
 /* Tageskarte einklappen: Kopf bleibt, Rest versteckt */
-.day.collapsed ul.tasks{display:none} /* Runde 51: .sub entfallen */
+.day.collapsed ul.tasks{display:none} /* Runde 51: .sub entfallen; RUNDE 125: Agenda klappt mit zu */
+.day.collapsed .dayagenda{display:none}
 .day.collapsed{margin-bottom:8px}
 /* Pack- und Info-Karte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
 .info[data-list].collapsed ul,.info[data-card].collapsed .infotext,.info[data-meal].collapsed ul{display:none}
@@ -367,8 +375,8 @@ background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 
 .sw-white{background:var(--card)}
 /* Farb-Icon (Runde 54): wieder als Halbmond — linke Hälfte aktueller Ton (ohne Ton neutrales Grau),
    rechte Hälfte Off-White: Signal „Farbton ändern". Popup-Kreise (.sw) bleiben volle Tonfarbe */
-.lbtn.cbtn{width:16px;height:16px;min-width:16px;border-radius:4px;border:1.5px solid #8d8478;
-  background:linear-gradient(90deg,var(--faint) 0 50%,var(--card) 50% 100%);opacity:1} /* Runde 57: Kasten 16×16 = Abhak-Kästchen (.cb) — Runde 58: Rand dunkler #8d8478, hebt sich von den hellen Zeilen-Kästchen ab */
+.lbtn.cbtn{width:16px;height:16px;min-width:16px;border-radius:4px;border:1.5px solid var(--cbs,#8d8478);
+  background:linear-gradient(90deg,var(--faint) 0 50%,var(--card) 50% 100%);opacity:1} /* Runde 57: Kasten 16×16 = Abhak-Kästchen (.cb) — Runde 58: Rand dunkler #8d8478, hebt sich von den hellen Zeilen-Kästchen ab. RUNDE 125 (16b, Nutzer): in getönten Kacheln trägt der Rand wie die offenen Abhak-Kästchen (R61) den vollen Ton (--cbs erbt von der data-color-Regel der Kachel); ohne Ton bleibt das dunkle #8d8478 */
 .lbtn.cbtn:hover{border-color:var(--ink)}
 /* Kopf (Runde 47): in allen drei Kachelarten einheitlich `Caret Kreis Titel ✕` — das Caret sitzt
    ganz links (-2px-Feinjustierung wie die Zeilen-Griffe, Mittellinie = ⠿-Spalte), der Farb-Kreis
@@ -1261,6 +1269,7 @@ function applyStep(u,dir){
     // Tag aus-/einblenden (Runde 38): nur der Schalter in daynotes, Tasks bleiben unangetastet
     const val=redo?u.now:u.was;
     DAYHIDDEN[u.id]=val;
+    if(!val)shownAdd(u.id); // RUNDE 125 (17b): rueckhaengig eingeblendet = manuell gezeigt — Sweep respektiert das
     const dr=DAYS.find(function(d){return d.day_key===u.id;});if(dr)dr.hidden=val;
     return sbUpsert('daynotes',{day_key:u.id,hidden:val},'day_key').then(function(){setDayHidden(u.id,val);});
   }else if(u.kind==='reorder'){
@@ -1631,6 +1640,24 @@ function alignInkCenters(root){
     const rc=_capCenter(num);if(rc==null)return;
     rb.style.transform='none';
     set(rb,rc-_svgInkCenter(svg));
+  });
+  // 5) RUNDE 125 (Backlog 16a, Nutzer: „Alignment erneut vermurkst — diesmal ROBUST machen"):
+  //    Kachelköpfe TAGE/LISTEN/INFOS/ESSEN — Caret, Farb-Kasten und Kopf-✕ werden GERAETEGENAU
+  //    auf die Versal-Mittellinie des Kopf-Textes gesetzt (Referenz = h3/h4, wie sie gerendert
+  //    wird). Die CSS-Konstante margin-top:2px (R98) bleibt als Ansans ohne JS; der Rest wird
+  //    kumulativ per translateY nachgeführt — jedes Render, das Köpfe baut (renderDays/renderPack/
+  //    renderInfos/applyTab/load/fonts.ready), misst neu, damit spatere Layout-Umbauten
+  //    (Prio-Rueckbau, Icon-Arbeiten …) die Flucht nicht mehr still verschieben kann.
+  (root.matches&&root.matches('.dayhead,.packhead')?[root]:root.querySelectorAll('.dayhead,.packhead')).forEach(function(head){
+    const t=head.querySelector('h3,h4');if(!t)return;
+    const rc=_capCenter(t);if(rc==null)return;
+    const caret=head.querySelector('.caret');
+    if(caret&&caret.querySelector('svg')){caret.style.transform='none';
+      set(caret,rc-_svgInkCenter(caret.querySelector('svg')));}
+    const cbtn=head.querySelector('.cbtn');
+    if(cbtn){const r=cbtn.getBoundingClientRect();if(r.height)set(cbtn,rc-(r.top+r.bottom)/2);}
+    const del=head.querySelector('button.del');
+    if(del){const r=del.getBoundingClientRect();if(r.height)set(del,rc-(r.top+r.bottom)/2);}
   });
 }
 function alignSoon(root){ // RUNDE 115: zweiter Frame nachziehen — die Geometrie des Erstlayouts
@@ -2520,7 +2547,13 @@ function taskDelButton(tk){
 // keine Doppelung). Beim naechsten Oeffnen ist die Marke frisch => Ring weg.
 // Guard: nur Tasks der letzten 14 Tage. Reines Anzeichen: kein Undo-Schritt, kein DB-Schrieb.
 const VKEY='familienplaner-visit';
-const VISIT_MARK=Date.now();
+// RUNDE 125 (Backlog 17a): VISIT_MARK ist jetzt veraenderlich — kommt die App aus dem
+// Hintergrund zurueck (>=30 s versteckt), gilt das Vor-Holen als neuer Besuch: die Marke
+// wandert auf jetzt, Tasks, die WAEHREND der Hintergrundzeit eintrafen, bekommen beim
+// naechsten Render den Ring. Anlagen, die der offene Tab LIVE gesehen hat, bleiben dauerhaft
+// unmarkiert — der Tab merkt sich ihre ids in SEENLIVE (nur Laufzeit).
+let VISIT_MARK=Date.now();
+const SEENLIVE=new Set(); // live (Realtime) eingetroffene Task-ids dieser Sitzung — nie markiert
 const LAST_VISIT=+(localStorage.getItem(VKEY)||VISIT_MARK); // erster Start nach Update = Basis, nichts "neu"
 try{localStorage.setItem(VKEY,String(VISIT_MARK));}catch(e){}
 // RUNDE 123c (Nutzer): den Ring soll nur sehen, wer die Anlage NICHT selbst getaetigt hat.
@@ -2542,6 +2575,7 @@ function mineAdd(id){if(!id)return;MINE[id]=Date.now();
 function mineAddRows(rows){(rows||[]).forEach(function(r){if(r&&r.id)mineAdd(r.id);});}
 function isNewTask(tk){
   if(MINE[tk.id])return false;   // RUNDE 123c: selbst angelegt/restoret => nie markiert
+  if(SEENLIVE.has(tk.id))return false; // RUNDE 125 (17a): live eingetroffen, gerade gesehen => nie markiert
   if(!tk.created_at)return false;
   const c=Date.parse(tk.created_at);
   if(isNaN(c)||c<=LAST_VISIT||c>VISIT_MARK)return false;
@@ -2876,8 +2910,17 @@ function renderTasks(){
     }
     // Tooltip der Tages-✕ aktuell halten (die Task-Zahl aendert sich mit)
     const dbtn=head.querySelector('button.del');if(dbtn)dbtn.title=dayDelTitle(key);
+    // RUNDE 125 (Nutzer): Tages-Agenda — editierbarer Block (daynotes.info) zwischen Kopf und
+    // Tasks: „was an dem Tag ansteht" als Stichpunkt-Zeilen (Markup/Datums-Links wie im Info-Block).
+    // Karten-Geometrie unveraendert (Textkante 69px, Kopf-Raster unangetastet) — die Agenda waechst
+    // nur innerhalb der Karte. Leere Agenda = klickbare Platzhalterzeile „＋ Agenda". Kein eigener
+    // Undo-Schritt beim Editieren (Muster Info-Block der Kacheln); Hermes schreibt denselben Inhalt
+    // per REST (docs/hermes-api.md), Realtime zieht nach.
     let ul=div.querySelector('ul.tasks');
     if(!ul){ul=document.createElement('ul');ul.className='tasks';div.appendChild(ul);}
+    let ag=div.querySelector('.dayagenda');
+    if(!ag){ag=document.createElement('div');ag.className='dayagenda';div.insertBefore(ag,ul);}
+    attachDayInfo(ag,key);
     ul.innerHTML='';
     const offen=TASKS.filter(function(t){return t.day_key===key&&!t.hidden&&!t.done;})
       .sort(function(a,b){return a.ord-b.ord;});
@@ -2920,9 +2963,53 @@ function renderTasks(){
   });
   applyCollapsed();
 }
+// RUNDE 125 (Nutzer-Wunsch „Feld mit der Agenda pro Tag"): Tages-Agenda = daynotes.info.
+// Rendering/Editor identisch zum Info-Block der Kacheln (attachCardInfo): Klick = Editor,
+// Enter = neue Zeile, Rausklicken speichert (Teil-Upsert {day_key,info}), Esc bricht ab.
+// Der Inhalt wird je Aufruf aus DAYS gelesen (kein altes Closure — loadDays tauscht DAYS atomisch).
+function dayAgCal(info,key){
+  const dr=DAYS.find(function(d){return d.day_key===key;});
+  return calEvent(info,(dr?dr.title:key)+' — Tagesagenda','');
+}
+function attachDayInfo(el,key){
+  if(el.contentEditable==='true')return; // laufender Editor wird nie ueber einen Haufen geredert
+  const dr=DAYS.find(function(d){return d.day_key===key;});
+  const info=dr?(dr.info||''):'';
+  el.classList.remove('empty');
+  if(info){fillLabel(el,info,dayAgCal(info,key));el.title='Klicken zum Bearbeiten';}
+  else{el.textContent='＋ Agenda';el.classList.add('empty');el.title='Klicken — notieren, was an dem Tag ansteht';}
+  if(el._agkey===key)return; // Handlers haengen genau einmal je Element
+  el._agkey=key;
+  let cancelled=false;
+  el.onclick=function(e){
+    if(e.target.closest('a'))return;
+    if(el.contentEditable==='true')return;
+    cancelled=false;
+    el.contentEditable='true';
+    const d0=DAYS.find(function(d){return d.day_key===key;});
+    el.textContent=(d0&&d0.info)||'';el.classList.remove('empty');el.focus();
+    const range=document.createRange();range.selectNodeContents(el);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+  };
+  el.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();document.execCommand('insertText',false,'\n');}
+    if(e.key==='Escape'){cancelled=true;el.blur();}
+  });
+  el.addEventListener('blur',function(){
+    el.contentEditable='false';
+    const v=el.innerText.replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/^\n+/,'').replace(/\n+$/,'').trimEnd();
+    const d1=DAYS.find(function(d){return d.day_key===key;});
+    const cur=(d1&&d1.info)||'';
+    if(!cancelled&&v!==cur){
+      if(d1)d1.info=v||null;
+      sbUpsert('daynotes',{day_key:key,info:v||null},'day_key')
+        .then(function(){renderTasks();}).catch(function(){renderTasks();});
+    }else renderTasks();
+  });
+}
 function loadTasks(){ /* Runde 64: benannt, damit der Live-Sync nachziehen kann */
   sbGet('tasks?select=id,day_key,label,done,who,ord,hidden,created_at&order=ord.asc') // RUNDE 122: prio nicht mehr gelesen (Spalte bleibt in der DB)
-    .then(function(rows){TASKS=rows;renderTasks();})
+    .then(function(rows){TASKS=rows;renderTasks();sweepHideDoneDays();}) // RUNDE 125 (17b): Regel auch nach Fremd-Erledigung
     .catch(function(){});
 }
 loadTasks();
@@ -4173,6 +4260,33 @@ function autoHideDayIfDone(key){
     })
     .catch(function(){dr.hidden=false;DAYHIDDEN[key]=false;setDayHidden(key,false);});
 }
+// RUNDE 125 (Backlog 17b, Hermes-Befund 17.12.: 13.–15.12. alle done, aber sichtbar): die
+// Auto-Ausblenderegel aus 82f galt bisher NUR im Klick-Ablauf der Seite. neu: Beim Laden
+// und beim Realtime-Nachzug (loadTasks/loadDays) wird jeder Tag geprueft — Tasks vorhanden, alle
+// erledigt, nicht heute, nicht ausgeblendet ⇒ hidden=true. Stiller Hintergrund-Nachzug: KEIN
+// Undo-Schritt, kein Toast (reine Ordnungsregel, keine Bedienung).
+// „Nicht manuell eingeblendet": wer einen Tag per Kalender-Picker zurueckholt oder per ↶ die
+// Auto-Ausblendung rueckgaengig macht, steht 14 Tage in einer Merkliste (localStorage) —
+// der Sweep laesst solche Tage in Ruhe.
+const SKEY='familienplaner-shown';
+let SHOWN={};try{SHOWN=JSON.parse(localStorage.getItem(SKEY)||'{}')||{};}catch(e){SHOWN={};}
+(function(){const cut=Date.now()-14*24*3600*1000;
+  Object.keys(SHOWN).forEach(function(k){if(!(SHOWN[k]>cut))delete SHOWN[k];});})();
+function shownAdd(key){if(!key)return;SHOWN[key]=Date.now();
+  try{localStorage.setItem(SKEY,JSON.stringify(SHOWN));}catch(e){}}
+function sweepHideDoneDays(){
+  DAYS.forEach(function(dr){
+    const key=dr.day_key;
+    if(key===TODAY)return;
+    if(dr.hidden||DAYHIDDEN[key])return;
+    if(SHOWN[key])return; // bewusst eingeblendet (Picker/↶) — Regel greift nicht
+    const ts=TASKS.filter(function(t){return t.day_key===key&&!t.hidden;});
+    if(!ts.length||ts.some(function(t){return !t.done;}))return;
+    dr.hidden=true;DAYHIDDEN[key]=true;setDayHidden(key,true);
+    sbUpsert('daynotes',{day_key:key,hidden:true},'day_key')
+      .catch(function(){dr.hidden=false;DAYHIDDEN[key]=false;setDayHidden(key,false);});
+  });
+}
 
 // ===== Tageskarten (Supabase: daynotes) — RUNDE 71 dynamisch, RUNDE 72 einzeln + Datums-Picker =====
 // daynotes traegt den ganzen Tag: title (Kopf „Di, 22.12."), ord (Reihenfolge), color, hidden.
@@ -4241,6 +4355,7 @@ function addDayByDate(v){
   if(dr){ // Tag existiert schon — hinrollen statt doppelt anlegen
     if(dr.hidden){
       dr.hidden=false;DAYHIDDEN[v]=false;setDayHidden(v,false);
+      shownAdd(v); // RUNDE 125 (17b): manuell eingeblendet — der Lade-Sweep laesst den Tag 14 Tage in Ruhe
       sbUpsert('daynotes',{day_key:v,hidden:false},'day_key').catch(function(){});
       fstatus('Tag „'+(dr.title||v)+'" wieder eingeblendet'+(aged?' — liegt außerhalb des 30-Tage-Fensters (nicht sichtbar)':''));
     }else fstatus('Tag „'+(dr.title||v)+'" gibt es schon —'+(aged?' liegt außerhalb des 30-Tage-Fensters (nicht sichtbar)':' Karte gezeigt'));
@@ -4347,13 +4462,14 @@ function renderDays(){
   alignSoon(wrap); // RUNDE 115: ＋/Kalender-Icon/„Neuer Tag" + Task-Entwurfszeilen ausmessen
 }
 function loadDays(){ /* Runde 64-Muster: benannt + atomisch — der Live-Nachzug sieht nie einen halbvollen Zustand */
-  sbGet('daynotes?select=day_key,title,ord,color,hidden')
+  sbGet('daynotes?select=day_key,title,ord,color,hidden,info') // RUNDE 125: info = Tages-Agenda (wird wieder gelesen)
     .then(function(rows){
       DAYS=rows||[];
       const c={},h={};
       DAYS.forEach(function(r){if(r.color)c[r.day_key]=r.color;if(r.hidden)h[r.day_key]=true;});
       DAYCOLORS=c;DAYHIDDEN=h;
       renderDays();
+      sweepHideDoneDays(); // RUNDE 125 (17b): Nachzug nach dem Tagen-Laden
     })
     .catch(function(){});
 }
@@ -4491,6 +4607,7 @@ function renderInfos(){
   wrap.appendChild(dft);
   if(INFOFOCUS==='new'){if(refocusAllowed())dft.querySelector('input').focus();INFOFOCUS=null;} // RUNDE 83
   applyCollapsed();
+  alignSoon(wrap); // RUNDE 125 (16a): auch die INFOS-Koepfe (Caret/Farb-Kasten/✕) neu ausmessen
 }
 // Kacheln am Griff ziehen: Reihenfolge der Kacheln, Persistenz über cards.ord
 function initCardLongPress(card){
@@ -4630,6 +4747,9 @@ function rtConnect(){
     if(m.event==='postgres_changes'){
       const d=m.payload&&m.payload.data,t=d&&d.table;
       if(!t)return;
+      // RUNDE 125 (17a): Task-INSERT, der eintrifft, waehrend der Tab offen ist — der Nutzer
+      // sieht die Anlage gerade; sie darf auch nach spaeterem Vor-Holen nie einen Ring bekommen.
+      if(t==='tasks'&&d.type==='INSERT'&&d.record&&d.record.id&&document.visibilityState==='visible')SEENLIVE.add(d.record.id);
       if(Date.now()-(LASTW[t]||0)<2000)return; // eigene Schreibung — im UI bereits passiert
       rtNote(t);
     }
@@ -4646,7 +4766,15 @@ function rtResyncAll(){
   loadTasks();loadPack();loadInfos();loadPeople();loadDays();loadMeals();loadDishes(); // RUNDE 106: Bibliothek frisiert sich beim Nachzug
   if(!rtSock||rtSock.readyState===2||rtSock.readyState===3)rtConnect();
 }
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')rtResyncAll();});
+// RUNDE 125 (Backlog 17a): Vor-Holen aus dem Hintergrund >=30 s zaehlt als neuer Besuch —
+// Besuchs-Marke wandert auf jetzt, damit live eingetroffene Tasks beim naechsten Render den
+// Neu-Ring zeigen. Kurzes Tab-Wedeln (<30 s) laesst die Marke in Ruhe.
+let HIDE_AT=0;
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='hidden'){HIDE_AT=Date.now();return;}
+  if(Date.now()-HIDE_AT>30000){VISIT_MARK=Date.now();try{localStorage.setItem(VKEY,String(VISIT_MARK));}catch(e){}}
+  rtResyncAll();
+});
 window.addEventListener('pageshow',rtResyncAll);
 window.addEventListener('online',rtResyncAll);
 rtConnect();
