@@ -1650,8 +1650,12 @@ let ABORT=null;
 // Commit-Flaesche der Entwurfszeilen wuerde sonst sofort die naechste leere Zeile anwaehlen
 // (Schreibmarke + Tastatur bleiben auf dem Handy stehen) — refocusAllowed() laesst genau
 // diesen einen Nachzug aus. Normales Anlegen per Enter/Rausklick-NUR-ins-Feld bleibt wie bisher.
-let NOFOCUS=0;
+let NOFOCUS=0,FOCDRAFT=0; // RUNDE 136: FOCDRAFT = Abbruch-Tipp traf eine Entwurfszeile/-karte
 function refocusAllowed(){
+  // RUNDE 136 (Nutzer: „klickt direkt wieder auf neuer Eintrag"): trifft der Abbruch-Tipp eine
+  // Entwurfszeile/-karte, war die Absicht weitertippen — Commit läuft, der Nachfokus des Nachbaus
+  // darf genau einmal durch (eine Berührung statt zwei). Alle übrigen Abbrüche bleiben wie 83.
+  if(FOCDRAFT&&Date.now()-FOCDRAFT<600){FOCDRAFT=0;return true;}
   if(NOFOCUS&&Date.now()-NOFOCUS<1200){NOFOCUS=0;return false;}
   return true;
 }
@@ -1705,6 +1709,8 @@ document.addEventListener('click',function(e){
   const a=ABORT;ABORT=null;
   if(Date.now()-a.t>1500)return;           // Rest einer abgebrochenen Geste — nicht verschlucken
   if(a.box.contains(e.target))return;      // Sicherheit: Klick liegt doch innerhalb (RUNDE 95: ganzer Popper)
+  // RUNDE 136: landet der Abbruch-Tipp auf einer Entwurfszeile/-karte ⇒ Nachfokus erlauben
+  FOCDRAFT=(e.target.closest&&e.target.closest('li.draft,.info.listdraft,.info.boarddraft,.info.irowdraft'))?Date.now():0;
   closeUI(a);
   try{const s=getSelection();if(s)s.removeAllRanges();}catch(err){}  // RUNDE 83: kein Auswahl-Rest
   e.stopPropagation();e.preventDefault();  // derselbe Tipp löst sonst das nächste Element aus
@@ -2199,9 +2205,27 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
   li.append(sp,pl,inp);
   // Reinklicken irgendwo in die Zeile = Fokus ins Feld (Placeholder verschwindet beim ersten Tippzeichen)
   li.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  // RUNDE 136 (Nutzer: „darunter auch schon wieder das neue Feld, sonst blockiert der letzte
+  // Eintrag"): im aktiven Entwurfsfeld erscheint SOFORT darunter eine zweite leere Entwurfs-
+  // zeile — nach dem Speichern (Enter wie Rausklick) ist das nächste Feld schon da bzw. der
+  // Nachfokus trifft es. Nie DB-Schrieb (leer), kein Drop-Ziel (draft-Regel), keine Realtime-
+  // Sperre (leere Entwürfe sperren nicht), pro Anlage bleibt ein Undo-Schritt.
+  let stack=null;
+  function dropStack(){if(stack){stack.remove();stack=null;}}
+  inp.addEventListener('focus',function(){
+    if(stack||li.classList.contains('draftstack'))return; // Zusatzzeile selbst stappelt nicht weiter
+    const s=buildDraftRow(ul,rowClass,placeholder,onCommit);
+    s.classList.add('draftstack');
+    stack=s;
+    li.parentNode.insertBefore(s,li.nextSibling); // buildDraftRow haengt unten an — direkt hinter die aktive Zeile
+  });
   function commit(){
     const v=inp.value.trim();
-    if(!v)return;
+    if(!v){ // leer: nie DB-Schrieb; Zusatzzeile bleibt, wenn der Nutzer schon in ihr tippt
+      if(!(stack&&stack.contains(document.activeElement)))dropStack();
+      return;
+    }
+    dropStack(); // die eigentliche Entwurfszeile kommt beim Nachbau zurück (bzw. wird fokussiert)
     inp.value='';
     onCommit(v);
   }
@@ -3516,6 +3540,14 @@ function renderPack(){
   const cards=PL_LISTS.filter(function(l){return !l.hidden;}).map(function(l){return packCard(l);});
   cards.concat([newListDraft()]).forEach(function(el,i){cols[i%n].appendChild(el);}); // round-robin = links→rechts
   // Fokus erst nach dem Einhaengen setzen (vorher wirkt focus() nicht)
+  // RUNDE 136 (Nebenbei gefixt): Nachfokus auf die Entwurfszeile der gerade befuellten Packliste.
+  // Die Pruefung sass bisher in packCard VOR card.appendChild — Fokus in einem abgehaengten
+  // Knotel wirkt nicht, die Enter-Kette fiel hier still aus. Jetzt hier, nachdem das Raster steht.
+  if(PENDINGFOCUS&&PL_LISTS.some(function(l){return l.id===PENDINGFOCUS;})){
+    const pd=plWrap.querySelector('.info[data-list="'+PENDINGFOCUS+'"] li.draft:not(.draftstack) input');
+    if(pd&&refocusAllowed())pd.focus();
+    PENDINGFOCUS=null;
+  }
   if(PENDINGFOCUS==='__newlist'){if(refocusAllowed())plWrap.querySelector('.listdraft input').focus();PENDINGFOCUS=null;} // RUNDE 83
   applyCollapsed();
   alignSoon(plWrap); // RUNDE 115: ＋/Icon/Platzhalter der LISTEN-Entwurfskarte ausmessen
@@ -3718,7 +3750,8 @@ function boardCard(b){
     sbUpsert('tasks',{id:tk.id,day_key:b.id,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
       .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderBoards();});
   });
-  if(PENDINGFOCUS===b.id){if(refocusAllowed())dft.querySelector('input').focus();PENDINGFOCUS=null;} // R83
+  // RUNDE 136: Nachfokus dieser Liste wurde an das Ende von renderBoards verlegt (nach
+  // appendChild — Fokus im abgehaengten Knotel wirkt nicht); PENDINGFOCUS bleibt stehen.
   card.appendChild(ul);
   // erledigte Tasks — Umschaltzeile am Ende, Block klappt darunter auf (Muster Tageskarte)
   const erledigt=TASKS.filter(function(t){return t.day_key===b.id&&!t.hidden&&t.done;})
@@ -3786,6 +3819,13 @@ function renderBoards(){
   const cards=BOARDS.filter(function(b){return !b.hidden;}).map(function(b){return boardCard(b);});
   cards.concat([newBoardDraft()]).forEach(function(el,i){cols[i%n].appendChild(el);});
   if(PENDINGFOCUS==='__newboard'){if(refocusAllowed())boardWrap.querySelector('.boarddraft input').focus();PENDINGFOCUS=null;}
+  // RUNDE 136 (Nebenbei gefixt, Muster Packliste): Enter-Kette der Task-Zeilen — Nachfokus erst
+  // nach dem Einhaengen der Karten (zuvor in boardCard vor appendChild — wirkungslos).
+  if(PENDINGFOCUS&&BOARDS.some(function(b){return b.id===PENDINGFOCUS;})){
+    const bd=boardWrap.querySelector('.info[data-board="'+PENDINGFOCUS+'"] li.draft:not(.draftstack) input');
+    if(bd&&refocusAllowed())bd.focus();
+    PENDINGFOCUS=null;
+  }
   applyCollapsed();
   alignSoon(boardWrap); // R115: ＋/Icon/Platzhalter der Entwurfskarte gerätegenau ausmessen
 }
@@ -3872,6 +3912,9 @@ const LP_MS=400,LP_SLOP=8; /* Runde 60: 300→350 ms · Runde 71: 350→400 ms (
 // LP_GUARD = Zeigerweg, der nach einem Umbruch noetig ist, bevor derselbe Nachbar auf der
 // anderen Seite erneut einsortiert wird (A/B/A-Ping-Pong).
 const LP_SNAP=240,LP_HYST=14,LP_GUARD=24;
+const SWAP_DWELL_MS=250; /* RUNDE 135c (Nutzer: „die Übersprungenen kriegen den falschen Wert"):
+   Gerichtstausch-Vorschau zündet erst, wenn die Einfügestelle so lange in der Zielzone steht —
+   durchfahrene Zonen werden nicht angehoben/umetikettiert; beim Loslassen wird nachgeholt */
 // RUNDE 123g (Nutzer: „das wäre doch über alles hinweg eine gemeinsame Funktion"): der
 // Entscheidungs-Kern ist jetzt GEMEINSAM — Zeilen-Drag (initDrag) und Kachel-Drag
 // (longPressCardDrag) rufen dieselbe Einordnung auf: Ziel-Referenz aus dem Geometrie-Cache,
@@ -3921,6 +3964,7 @@ function longPressCardDrag(card,sel,apply,sepSel){
     let lastMove=null,lastSide=null; // Anti-Pendel-Sperre (LP_GUARD)
     let autoScroll=null;             // RUNDE 82 (82c): Scroll-Impuls auch bei stehendem Finger
     let liveSrc=null,liveSwap=null,homeNext=null; // RUNDE 104 (ESSEN): Live-Tausch-Vorschau
+    let dwellTimer=null,dwellDay=null;           // RUNDE 135c: Verweil-Timer fuer den Lebenstausch
     const wrap=card.closest('.packlist,.infolist,.meallist')||card.parentNode; /* Raster-Container (Runde 72: Packkarten liegen in .packcol-Spalten; RUNDE 94: ESSEN in .meallist) */
     const flipSel=sepSel?sel+','+sepSel+',.mealdraft,.dragph':sel+',.dragph'; // FLIP folgt dem Fluss (RUNDE 94 inkl. Trenner/Entwürfe)
     // RUNDE 93 (Nutzer-Rueckmeldung auf 92): der Geist folgt WIEDER dem Finger — greifpunktgenau
@@ -3985,7 +4029,10 @@ function longPressCardDrag(card,sel,apply,sepSel){
       // RUNDE 114 (Nebenbei): wurde die Kachel während der 400 ms Haltezeit neu aufgebaut
       // (Realtime-Nachzug oder ein Commit), ist sie abgehängt — Aktivierung dann sauber
       // abbrechen statt mit insertBefore-Fehler im Halbzustand zu stranden.
-      if(!card.parentNode){cancelled=true;return;}
+      // RUNDE 136 (Nebenbei): isConnected statt parentNode — nach Raster-Neubau (innerHTML='')
+      // hängt die Karte samt ihreralten Spalte ab; parentNode ist dann noch gesetzt (Fragment),
+      // flowHost aber ein frisches Kind → insertBefore-Fehler. isConnected erkennt das sicher.
+      if(!card.isConnected){cancelled=true;return;}
       active=true;
       // RUNDE 82 (82c): Touch-Drags in den PACKLISTEN starben still, sobald der Browser nach
       // der Faltung/Umspaltung (3 Spalten -> 1 Spalte, Karte wird umgehängt) die Geste als
@@ -4084,6 +4131,28 @@ function longPressCardDrag(card,sel,apply,sepSel){
       const vt=v.querySelector('.wdtag');if(vt)vt.textContent=MEAL_WDAY[liveSwap.day]||'';
       liveSwap=null;
     }
+    // RUNDE 135c (Nutzer): Tausch-Ausfuehrung aus dem place()-Block herausgelöst — sie wird
+    // jetzt vom Verweil-Timer UND vom Loslassen (Nachzug) gerufen. Das Verdraengte bekommt
+    // dabei sofort den geliehenen Tag (liveSrc), revertSwap (135b) gibt ihm seinen Stamm-Tag
+    // zurueck. findVictim sucht das (eine) Gericht der Zone pday im Fluss.
+    function findVictim(pday){
+      let vic=null,cur=null;
+      for(const el of wrap.children){
+        if(el.classList.contains('mealday')){cur=el.dataset.day;continue;}
+        if(el===ph||el===card)continue;
+        if(cur===pday&&el.classList.contains('info')&&el.dataset.meal){vic=el;break;}
+      }
+      return vic;
+    }
+    function doSwap(pday){
+      if(!pday||pday===liveSrc||(liveSwap&&liveSwap.day===pday))return;
+      const vic=findVictim(pday);if(!vic)return;
+      let vn=vic.nextElementSibling;if(vn===ph)vn=ph.nextElementSibling;
+      liveSwap={victimEl:vic,victimNext:vn,day:pday};
+      if(homeNext&&homeNext.parentNode===wrap)wrap.insertBefore(vic,homeNext);
+      else wrap.appendChild(vic);
+      const vt=vic.querySelector('.wdtag');if(vt)vt.textContent=MEAL_WDAY[liveSrc]||'';
+    }
     // x,y = Dokumentkoordinaten der Geist-Mitte (RUNDE 92/93 — die sichtbare Position der
     // gezogenen Kachel, nicht der nackte Zeiger); entschieden wird ausschliesslich gegen den Cache
     function place(x,y){
@@ -4105,35 +4174,30 @@ function longPressCardDrag(card,sel,apply,sepSel){
       const pprev=ph.previousElementSibling;
       if(pprev&&(pprev.classList.contains('mealdraft')||pprev.classList.contains('listdraft')))
         pprev.parentNode.insertBefore(ph,pprev);
-      // RUNDE 104 (ESSEN): Live-Tausch — Tag der Einfuegestelle bestimmen, Tausch anpassen.
-      // Bewegt wird NACH der Platzhalter-Einsortierung, aber VOR flipPlay() — alles gleitet
-      // in derselben weichen Bewegung (der FLIP-Cache wird in flipPlay auf die Endlagen gestellt)
+      // RUNDE 104 (ESSEN) / RUNDE 135c (Nutzer): Live-Tausch NICHT mehr beim bloßen Betreten
+      // einer Zone — die Einfügestelle muss SWAP_DWELL_MS in ihr verweilen. Durchfahrene Zonen
+      // bleiben unbewegt und unbeschriftet (kein „Mo" auf übergesprungenen Gerichten); nur der
+      // Geist zeigt den Ziel-Tag. Bereits verweilte Tausche werden beim Verlassen zurückgenommen
+      // (revertSwap inkl. Stamm-Tag aus 135b). Der Nachzug beim Loslassen sitzt in up().
       if(sepSel&&liveSrc){
         const pday=swapDayOfPh();
         if(liveSwap&&(!pday||pday!==liveSwap.day))revertSwap();
-        if(pday&&pday!==liveSrc&&(!liveSwap||liveSwap.day!==pday)){
-          let vic=null,cur=null;
-          for(const el of wrap.children){
-            if(el.classList.contains('mealday')){cur=el.dataset.day;continue;}
-            if(el===ph||el===card)continue;
-            if(cur===pday&&el.classList.contains('info')&&el.dataset.meal){vic=el;break;}
-          }
-          if(vic){
-            let vn=vic.nextElementSibling;if(vn===ph)vn=ph.nextElementSibling;
-            liveSwap={victimEl:vic,victimNext:vn,day:pday};
-            if(homeNext&&homeNext.parentNode===wrap)wrap.insertBefore(vic,homeNext);
-            else wrap.appendChild(vic);
-          }
+        if(dwellTimer!==null&&dwellDay!==pday){clearTimeout(dwellTimer);dwellTimer=null;}
+        dwellDay=pday;
+        if(pday&&pday!==liveSrc&&(!liveSwap||liveSwap.day!==pday)&&dwellTimer===null&&findVictim(pday)){
+          dwellTimer=setTimeout(function(){
+            dwellTimer=null;
+            if(!active)return;               // Drag endete in der Wartezeit — up() hat schon committet
+            flipCapture();doSwap(pday);flipPlay();posGhost();
+          },SWAP_DWELL_MS);
         }
       }
       // RUNDE 135 (Nutzer-Wunsch): Live-Beschriftung — der Wochentags-Prefix wird von der Zone
-      // geliehen und wandert mit: die gezogene Kachel zeigt den Tag der Einfuegestelle, das live
-      // verdraengte Gericht dessen bisherigen Tag. Verlaesst die Stelle den Tag zurueck, rechnet
-      // derselbe Block zurueck (liveSwap ist dann null, die Zone des Platzhalters wieder heim).
+      // geliehen und wandert mit: die gezogene Kachel zeigt den Tag der Einfuegestelle. Das
+      // live verdraengte Gericht beschriftet doSwap (135c); revertSwap (135b) stellt zurueck.
       if(sepSel){
         const zt=card.querySelector('.wdtag');
         if(zt){const zday=swapDayOfPh();zt.textContent=zday?(MEAL_WDAY[zday]||''):zt.textContent;}
-        if(liveSwap){const vt=liveSwap.victimEl.querySelector('.wdtag');if(vt)vt.textContent=MEAL_WDAY[liveSrc]||'';}
       }
       lastMove={el:ref.el,x:x,y:y};lastSide=before;
       flipPlay();
@@ -4203,6 +4267,7 @@ function longPressCardDrag(card,sel,apply,sepSel){
     }
     function cleanup(){
       clearTimeout(timer);
+      if(dwellTimer!==null){clearTimeout(dwellTimer);dwellTimer=null;} // RUNDE 135c
       if(autoScroll){clearInterval(autoScroll);autoScroll=null;}
       card.style.touchAction='';
       card.style.transition='';              // RUNDE 83: weicher Aufzieh-Uebergang auslaufen lassen
@@ -4219,6 +4284,13 @@ function longPressCardDrag(card,sel,apply,sepSel){
     function up(ev){
       if(ev.pointerId!==id)return;
       const wasActive=active;
+      // RUNDE 135c (Nutzer): Loslassen in einer vollen Zielzone, ohne dass der Verweil-Timer
+      // schon zündete ⇒ Tausch JETZT nachholen — der Commit liest die DOM-Folge, und ohne
+      // Nachzug stünden zwei Gerichte in einer Zone. (Ph lebt noch, swapDayOfPh greift.)
+      if(wasActive&&sepSel&&liveSrc&&dwellTimer!==null){
+        clearTimeout(dwellTimer);dwellTimer=null;
+        doSwap(swapDayOfPh());
+      }
       cleanup();
       if(wasActive)apply(card); // Runde 60:commit aus der finalen DOM-Reihenfolge (Live-Vorschau)
       if(wasActive){ // Klick nach dem Drop unterdrücken (sonst klappt die Karte zu / Editor geht auf)
@@ -4293,7 +4365,8 @@ function packCard(l){
         renderPack();
       });
   });
-  if(PENDINGFOCUS===l.id){if(refocusAllowed())dft.querySelector('input').focus();PENDINGFOCUS=null;} // RUNDE 83
+  // RUNDE 136: der Nachfokus dieser Liste wurde an das Ende von renderPack verlegt
+  // (nach appendChild — Fokus im abgehaengten Knotel wirkt nicht); PENDINGFOCUS bleibt stehen.
   card.appendChild(ul);
   // erledigte Punkte — Umschaltzeile am Ende der Liste, der Block klappt darunter auf (Runde 43)
   erledigte=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&i.done;})
