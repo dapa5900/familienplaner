@@ -241,23 +241,28 @@ i.who{cursor:pointer}
 /* RUNDE 125 (Nutzer: Agenda pro Tag): Tages-Agenda (daynotes.info) — editierbarer Block zwischen
    Tageskopf und Tasks; Look identisch zum Info-Block, Textkante 69px wie Datum/Task-Labels
    (1px Rand + 13px Polster + 55px Einzug), ohne Kasten — Karten-Geometrie bleibt unveraendert */
-.dayagenda{white-space:pre-line;margin:0 6px 16px 0;padding:1px 3px 8px 67px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative} /* Korrektur g+h: randbreit — links Buendige mit dem Caret-Kasten, rechts Ende auf der Senkrechten des Kopf-✕-Kastens (6px Einzug + 3px Polster = 9px ab Karteninnenkante); 16px Unterabstand zu den Tasks, die Trennlinie mittig darin */
-/* RUNDE 126 (Variante A) + Korrekturen b/c/g/h: der 2px-Akzentstrich sitzt seit Korrektur h am
-   linken BLOCKRAND — seine linke Kante fluchtet mit der linken Kante des Caret-Kastens im
-   Kartenkopf (Caret-/Griff-Spalte); der Agendatext startet unveraendert bei 67px Einzug
-   (padding-left 67px, Tinten-Anfang 81px ab Kartenaußenkante).
+.dayagenda{white-space:pre-line;margin:0 6px 18px 0;padding:1px 3px 8px 55px;font-size:.87rem;color:var(--muted);cursor:text;overflow-wrap:anywhere;position:relative} /* Korrektur i (Nutzer): Text links buendig wie Headline/Task-Labels (padding-left 55px = die alte 69px-Flucht ab Kartenaußenkante, Diff 0 gemessen); rechts Ende auf der Senkrechten des Kopf-✕-Kastens (6px Einzug + 3px Polster = 9px ab Karteninnenkante); 18px Unterabstand zu den Tasks, die 2px-Trennlinie mittig darin (8/8) */
+/* Korrektur i oben: bei nicht leerer Agenda spiegelt eine 2px-Linie den unteren Trenner — der Block
+   wird als eigenflaechiger Abschnitt lesbar. Randkopf-Abstand 8px (kollabiert mit dem 6px des Kopfes),
+   2px Linie (border-top), 8px bis zum Text. Leere Agenda (Platzhalter) bleibt ohne jede Linie */
+.dayagenda:not(.empty){margin-top:8px;border-top:2px solid #e3dbd0;padding-top:8px}
+/* RUNDE 126 (Variante A) + Korrekturen b/c/g/h/i: der 2px-Akzentstrich sitzt seit Korrektur i
+   zentriert unter der Kaestchen-Spalte — seine Mitte fluchtet mit der Mitte der Abhak-Kaestchen
+   und dem Farb-Kasten im Kartenkopf (Achse cx, Diff 0 gemessen; left 33px ab Blockrand =
+   Kaestchenmittelpunkt minus halbe Strichbreite); der Agendatext startet seit Korrektur i auf
+   der Textkante von Datum/Task-Labels (padding-left 55px = 69px-Flucht ab Kartenaußenkante).
    Rechts (Korrektur g, Nutzer: volle Breite): margin-right 6px + 3px Innenpolster = das Textende
    sitzt auf der Senkrechten des Kopf-✕-Kastens (9px ab Karteninnenkante; die Zeilen-✕ und der
    Umschalt-✕ fluchten bereits auf derselben Linie, Diff 0) — Mobil-Ausnahme entfallen.
-   Unterhalb: dezente Trennlinie nur bei nicht leerer Agenda (1px gestrichelt #eee7dd wie die
-   Zeilen-Trennlinien) — randbreit von der Caret-Spalte (0) bis 3px vor dem Blockrand
-   (= ✕-Kasten-Senkrechte); der Block hat 16px Unterabstand zur ersten Task-Zeile und die
-   Trennlinie sitzt mittig darin (8px unter dem Strich-/Blockende, 8px ueber der Task-Zeile).
-   Bewusst ausschliesslich ganzzahlige, moeglichst gerade Pixwerte (Prozent rechnete Kommawerte
-   — darum 126e zurueck auf absolute Werte) */
-.dayagenda::before{content:'';position:absolute;left:0;top:1px;bottom:1px;width:2px;background:var(--faint)}
-/* Korrektur h: Trennlinie randbreit, mittig im 16px-Unterabstand (bottom -8px); entfaellt bei leerer Agenda */
-.dayagenda:not(.empty)::after{content:'';position:absolute;left:0;right:3px;bottom:-8px;border-bottom:1px dashed #eee7dd}
+   Trennlinien (Korrektur i): oben + unten, randbreit von der Caret-Spalte (0) bis 3px vor dem
+   Blockrand (= ✕-Kasten-Senkrechte), 2px DURCHGEHEND #e3dbd0 (Nutzer: die 1px-gestrichelte war
+   kaum zu erkennen) — oben 8px unter dem Kopf + 8px bis zum Text (border-top), unten mittig im
+   18px-Unterabstand (bottom -10px: 8px ueber der Linie, 8px darunter bis zur Task-Zeile).
+   Leere Agenda traegt keine Linie. Bewusst ausschliesslich ganzzahlige, moeglichst gerade
+   Pixwerte (Prozent rechnete Kommawerte — darum 126e zurueck auf absolute Werte) */
+.dayagenda::before{content:'';position:absolute;left:33px;top:1px;bottom:1px;width:2px;background:var(--faint)}
+/* Korrektur i: untere Trennlinie randbreit, mittig im 18px-Unterabstand (bottom -10px); entfaellt bei leerer Agenda */
+.dayagenda:not(.empty)::after{content:'';position:absolute;left:0;right:3px;bottom:-10px;border-bottom:2px solid #e3dbd0}
 .dayagenda[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere}
 .dayagenda.empty{color:var(--faint)}
 .dayagenda a{color:inherit}
@@ -3104,6 +3109,25 @@ function renderTasks(){
 // Rendering/Editor identisch zum Info-Block der Kacheln (attachCardInfo): Klick = Editor,
 // Enter = neue Zeile, Rausklicken speichert (Teil-Upsert {day_key,info}), Esc bricht ab.
 // Der Inhalt wird je Aufruf aus DAYS gelesen (kein altes Closure — loadDays tauscht DAYS atomisch).
+// RUNDE 126i (Nutzer: "jeden Bullet Point auf eine separate Zeile"): Freitext-Normalisierung
+// fuer Tages-Agenda und Kachel-Textblock — beim Speichern UND in der Anzeige (die Anzeige rendert
+// die normalisierte Kopie, der Editor zeigt weiter das Rohformat — Muster Markup-Rohformat).
+// Regeln, an den echten DB-Inhalten geprueft: '·' (Hermes-Trenner) und '•/‣' brechen immer eine
+// neue Zeile an, sofern sie nicht schon am Zeilenanfang stehen; ein nacktes ' - '/' * ' (je ein
+// Leerzeichen beidseits) ebenfalls — aber NIE, wenn direkt eine Ziffer folgt (Zahlenbereich
+// '3 - 4' bleibt heil); '—'/'–' sind Gedanken-/Bereichsstriche (Live-Bestand: "kommen — Schlaf-
+// platz", "3–3,5 h") und bleiben, wo sie sind. Maps-Markup [[Text|URL]] wird nie zerschnitten —
+// die Normalisierung laeuft nur ausserhalb der Markup-Segmente.
+function normBullets(s){
+  if(!s)return s;
+  return s.split(/(\[\[[^\]]*\]\])/).map(function(part,i){
+    if(i%2)return part; // Markup-Segment bleibt unveraendert
+    return part
+      .replace(/^[ \t]+(?=[·•‣])/,'')
+      .replace(/([^\n])[ \t]*([·•‣])/g,'$1\n$2')
+      .replace(/([^\n])[ \t]+([-*])[ \t]+(?!\d)/g,'$1\n$2 ');
+  }).join('');
+}
 function dayAgCal(info,key){
   const dr=DAYS.find(function(d){return d.day_key===key;});
   return calEvent(info,(dr?dr.title:key)+' — Tagesagenda','');
@@ -3113,7 +3137,7 @@ function attachDayInfo(el,key){
   const dr=DAYS.find(function(d){return d.day_key===key;});
   const info=dr?(dr.info||''):'';
   el.classList.remove('empty');
-  if(info){fillLabel(el,info,dayAgCal(info,key));el.title='Klicken zum Bearbeiten';}
+  if(info){fillLabel(el,normBullets(info),dayAgCal(info,key));el.title='Klicken zum Bearbeiten';} // RUNDE 126i: Anzeige mit Bullet-Zeilen
   else{el.textContent='＋ Agenda';el.classList.add('empty');el.title='Klicken — notieren, was an dem Tag ansteht';}
   if(el._agkey===key)return; // Handlers haengen genau einmal je Element
   el._agkey=key;
@@ -3134,7 +3158,7 @@ function attachDayInfo(el,key){
   });
   el.addEventListener('blur',function(){
     el.contentEditable='false';
-    const v=el.innerText.replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/^\n+/,'').replace(/\n+$/,'').trimEnd();
+    const v=normBullets(el.innerText.replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/^\n+/,'').replace(/\n+$/,'').trimEnd()); // RUNDE 126i: Stichpunkte je eigene Zeile
     const d1=DAYS.find(function(d){return d.day_key===key;});
     const cur=(d1&&d1.info)||'';
     if(!cancelled&&v!==cur){
@@ -4849,7 +4873,7 @@ function attachCardInfo(el,c){
   });
   el.addEventListener('blur',function(){
     el.contentEditable='false';
-    const v=el.innerText.replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/^\n+/,'').replace(/\n+$/,'').trimEnd();
+    const v=normBullets(el.innerText.replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/^\n+/,'').replace(/\n+$/,'').trimEnd()); // RUNDE 126i: Stichpunkte je eigene Zeile
     if(!cancelled&&v!==(c.info||'')){
       c.info=v;
       sbUpsert('cards',{id:c.id,title:c.title,info:v}).then(renderInfos).catch(renderInfos);
@@ -4916,7 +4940,7 @@ function infoCard(c){
   head.append(caret,cbtn,h4,del);card.appendChild(head);
   // Textblock (cards.info) — Zeilenumbrüche als Stichpunkte, Markup wie überall
   const txt=document.createElement('div');txt.className='infotext';
-  if(c.info){fillLabel(txt,c.info,cardCal(c));txt.title='Klicken zum Bearbeiten';}
+  if(c.info){fillLabel(txt,normBullets(c.info),cardCal(c));txt.title='Klicken zum Bearbeiten';} // RUNDE 126i: Anzeige mit Bullet-Zeilen
   else{txt.textContent='＋ Text';txt.classList.add('empty');txt.title='Klicken zum Hinzufügen';}
   attachCardInfo(txt,c);
   card.appendChild(txt);

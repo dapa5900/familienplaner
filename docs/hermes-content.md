@@ -94,6 +94,12 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
 5. **Wochentags-Kürzel normal schreiben (Mo, Di, Mi …).** Die Seite setzt kapitalisierte Kürzel
    in der Anzeige automatisch in Versalien (MO, DI …) — nicht selbst groß schreiben und Tage nicht
    ausschreiben, wenn die Kurzform gemeint ist.
+6. **Stichpunkte: je einer pro Zeile (Runde 126i).** In mehrzeiligen Freitexten (Tages-Agenda
+   `daynotes.info`, Kachel-Textblock `cards.info`) steht jeder Stichpunkt in einer eigenen Zeile —
+   keinen `·`/`•` als Inline-Trenner zwischen Sätzen schreiben. Die Seite normalisiert beim
+   Speichern und rendert nach (ein `·`/`•` mitten in der Zeile wird zum Zeilenumbruch; `—`/`–`
+   bleiben Gedanken-/Bereichsstrich), aber Hermes schreibt die Zeilen von sich aus getrennt:
+   `vormittags Arbeit` / newline / `nachmittags Impfen mit Alfie`.
 
 Bestandsbeispiel (so soll es aussehen): Task-Label
 `Kino-Tickets für den Kindergeburtstag besorgen — liegt auf dem Weg von der Bibliothek [[Kino Toni|https://…]]`
