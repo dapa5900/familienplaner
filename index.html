@@ -337,16 +337,27 @@ li.strikeanim .sl{transform:scaleX(0);animation:strikein var(--ms-s) var(--ez) f
    nach rechts, am Ende leicht ausfaden, damit das Ende weich verschwindet; die echte
    CSS-Durchstreichung der erledigten Zeile bleibt so lange unterdrueckt (Label + alle Inhalte) */
 li.strikeout .lbl,li.strikeout .lbl *{text-decoration:none!important}
+/* RUNDE 127: beim Abhaken bekommt die Zeile SOFORT die Erledigt-Optik (Klasse done — Haken im
+   Kaestchen, Label getoent), damit die Beruehrung ohne Netzverzoegerung quittiert wird. Die echte
+   CSS-Durchstreichung bleibt waehrend des animierten Strichs unterdrueckt (sonst Doppelbild). */
+li.strikeanim .lbl,li.strikeanim .lbl *{text-decoration:none!important}
 li.strikeout .sl{animation:strikeout var(--ms-s) var(--ez) forwards}
 @keyframes strikeout{0%{clip-path:inset(0 -3px 0 0);opacity:1}70%{opacity:1}
   100%{clip-path:inset(0 -3px 0 100%);opacity:0}}
 /* Aus-Gleitphase nach dem Strich: Zeile sinkt ein Stueck und fadet, dann baut der Re-Render um */
-li.checkout{transition:transform var(--ms-s) var(--ez),opacity var(--ms-s) var(--ez);transform:translateY(10px);opacity:0}
+/* RUNDE 127 (Nutzer: "Abhaken-Animation fadet auf dem Handy einfach weg / verschwindet direkt"):
+   der Uebergang sitzt in einer EIGENEN Klasse (checkarm/delarm), die einen Frame vor dem
+   Endzustand gesetzt und erzwungen gezeichnet wird (JS liest offsetHeight). War die Zeile gerade
+   erst neu gebaut (auf Mobilgeraeten haeufig), uebersprang der Browser die Transition — die
+   Zeile verschwand, statt zu gleiten. */
+li.checkarm{transition:transform var(--ms-s) var(--ez),opacity var(--ms-s) var(--ez)}
+li.checkout{transform:translateY(10px);opacity:0}
 /* RUNDE 126 (Backlog 18): Lösch-Animation — die vom harten ✕ getroffene Zeile/Kachel/Popper-Zeile
    fadet aus (JS gibt Klasse delgo, Loesch-Body laeuft danach), die Nachbarn rücken per FLIP nach */
-li.delgo{transition:transform var(--ms-s) var(--ez),opacity var(--ms-s) var(--ez);transform:translateY(6px);opacity:0}
-.info.delgo,.day.delgo{transition:transform var(--ms-s) var(--ez),opacity var(--ms-s) var(--ez);transform:scale(.98);opacity:0}
-.drow.delgo,.prow.delgo{transition:transform var(--ms-s) var(--ez),opacity var(--ms-s) var(--ez);transform:translateX(6px);opacity:0}
+li.delgo{transform:translateY(6px);opacity:0}
+.info.delgo,.day.delgo{transform:scale(.98);opacity:0}
+.drow.delgo,.prow.delgo{transform:translateX(6px);opacity:0}
+li.delarm,.info.delarm,.day.delarm,.drow.delarm,.prow.delarm{transition:transform var(--ms-s) var(--ez),opacity var(--ms-s) var(--ez)} /* RUNDE 127: An-Rahmen einen Frame vor delgo */
 li.donetog .hsp{width:16px;height:16px;flex:none;margin:3px 0 0 0} /* Runde 50: neue Griffe-Spalte */
 /* Runde 45: Ruhzustand (zugeklappt) = nur Kontur, aufgeklappt (.on) = gefüllt — Zustände getauscht */
 li.donetog .cb{position:relative;cursor:pointer;background:none;border-color:var(--faint)}
@@ -1987,7 +1998,7 @@ function personRow(p,onPick){
 peopleBtn.onclick=function(e){e.stopPropagation();personMenu(peopleBtn,null);};
 function loadPeople(){ /* Runde 64: benannt, damit der Live-Sync nachziehen kann */
   sbGet('people?select=id,name,initial,color,ord,hidden&hidden=eq.false&order=ord.asc')
-    .then(function(rows){if(rows&&rows.length){PEOPLE=rows;renderTasks();}})
+    .then(function(rows){if(rows&&rows.length){PEOPLE=rows;afterFlows('days',renderTasks);}})
     .catch(function(){});
 }
 loadPeople();
@@ -2721,14 +2732,15 @@ function taskRow(tk,doneBlock){
     // RUNDE 103: Abhaken = Strich bis Textende, dann Aus-Gleiten; Zuruecksetzen = derselbe
     // Ablauf rueckwaerts (nur manuell — ↶ springt ohne Animation); das Erledigt-Feld bleibt zu
     if(ziel){
-      const flow=checkFlow(li);
-      sbUpsert('tasks',{id:tk.id,done:ziel}).then(function(){
-        waitThen(flow,function(){flow.finish(function(){autoHideDayIfDone(tk.day_key);renderTasks();},
-          '#tab-days .day[data-date="'+tk.day_key+'"]');});
-      }).catch(function(){tk.done=!ziel;renderTasks();});
+      // RUNDE 127: Ablauf startet SOFORT (netzunabhaengig), der Upsert laeuft daneben;
+      // Haken sofort sichtbar; Fehler => Modell zurueck und Flow abbrechen
+      const flow=checkFlow(li,'days');
+      sbUpsert('tasks',{id:tk.id,done:ziel}).catch(function(){tk.done=!ziel;flow.cancel();renderTasks();fstatus('Abhaken fehlgeschlagen — keine Verbindung?');}); // RUNDE 127: Fehlerfall sauber zurueck
+      waitThen(flow,function(){flow.finish(function(){autoHideDayIfDone(tk.day_key);renderTasks();},
+        '#tab-days .day[data-date="'+tk.day_key+'"]');});
     }else{
       const anim=uncheckFlow(li,function(){autoHideDayIfDone(tk.day_key);renderTasks();},
-        '#tab-days .day[data-date="'+tk.day_key+'"]');
+        '#tab-days .day[data-date="'+tk.day_key+'"]','days');
       const p=sbUpsert('tasks',{id:tk.id,done:ziel});
       if(anim)p.catch(function(){tk.done=!ziel;renderTasks();});
       else p.then(function(){autoHideDayIfDone(tk.day_key);renderTasks();}).catch(function(){tk.done=!ziel;renderTasks();});
@@ -2801,6 +2813,43 @@ const REDUCED_MOTION=matchMedia('(prefers-reduced-motion: reduce)');
 // Nachjustieren = nur die :root-Zeile. KORREKTUR 126 (Nutzer): MS_M/FLIP_MS entfallen —
 // Ziehen/Wischen bleibt bei den alten Standard-Werten (.12s/.14s/.16s ease).
 const MS_S=(function(){const v=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ms-s'));return isFinite(v)?v:160;})();
+// ===== RUNDE 127 (Nutzer: "Abhaken-Animation funktioniert auf Mobilgeraeten nicht zuverlaessig") =====
+// Zwei systematische Ursachen, hier behoben:
+//  (a) Inhalt-Animationen haengen an der NETZANTWORT: das Aus-Gleiten startete erst, nachdem der
+//      Supabase-Upsert beantwortet war — ueber Mobilfunk Sekunden, der Strich war laengst fertig.
+//      Der Ablauf laeuft jetzt zeitgesteuert ab der Beruehrung, der Schreibvorgang laeuft daneben
+//      (Fehler => Modell zurueck, Flow abbrechen).
+//  (b) Kein Re-Render darf eine animierte Zeile abloesen: rtResyncAll() (Vor-Holen des Tabs — auf
+//      dem Handy staendig) ignorierte rtBusy() und lud alle Tabellen neu; die animierte Zeile war
+//      weg und stand wieder offen. Laufende Flows sind jetzt registriert: rtBusy() blockiert den
+//      Nachzug, Lader stellen nur den sichtbaren Umbau zurueck (Modell bleibt frisch) und
+//      rtResyncAll() vorgemerkt statt sofort zu laden. Flows veralten nach 1,5 s.
+const FLOWS=[];const PENDINGRENDER={};let FLUSHT=null;
+function flowFresh(f){return !f.done&&(Date.now()-f.t0)<=1500;}
+function flowsLive(){for(let i=FLOWS.length-1;i>=0;i--)if(FLOWS[i].done||!flowFresh(FLOWS[i]))FLOWS.splice(i,1);return FLOWS.some(flowFresh);}
+function flowLiveArea(a){return FLOWS.some(function(f){return flowFresh(f)&&f.area===a;});}
+function flowOpen(area){const f={area:area||null,t0:Date.now(),done:false,cancelled:false,
+  cancel:function(){f.cancelled=true;}};FLOWS.push(f);return f;}
+function flowClose(f){if(f)f.done=true;flushRendersSoon();}
+function flushRendersSoon(){if(FLUSHT)return;FLUSHT=setTimeout(function(){FLUSHT=null;flushRenders();},MS_S+140);}
+function flushRenders(){
+  if(flowsLive()){flushRendersSoon();return;}
+  const jobs=PENDINGRENDER;
+  for(const k in jobs)if(Object.prototype.hasOwnProperty.call(jobs,k)){delete jobs[k];jobs[k]();}
+}
+// Nachzug eines Laders: Modell sofort uebernehmen, den sichtbaren Umbau nur verschieben, solange
+// in diesem Bereich (days/pack/meals/infos) ein Flow laeuft.
+function afterFlows(area,fn){if(!flowLiveArea(area)){fn();return;}PENDINGRENDER[area]=fn;flushRendersSoon();}
+// Transition zuverlaessig starten: naechster Frame (Notnagel fuer hintergrundige Tabs)
+function nextFrame(fn){let d=false;const go=function(){if(d)return;d=true;fn();};
+  try{requestAnimationFrame(function(){go();});}catch(e){}
+  setTimeout(go,60);}
+// Diagnose (kein UI): window.__anim.state()
+window.__anim={state:function(){return{reduced:REDUCED_MOTION.matches,ms:MS_S,
+  live:FLOWS.filter(function(f){return !f.done;}).length,pending:Object.keys(PENDINGRENDER)};}};
+// Einmaliger Hinweis, wenn das Geraet reduzierte Bewegung meldet (Accessibility, bei manchen
+// Android-OEMs auch der Stromsparmodus) — dann ist der sofortige Umbau gewollt.
+if(REDUCED_MOTION.matches)fstatus('Bewegungen am Geraet reduziert — Animationen aus');
 // RUNDE 123 (Nutzer): der Strich endet nicht mehr an der Spaltenkante und ist nicht mehr
 // einzeilig begrenzt — gemessen werden die GERENDERTEN Textzeilen des Labels. Basis sind die
 // TEXT-KNOTEN (TreeWalker): Range-Rechtecke von Block-Spalten (Orts-/Datumszeile) wären
@@ -2853,22 +2902,36 @@ function startStrike(li){
 // Erledigtliste — SHOWDONE/SHOWDONEL werden NICHT angefasst (Nutzer: Feld soll nicht aufgehen).
 // RUNDE 104: die Zeilen UNTER der entfernteten rutschen weich nach oben statt zu springen —
 // ihre Rechtecke werden vor dem Re-Render gemerkt (snapRows) und danach abgeglichen (slideRows)
-function checkFlow(li){
-  // RUNDE 122/123: Aus-Gleiten, Aus-Faden und Nachbarrutschen laufen IMMER (nur reduced-motion
-  // bremst). Der Strich wird jetzt auch bei mehrzeiligen Labels gezeichnet — pro Textzeile
-  // einer, ALLE parallel (paintStrike); ohne Strich bleiben nur unsichtbare/ausgeklappte Zeilen.
+function checkFlow(li,area){
+  // RUNDE 122/123 + RUNDE 127: Aus-Gleiten, Aus-Faden und Nachbarrutschen laufen IMMER (nur
+  // reduced-motion bremst); pro Label-Textzeile ein Strich, alle parallel. RUNDE 127:
+  //  - der Flow haengt NICHT mehr an der Netzantwort (der Aufrufer startet ihn sofort),
+  //  - die Zeile bekommt sofort die Erledigt-Optik (Klasse done; Durchstreichung per CSS aus),
+  //  - der Flow ist registriert, damit kein Re-Render die Zeile abloest,
+  //  - checkarm (Uebergang) + Frame + checkout (Endzustand): die Transition wird nicht
+  //    uebersprungen, wenn die Zeile gerade erst gerendert wurde.
   const glide=!REDUCED_MOTION.matches;
+  const f=flowOpen(area);
   const struck=glide&&startStrike(li);
-  return {anim:glide,struck:struck,t0:Date.now(),
+  if(glide)li.classList.add('done');
+  return {flow:f,anim:glide,struck:struck,t0:Date.now(),
     finish:function(rerender,hostSel){
-      if(!glide){rerender();return;}
-      li.classList.add('checkout');
-      setTimeout(function(){
-        const host=li.closest('.day,.info');
-        const snap=host?snapRows(host):null;
-        rerender();
-        if(snap){const nh=document.querySelector(hostSel);if(nh)slideRows(nh,snap);}
-      },MS_S);
+      const over=function(){flowClose(f);};
+      const gone=function(){return f.cancelled||!li.parentNode;};
+      if(!glide||gone()){rerender();over();return;}
+      li.classList.add('checkarm');void li.offsetHeight;
+      nextFrame(function(){
+        if(gone()){rerender();over();return;}
+        li.classList.add('checkout');
+        setTimeout(function(){
+          if(gone()){rerender();over();return;}
+          const host=li.closest('.day,.info');
+          const snap=host?snapRows(host):null;
+          rerender();
+          if(snap){const nh=document.querySelector(hostSel);if(nh)slideRows(nh,snap);}
+          over();
+        },MS_S);
+      });
     }};
 }
 function waitThen(flow,fn){
@@ -2883,8 +2946,9 @@ function waitThen(flow,fn){
 // alle parallel), dann Re-Render; die offene Zeile fadet an alter Stelle ein und gleitet nach oben
 // (slideRows mit focusId), ihre Nachbarn rutschen mit.
 // Gibt false zurueck => sofortiger Umbau; dann ruft der Aufrufer selbst neu
-function uncheckFlow(li,rerender,hostSel){
+function uncheckFlow(li,rerender,hostSel,area){
   if(REDUCED_MOTION.matches)return false;     // RUNDE 122: Ein-Faden + Aufwaertsgleiten laufen immer,
+  const f=flowOpen(area);                     // RUNDE 127: Flow registriert (kein Re-Render mittendrin)
   const struck=paintStrike(li);               // der radierte Strich nur, wenn Linien messbar sind
   if(struck)li.classList.add('strikeout');
   setTimeout(function(){
@@ -2893,6 +2957,7 @@ function uncheckFlow(li,rerender,hostSel){
     const fid=(li.dataset||{}).id||null;
     rerender();
     if(snap&&hostSel){const nh=document.querySelector(hostSel);if(nh)slideRows(nh,snap,fid);}
+    flowClose(f);
   },struck?MS_S:0);
   return true;
 }
@@ -2902,8 +2967,9 @@ function uncheckFlow(li,rerender,hostSel){
 // ein und gleiten an ihre offene Stelle, die Nachbarn rutschen weich nach (slideRows mit Menge).
 // Erledigtblock zugeklappt => Zeilen nicht im Bild, nur Nachbarn rutschen. reduced-motion =>
 // false (der Aufrufer baut sofort um). Gesamtdauer wie beim Einzelnen ~0,36 s.
-function uncheckAllFlow(card,ids,rerender,hostSel){
+function uncheckAllFlow(card,ids,rerender,hostSel,area){
   if(REDUCED_MOTION.matches||!card)return false;
+  const f=flowOpen(area);                     // RUNDE 127: Flow registriert
   const focus=new Set(ids);
   let struck=0;
   card.querySelectorAll('ul.donelist > li').forEach(function(row){
@@ -2916,6 +2982,7 @@ function uncheckAllFlow(card,ids,rerender,hostSel){
     rerender();
     const nh=document.querySelector(hostSel);
     if(snap&&nh)slideRows(nh,snap,focus);
+    flowClose(f);
   },struck?MS_S:0);
   return true;
 }
@@ -2966,7 +3033,8 @@ function delRun(nodes,body,opt){
   const list=(nodes||[]).filter(function(el){return el&&el.parentNode;});
   const animate=!REDUCED_MOTION.matches&&list.length>0;
   const t0=Date.now();
-  if(animate)list.forEach(function(el){el.classList.add('delgo');});
+  if(animate){list.forEach(function(el){el.classList.add('delarm');});void list[0].offsetHeight;
+    nextFrame(function(){list.forEach(function(el){if(el.parentNode)el.classList.add('delgo');});});}  // RUNDE 127
   function findHost(){
     if(opt.hostEl&&opt.hostEl.parentNode)return opt.hostEl;
     if(opt.host)return document.querySelector(opt.host);
@@ -2990,7 +3058,7 @@ function delRun(nodes,body,opt){
     if(wait)setTimeout(go,wait);else go();
   };
 }
-function delCancel(nodes){(nodes||[]).forEach(function(el){if(el)el.classList.remove('delgo');});}
+function delCancel(nodes){(nodes||[]).forEach(function(el){if(el)el.classList.remove('delgo','delarm');});}
 // RUNDE 126: dasselbe Verfahren fuer ganze Kacheln (Pack-/Info-/Gericht-Kacheln, Tageskarten):
 // Rechtecke VOR dem Re-Render merken, danach die Ueberlebenden in die Luecke gleiten lassen
 function snapCards(sel){
@@ -3175,7 +3243,7 @@ function attachDayInfo(el,key){
 }
 function loadTasks(){ /* Runde 64: benannt, damit der Live-Sync nachziehen kann */
   sbGet('tasks?select=id,day_key,label,done,who,ord,hidden,created_at&order=ord.asc') // RUNDE 122: prio nicht mehr gelesen (Spalte bleibt in der DB)
-    .then(function(rows){TASKS=rows;renderTasks();sweepHideDoneDays();}) // RUNDE 125 (17b): Regel auch nach Fremd-Erledigung
+    .then(function(rows){TASKS=rows;afterFlows('days',function(){renderTasks();sweepHideDoneDays();});}) // RUNDE 125 (17b): Regel auch nach Fremd-Erledigung
     .catch(function(){});
 }
 loadTasks();
@@ -3206,7 +3274,7 @@ function packFlow(wrap){
 }
 function loadPack(){
   Promise.all([sbGet('lists?select=*&order=ord.asc'),sbGet('items?select=*&order=ord.asc')])
-    .then(function(rows){PL_LISTS=rows[0];PL_ITEMS=rows[1];plStatus.textContent='';renderPack();})
+    .then(function(rows){PL_LISTS=rows[0];PL_ITEMS=rows[1];plStatus.textContent='';afterFlows('pack',renderPack);})
     .catch(function(){plStatus.textContent='Listen nicht erreichbar (Netzwerk?) — Seite neu laden.';});
 }
 function renderPack(){
@@ -3758,7 +3826,7 @@ function packCard(l){
         const selCard='.info[data-list="'+l.id+'"]';
         rows.forEach(function(r){const x=PL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=false;});
         setUndo({kind:'undone-all',table:'items',rows:rows,label:'alle '+rows.length+' erledigten Punkte zurückgesetzt'});
-        if(!uncheckAllFlow(document.querySelector(selCard),ids,renderPack,selCard))renderPack();
+        if(!uncheckAllFlow(document.querySelector(selCard),ids,renderPack,selCard,'pack'))renderPack();
         Promise.all(rows.map(function(r){return sbUpsert('items',{id:r.id,done:false});}))
           .catch(function(){
             rows.forEach(function(r){const x=PL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=true;});
@@ -3808,12 +3876,12 @@ function itemRow(it,doneBlock){
     // RUNDE 103: Abhaken = Strich bis Textende, dann Aus-Gleiten (Feld bleibt zu);
     // Zuruecksetzen = rueckwaerts (nur manuell); ↶/↷ springen ohne Animation
     if(ziel){
-      const flow=checkFlow(li);
-      sbUpsert('items',{id:it.id,done:ziel}).then(function(){
-        waitThen(flow,function(){flow.finish(renderPack,'.info[data-list="'+it.list_id+'"]');});
-      }).catch(function(){it.done=!ziel;renderPack();});
+      // RUNDE 127: Ablauf sofort, Upsert daneben, Haken sofort
+      const flow=checkFlow(li,'pack');
+      sbUpsert('items',{id:it.id,done:ziel}).catch(function(){it.done=!ziel;flow.cancel();plStatus.textContent='Abhaken fehlgeschlagen — keine Verbindung?';renderPack();}); // RUNDE 127: Fehlerfall sauber zurueck
+      waitThen(flow,function(){flow.finish(renderPack,'.info[data-list="'+it.list_id+'"]');});
     }else{
-      const anim=uncheckFlow(li,renderPack,'.info[data-list="'+it.list_id+'"]');
+      const anim=uncheckFlow(li,renderPack,'.info[data-list="'+it.list_id+'"]','pack');
       const p=sbUpsert('items',{id:it.id,done:ziel});
       if(anim)p.catch(function(){it.done=!ziel;renderPack();});
       else p.then(renderPack).catch(function(){it.done=!ziel;renderPack();});
@@ -3854,7 +3922,7 @@ const MEAL_DAYS=['1','2','3','4','5','6','7'];
 const MEAL_WDAY={1:'Mo',2:'Di',3:'Mi',4:'Do',5:'Fr',6:'Sa',7:'So'};
 function loadMeals(){
   Promise.all([sbGet('meals?select=*&order=ord.asc'),sbGet('mealitems?select=*&order=ord.asc')])
-    .then(function(rows){MEALS=rows[0]||[];MEAL_ITEMS=rows[1]||[];renderMeals();})
+    .then(function(rows){MEALS=rows[0]||[];MEAL_ITEMS=rows[1]||[];afterFlows('meals',renderMeals);})
     .catch(function(){});
 }
 // ===== RUNDE 106: Gerichtsbibliothek (dishes) =====
@@ -4344,7 +4412,7 @@ function mealCard(m){
         const selCard='.info[data-meal="'+m.id+'"]';
         rows.forEach(function(r){const x=MEAL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=false;});
         setUndo({kind:'undone-all',table:'mealitems',rows:rows,label:'alle '+rows.length+' erledigten Zutaten zurückgesetzt'});
-        if(!uncheckAllFlow(document.querySelector(selCard),ids,renderMeals,selCard))renderMeals();
+        if(!uncheckAllFlow(document.querySelector(selCard),ids,renderMeals,selCard,'meals'))renderMeals();
         Promise.all(rows.map(function(r){return sbUpsert('mealitems',{id:r.id,done:false});}))
           .catch(function(){
             rows.forEach(function(r){const x=MEAL_ITEMS.find(function(y){return y.id===r.id;});if(x)x.done=true;});
@@ -4428,12 +4496,12 @@ function mealItemRow(it,doneBlock){
     // RUNDE 103: Abhaken = Strich bis Textende, dann Aus-Gleiten (Feld bleibt zu);
     // Zuruecksetzen = rueckwaerts (nur manuell); ↶/↷ springen ohne Animation
     if(ziel){
-      const flow=checkFlow(li);
-      sbUpsert('mealitems',{id:it.id,done:ziel}).then(function(){
-        waitThen(flow,function(){flow.finish(renderMeals,'.info[data-meal="'+it.meal_id+'"]');});
-      }).catch(function(){it.done=!ziel;renderMeals();});
+      // RUNDE 127: Ablauf sofort, Upsert daneben, Haken sofort
+      const flow=checkFlow(li,'meals');
+      sbUpsert('mealitems',{id:it.id,done:ziel}).catch(function(){it.done=!ziel;flow.cancel();fstatus('Abhaken fehlgeschlagen — keine Verbindung?');renderMeals();}); // RUNDE 127: Fehlerfall sauber zurueck
+      waitThen(flow,function(){flow.finish(renderMeals,'.info[data-meal="'+it.meal_id+'"]');});
     }else{
-      const anim=uncheckFlow(li,renderMeals,'.info[data-meal="'+it.meal_id+'"]');
+      const anim=uncheckFlow(li,renderMeals,'.info[data-meal="'+it.meal_id+'"]','meals');
       const p=sbUpsert('mealitems',{id:it.id,done:ziel});
       if(anim)p.catch(function(){it.done=!ziel;renderMeals();});
       else p.then(renderMeals).catch(function(){it.done=!ziel;renderMeals();});
@@ -4846,8 +4914,7 @@ function loadDays(){ /* Runde 64-Muster: benannt + atomisch — der Live-Nachzug
       const c={},h={};
       DAYS.forEach(function(r){if(r.color)c[r.day_key]=r.color;if(r.hidden)h[r.day_key]=true;});
       DAYCOLORS=c;DAYHIDDEN=h;
-      renderDays();
-      sweepHideDoneDays(); // RUNDE 125 (17b): Nachzug nach dem Tagen-Laden
+      afterFlows('days',function(){renderDays();sweepHideDoneDays();}); // RUNDE 125 (17b) + 127
     })
     .catch(function(){});
 }
@@ -5012,7 +5079,7 @@ function commitCardOrder(card){
 }
 function loadInfos(){
   sbGet('cards?select=*&order=ord.asc')
-    .then(function(rows){CARDS=rows||[];renderInfos();})
+    .then(function(rows){CARDS=rows||[];afterFlows('infos',renderInfos);})
     .catch(function(){});
 }
 loadInfos();
@@ -5072,6 +5139,12 @@ function rtSyncArea(a){
   else if(a==='meals')loadMeals();     // RUNDE 94: meals/mealitems -> ESSEN-Tab nachziehen
 }
 function rtBusy(){
+  // RUNDE 127: ein laufender Inhalt-Flow (Abhaken/Zurueckholen/Reset) blockiert den Nachzug —
+  // ein Re-Render wuerde die animierte Zeile abloesen (auf dem Handy der haufigste Fehlerfall).
+  // PENDING>0 (die eigene Schreibung laeuft noch) blockiert ebenso: ein GET, das vor der eigenen
+  // Antwort endet, wuerde den optimistischen Modellwert mit dem alten DB-Stand ueberschreiben.
+  if(flowsLive())return true;
+  if(PENDING>0)return true;
   if(document.querySelector('.lpdrag'))return true;            // Kachel wird gerade gezogen
   // RUNDE 121: auch der Zeilen-Drag (Geist = li.dragging) blockiert den Realtime-Nachzug —
   // ein Re-Render mitten im Drag würde Geist und Platzhalter ablösen
@@ -5144,7 +5217,11 @@ function rtConnect(){
   ws.onerror=function(){}; // auf onerror folgt onclose — dort passiert der Neustart
 }
 function rtResyncAll(){
-  loadTasks();loadPack();loadInfos();loadPeople();loadDays();loadMeals();loadDishes();loadIngredients(); // RUNDE 106/124: Bibliothek + Vorrat frisren sich beim Nachzug
+  // RUNDE 127: Vor-Holen des Tabs ist auf dem Handy der Normalfall — laeuft gerade ein Flow,
+  // wird der Nachzug nur vorgemerkt (rtFlush wiederholt, sobald die Flows durch sind) statt die
+  // animierten Zeilen mitten in der Bewegung zu ersetzen.
+  if(flowsLive()){RT_TABLES.forEach(function(t){rtDirty[t]=true;});if(!rtTimer)rtTimer=setTimeout(rtFlush,300);}
+  else{loadTasks();loadPack();loadInfos();loadPeople();loadDays();loadMeals();loadDishes();loadIngredients();} // RUNDE 106/124: Bibliothek + Vorrat frisren sich beim Nachzug
   if(!rtSock||rtSock.readyState===2||rtSock.readyState===3)rtConnect();
 }
 // RUNDE 125 (Backlog 17a): Vor-Holen aus dem Hintergrund >=30 s zaehlt als neuer Besuch —
