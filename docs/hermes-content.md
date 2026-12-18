@@ -126,6 +126,14 @@ Bestandsbeispiel (so soll es aussehen): Task-Label
    Seit Runde 107 zusätzlich: beim Planen eines Bibliotheksgerichts `meals.src_id` auf `dishes.id`
    setzen; ein Gericht umbenennen = `meals.title` UND den `dishes`-Eintrag mit derselben id
    (bzw. dem alten Titel) umschreiben — nie einen zweiten Bibliothekstitel anlegen.
+7. **Zutaten-Vorrat `ingredients` (seit Runde 124):** bevor Hermes eine neue Zutat schreibt, zuerst
+   `ingredients` per `label=ilike.<label>` prüfen — existiert der Label, dessen id als
+   `mealitems.src_ing` verwenden statt einen Paralleleintrag zu bauen. Neue Zutat: `mealitems`-Zeile
+   + Vorratseintrag mitschreiben (`id='z'+Zeitstempel`, `label`, `at` = ISO-Jetzt). Umbenennen =
+   `ingredients`-Eintrag (gleiche id) UND alle `mealitems`-Zeilen darauf umschreiben — nie einen
+   zweiten Label mit Minimalvariante anlegen. **Pro Gericht keine Duplikats-Zutaten**
+   (Nutzerentscheid): jeder Label genau einmal pro Gericht; Mengen wie immer nur wenn nötig im
+   Labeltext — eine echte Mengensteuerung ist ein späterer, eigener Ausbau.
 
 ## Lern-Loop (verbindlich)
 
