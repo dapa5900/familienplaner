@@ -98,6 +98,10 @@ height:32px;display:inline-flex;align-items:center;justify-content:center;
 box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .tabpills button:hover{box-shadow:0 0 0 1px rgba(43,40,35,.8)}
 .tabpills button.on{background:var(--band);color:var(--card);border-color:var(--card)}
+/* RUNDE 132: fünf Tabs — auf dem Handy (<641px) stehen die Pills enger, damit alle fünf in eine Zeile passen:
+   Innenabstand 17→8 px, Zwischenraum 8→6 px. Real gemessen (dieselbe Regel am offenen Blatt): 350,7 px bei
+   390er Viewport (358 px Platz, 7 px Luft) und 412er (380 px Platz); Desktop bleibt unverändert */
+@media(max-width:640px){.tabpills{gap:6px}.tabpills button{padding:6px 8px}}
 /* Aktionen rechts: gleiche Zurueckhaltung wie der Karten-Caret, einfarbig grau */
 .baricons{margin-left:auto;display:flex;gap:8px;align-items:center}
 /* Runde 71: zwei Icon-Reihenfolgen — Desktop die alte (Person Kalender ↶ ↷ ▾): die
@@ -311,13 +315,14 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 .day.collapsed{margin-bottom:8px}
 /* Pack- und Info-Karte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
 .info[data-list].collapsed ul,.info[data-card].collapsed .infotext,.info[data-meal].collapsed ul{display:none}
-.info[data-list].collapsed,.info[data-card].collapsed{padding-bottom:8px}
+.info[data-board].collapsed ul,.info[data-board].collapsed .dayagenda{display:none} /* RUNDE 132: Themen-Kachel klappt Agenda + Tasks zu wie die Tageskarte */
+.info[data-list].collapsed,.info[data-card].collapsed,.info[data-board].collapsed{padding-bottom:8px}
 /* Runde 71: temporäre Drag-Ansicht — .dragfold ist CSS-seitig identisch zum Einklappen, aber
    NIE gespeichert (COLLAPSED/localStorage bleibt unangetastet): beim Aufnehmen eines Kachel-
    Drags faltet die Seite das ganze Raster, beim Loslassen entfällt die Klasse und jede Karte
    faellt exakt in ihren Klapp-Zustand von vor dem Drag zurueck. .dragfoldgrid stellt das
    Packraster waehrend des Drags auf eine Spalte — Einfuegestelle eindeutig wie im Infos-Tab */
-.info.dragfold ul,.info.dragfold .infotext{display:none}
+.info.dragfold ul,.info.dragfold .infotext,.info.dragfold .dayagenda{display:none} /* RUNDE 132: Agenda der Themen-Kachel faltet beim Drag mit */
 .info.dragfold{padding-bottom:8px}
 .packlist.dragfoldgrid{display:block} /* Runde 72: Flex-Ausserstes aus — alle Kacheln fließen einspaltig (sie liegen beim Drag in Spalte 1) */
 /* Erledigt-Umschaltzeile (Runde 43): sitzt am Ende der offenen Liste unter der Entwurfszeile —
@@ -708,6 +713,7 @@ li.draft.ingdraft:hover .draftlabel,li.draft.ingdraft:hover .draftplus{color:var
 <button data-tab="lists">Listen</button>
 <button data-tab="meals">Essen</button>
 <button data-tab="extras">Infos</button>
+<button data-tab="boards">Tasks</button> <!-- RUNDE 132: Themen-Kacheln (boards) ganz am Ende -->
 </div>
 <div class="baricons">
 <button id="collapse-all" class="bbtn" title="Alle Karten einklappen"><svg class="car" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg></button>
@@ -741,6 +747,14 @@ li.draft.ingdraft:hover .draftlabel,li.draft.ingdraft:hover .draftplus{color:var
 <div class="tabpanel" id="tab-extras">
 <!-- Runde 40: keine Zwischenüberschriften mehr — alle Kacheln (Unterkünfte wie Informationen) in einer Liste -->
 <div class="infolist" id="infolist"></div>
+</div>
+
+<div class="tabpanel" id="tab-boards">
+<!-- RUNDE 132: TASKS-Tab — Themen-Kacheln (Tabelle boards) mit Task-Zeilen (tasks.day_key = boards.id,
+     kein ISO-Datum). Raster/Kopf/Klappen/Ziehen wie LISTEN, Agenda + Task-Logik wie TAGE (geteilter Code:
+     taskRow/buildDraftRow/doneToggleRow/normBullets/agDecorBullets/longPressCardDrag/insertStep) -->
+<div class="packlist" id="boardlist"></div>
+<div class="note" id="boardlist-status">Themen werden geladen…</div>
 </div>
 
 </div>
@@ -820,16 +834,17 @@ applyPast();
 
 // ===== Leiste: Tabs links, Aktionen rechts — Tab pro Geraet gemerkt, Scroll nach oben beim Wechsel =====
 // "Infos" (Panel-ID tab-extras) ist der Sammelort fuer alle zusaetzlichen Info-Bereiche (Unterkuenfte, Informationen, ...)
-const TABS=['days','lists','meals','extras']; // RUNDE 94: ESSEN sitzt zwischen LISTEN und INFOS (Knopf-, Panel- und Wisch-Reihenfolge)
+const TABS=['days','lists','meals','extras','boards']; // RUNDE 94: ESSEN zwischen LISTEN und INFOS · RUNDE 132: TASKS (boards) ganz am Ende (Knopf-, Panel- und Wisch-Reihenfolge)
 let TAB=localStorage.getItem('familienplaner-tab')||'days';
 var UNDO_READY=false; // RUNDE 129: erst wahr, wenn die Bereichs-Stapel initialisiert sind (applyTab läuft früher)
 if(TABS.indexOf(TAB)<0)TAB='days';
 function applyTab(){
   document.querySelectorAll('.tabpanel').forEach(function(p){p.classList.toggle('on',p.id==='tab-'+TAB);});
   document.querySelectorAll('#tabs .tabpills button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===TAB);});
-  // "Vergangene Tage" und "Personen" betreffen nur die Tages-Kachel — Platz in der Leiste bleibt reserviert
+  // "Vergangene Tage" betrifft nur die Tages-Kachel — Platz in der Leiste bleibt reserviert.
+  // "Personen" seit RUNDE 132 auch im TASKS-Tab sichtbar (Task-Zuweisung gibt es dort ebenfalls).
   pastBtn.classList.toggle('gone',TAB!=='days');
-  peopleBtn.classList.toggle('gone',TAB!=='days');
+  peopleBtn.classList.toggle('gone',!(TAB==='days'||TAB==='boards'));
   if(UNDO_READY)renderUndo(); // RUNDE 129: Knopf-Status (leer/gefüllt, Zähler, Tooltip) folgt dem Stapel des neuen Tabs
   totopSoon();   // RUNDE 86: Nachzug beim Tab-Wechsel (Regel ist scrollY-basiert)
   alignSoon(document); // RUNDE 115: im jetzt sichtbaren Panel neu ausmessen (versteckte werden uebersprungen)
@@ -917,7 +932,8 @@ function allCardKeys(){
   return [...document.querySelectorAll('.day[data-date]')].filter(vis).map(function(d){return d.dataset.date;})
     .concat([...document.querySelectorAll('.packlist .info[data-list]')].filter(vis).map(function(c){return c.dataset.list;}))
     .concat([...document.querySelectorAll('#infolist .info[data-card]')].filter(vis).map(function(c){return c.dataset.card;}))
-    .concat([...document.querySelectorAll('.meallist .info[data-meal]')].filter(vis).map(function(c){return c.dataset.meal;})); /* RUNDE 94 */
+    .concat([...document.querySelectorAll('.meallist .info[data-meal]')].filter(vis).map(function(c){return c.dataset.meal;})) /* RUNDE 94 */
+    .concat([...document.querySelectorAll('#boardlist .info[data-board]')].filter(vis).map(function(c){return c.dataset.board;})); /* RUNDE 132 */
 }
 // Klapp-Pfeile als Linien-Chevrons in Icon-Groesse (Runde 34, 16px, 1,5px wie alle Leisten-Icons)
 function caretSvg(closed){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(closed?'<path d="M9 5.5 15.5 12 9 18.5"/>':'<path d="M5.5 9 12 15.5 18.5 9"/>')+'</svg>';}
@@ -944,6 +960,13 @@ function applyCollapsed(){
   // RUNDE 94: Gericht-Kacheln klappen wie die Packkarten
   document.querySelectorAll('.meallist .info[data-meal]').forEach(function(div){
     const on=COLLAPSED.indexOf(div.dataset.meal)>=0;
+    div.classList.toggle('collapsed',on);
+    const c=div.querySelector('.packhead .caret');
+    if(c)c.innerHTML=caretSvg(on);
+  });
+  // RUNDE 132: Themen-Kacheln klappen wie die Packkarten (Agenda + Tasks zu)
+  document.querySelectorAll('#boardlist .info[data-board]').forEach(function(div){
+    const on=COLLAPSED.indexOf(div.dataset.board)>=0;
     div.classList.toggle('collapsed',on);
     const c=div.querySelector('.packhead .caret');
     if(c)c.innerHTML=caretSvg(on);
@@ -1033,14 +1056,16 @@ function sbDeleteWhere(table,col,id){
 // (R82, ein Schlüssel-Paar) wird beim Laden einmal aufgeteilt und der Alt-Schlüssel entfällt.
 const UNDO_MAX=10,UNDO_AGE=7*24*3600*1000;
 const UKEY='familienplaner-undo', RKEY='familienplaner-redo';
-const STACK_AREAS=['days','lists','meals','extras'];
+const STACK_AREAS=['days','lists','meals','extras','boards']; // RUNDE 132: fünfter Stapel für den TASKS-Tab
 const STACKS={};STACK_AREAS.forEach(function(a){STACKS[a]={u:[],r:[]};});
 function uSt(){return STACKS[TAB].u;} // Stapel-Paar des sichtbaren Tabs (Knöpfe, doStep)
 function rSt(){return STACKS[TAB].r;}
 function areaOf(u){
   if(!u)return 'days';
+  if(u.area&&STACKS[u.area])return u.area; // RUNDE 132: expliziter Bereich (board-Schritte tragen 'boards') — schlägt jede Tabellen-Heuristik
   const k=u.kind||'',t=u.table||'';
   if(k==='who'||k.indexOf('person-')===0||k==='task-prio'||k==='day-hide')return 'days';
+  if(t==='boards')return 'boards'; // RUNDE 132: board-Schritte ohne area-Feld (Migration/Reserve)
   if(t==='daynotes'||t==='tasks')return 'days';
   if(t==='meals'||t==='mealitems'||k==='meal-swap'||k==='meal-reorder'||k==='dish-del'||k==='dish-rename'||k==='ing-del'||k==='ing-rename')return 'meals';
   if(t==='lists'||t==='items')return 'lists';
@@ -1141,6 +1166,24 @@ function applyStep(u,dir){
         renderDays();
       });
     }
+    if(u.table==='boards'){
+      // RUNDE 132: Themen-✕ löscht hart — redo löscht Thema + alle seine Tasks erneut,
+      // undo stellt Thema und Tasks samt ihrer ord wieder her (Muster Tages-Löschen R82)
+      if(redo){
+        return Promise.all([sbDeleteWhere('tasks','day_key',u.row.id),sbDelete('boards',u.row.id)]).then(function(){
+          BOARDS=BOARDS.filter(function(b){return b.id!==u.row.id;});
+          TASKS=TASKS.filter(function(t){return t.day_key!==u.row.id;});
+          renderBoards();
+        });
+      }
+      const saves=[sbUpsert('boards',u.row)].concat((u.tasks||[]).map(function(t){return sbUpsert('tasks',t);}));
+      mineAddRows(u.tasks); // R123c: vom Gerät wieder eingefügte Tasks => kein Neu-Ring
+      return Promise.all(saves).then(function(){
+        BOARDS.push(Object.assign({},u.row));
+        (u.tasks||[]).forEach(function(t){TASKS.push(Object.assign({},t));});
+        renderBoards();
+      });
+    }
     if(redo){
       const dels=[sbDelete(u.table,u.row.id)];
       if(u.table==='lists')dels.push(sbDeleteWhere('items','list_id',u.row.id));
@@ -1215,6 +1258,7 @@ function applyStep(u,dir){
         else if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
         else if(u.table==='lists')PL_LISTS.push(Object.assign({},u.row));
         else if(u.table==='daynotes')DAYS.push(Object.assign({},u.row));
+        else if(u.table==='boards')BOARDS.push(Object.assign({},u.row)); // RUNDE 132: Redo "Thema anlegen"
         else if(u.table==='meals'){MEALS.push(Object.assign({},u.row));                      /* RUNDE 94 */
           (u.items||[]).forEach(function(r){MEAL_ITEMS.push(Object.assign({},r));});}
         else if(u.table==='mealitems')MEAL_ITEMS.push(Object.assign({},u.row));
@@ -1233,6 +1277,16 @@ function applyStep(u,dir){
           TASKS=TASKS.filter(function(t){return t.day_key!==u.id;});
           if(u.ords)return applyDayOrds(u,ordsTo(u,false)).then(function(){renderDays();});
           renderDays();
+        });
+    }
+    if(u.table==='boards'){
+      // RUNDE 132: Undo "Thema anlegen" — Thema plus seine (inzwischen evtl. angelegten) Tasks
+      // loeschen; Redo stellt nur das Thema wieder her (Tasks bleiben geloescht — Muster daynotes)
+      return Promise.all([sbDelete('boards',u.id),sbDeleteWhere('tasks','day_key',u.id)])
+        .then(function(){
+          BOARDS=BOARDS.filter(function(b){return b.id!==u.id;});
+          TASKS=TASKS.filter(function(t){return t.day_key!==u.id;});
+          renderBoards();
         });
     }
     if(u.table==='meals'){ // RUNDE 106: aus der Bibliothek eingesetztes Gericht — ↶ nimmt Gericht UND die mitgesetzten Zutaten
@@ -1271,6 +1325,7 @@ function applyStep(u,dir){
       if(u.table==='lists'){const l=PL_LISTS.find(function(x){return x.id===u.id;});if(l)l.color=val;applyColorAttr(document.querySelector('.info[data-list="'+u.id+'"]'),val);}
       else if(u.table==='cards'){const r=CARDS.find(function(x){return x.id===u.id;});if(r)r.color=val;applyColorAttr(document.querySelector('#infolist .info[data-card="'+u.id+'"]'),val);}
       else if(u.table==='meals'){const m=MEALS.find(function(x){return x.id===u.id;});if(m)m.color=val;applyColorAttr(document.querySelector('.meallist .info[data-meal="'+u.id+'"]'),val);} /* RUNDE 94 */
+      else if(u.table==='boards'){const b=BOARDS.find(function(x){return x.id===u.id;});if(b)b.color=val;applyColorAttr(document.querySelector('#boardlist .info[data-board="'+u.id+'"]'),val);} /* RUNDE 132 */
       else if(u.table==='daynotes'){if(val)DAYCOLORS[u.id]=val;else delete DAYCOLORS[u.id];
         const dr=DAYS.find(function(d){return d.day_key===u.id;});if(dr)dr.color=val||null;
         applyColorAttr(document.querySelector('.day[data-date="'+u.id+'"]'),val);}
@@ -1299,6 +1354,7 @@ function applyStep(u,dir){
       else if(u.table==='lists'){const l=PL_LISTS.find(function(x){return x.id===u.id;});if(l)l[u.col]=val;renderPack();}
       else if(u.table==='cards'){const c=CARDS.find(function(x){return x.id===u.id;});if(c)c[u.col]=val;renderInfos();}
       else if(u.table==='daynotes'){const d=DAYS.find(function(x){return x.day_key===u.id;});if(d)d[u.col]=val||null;renderTasks();}
+      else if(u.table==='boards'){const b=BOARDS.find(function(x){return x.id===u.id;});if(b)b[u.col]=(val||null);renderBoards();} // RUNDE 132: Titel/Agenda des Themas
     });
   }else if(u.kind==='person-add'){
     if(redo)return sbUpsert('people',u.row).then(function(){const p=Object.assign({},u.row);PEOPLE.push(p);pmenuRowInsert(p);renderTasks();});
@@ -1429,7 +1485,7 @@ function applyStep(u,dir){
   }else if(u.kind==='reorder'){
     // Runde 60: Kachel-Umsortierung per Drag — ein Schritt stellt die ganze Vorher-/Nachher-Ordnung her
     const tgt=redo?u.after:u.before;
-    const arr=u.table==='lists'?PL_LISTS:u.table==='cards'?CARDS:PL_ITEMS;
+    const arr=u.table==='lists'?PL_LISTS:u.table==='cards'?CARDS:u.table==='boards'?BOARDS:PL_ITEMS; // RUNDE 132: boards bei reorder
     const ps=tgt.map(function(e){
       if(u.table==='cards'){const c=CARDS.find(function(x){return x.id===e.id;});return sbUpsert('cards',{id:e.id,ord:e.ord,title:c?c.title:''});}
       return sbUpsert(u.table,{id:e.id,ord:e.ord});
@@ -1467,7 +1523,8 @@ function applyStep(u,dir){
       tgt.forEach(function(e){const t=TASKS.find(function(x){return x.id===e.id;});
         if(t){t.day_key=e.day_key;t.ord=e.ord;
           // past nur im Modell (die Tabelle kennt keine past-Spalte) — nach dem Karten-Tag richten
-          const dd=document.querySelector('.day[data-date="'+e.day_key+'"]');
+          // (RUNDE 132: auch board-gebundene Zeilen — Themen-Kacheln fuehren nie die past-Klasse)
+          const dd=document.querySelector('.day[data-date="'+e.day_key+'"]')||document.querySelector('#boardlist .info[data-board="'+e.day_key+'"]');
           if(dd)t.past=dd.classList.contains('past');}});
       renderTasks();
     });
@@ -1501,6 +1558,7 @@ function dropRow(table,id){
 }
 function renderFor(table){
   if(table==='tasks')renderTasks();
+  else if(table==='boards')renderBoards(); /* RUNDE 132 */
   else if(table==='cards')renderInfos();
   else if(table==='daynotes')renderDays();
   else if(table==='meals'||table==='mealitems')renderMeals(); /* RUNDE 94 */
@@ -2232,7 +2290,11 @@ function calEvent(text,src,who,title){
 function taskCal(tk){
   const p=personById(tk.who);
   const dd=(typeof DAYS!=='undefined')?DAYS.find(function(d){return d.day_key===tk.day_key}):null;
-  return calEvent(tk.label,(dd?dd.title:tk.day_key)+' — Tagesaufgabe',p?p.name:'');
+  if(dd)return calEvent(tk.label,dd.title+' — Tagesaufgabe',p?p.name:'');
+  // RUNDE 132: board-gebundener Task (day_key = boards.id) — Kalender-Titel nutzt den Themen-Titel
+  const bb=(typeof BOARDS!=='undefined')?BOARDS.find(function(b){return b.id===tk.day_key;}):null;
+  if(bb)return calEvent(tk.label,bb.title+' — Task',p?p.name:'');
+  return calEvent(tk.label,tk.day_key+' — Tagesaufgabe',p?p.name:'');
 }
 function itemCal(it){
   const l=(typeof PL_LISTS!=='undefined')?PL_LISTS.find(function(x){return x.id===it.list_id}):null;
@@ -2338,7 +2400,10 @@ function initDrag(li,handle,kind){
   handle.addEventListener('pointerdown',function(e){
     if(e.button!==undefined&&e.button!==0)return;
     const id=e.pointerId,sx=e.clientX,sy=e.clientY;
-    const sel=kind==='task'?'.day[data-date]':kind==='mealitem'?'.meallist .info[data-meal]':'#packlist .info[data-list]';
+    // RUNDE 132: Task-Zeilen ziehen jetzt auch in den Themen-Kacheln — beide Raster (TAGE und
+    // TASKS) sind dieselben Zielzonen; Panels sind display:none, Karten des anderen Tabs haben
+    // keinen offsetParent und fallen aus buildSeq (zwischen Tagen und Themen wird nicht verschoben)
+    const sel=kind==='task'?'.day[data-date],.info[data-board]':kind==='mealitem'?'.meallist .info[data-meal]':'#packlist .info[data-list]';
     const rowSel=kind==='task'?'ul.tasks > li.task':kind==='mealitem'?'ul > li':'ul > li.it';
     let active=false,ph=null,seqCards=null,byEl=null,flipOld=null,lastMove=null,lastSide=null,autoScroll=null;
     let targetCard=null,lastJumpY=null; // RUNDE 123j: Karten-Wanderung (Ziel-Ring + Ein-Schritt-Kadenz)
@@ -2350,7 +2415,10 @@ function initDrag(li,handle,kind){
     }
     function cardOrder(){ // RUNDE 123j: Karten in LOGISCHER Reihenfolge — LISTEN wie der Commit
       // (packSeq: Reihen um Reihen), TAGE/ESSEN schlicht DOM-Folge (die ist dort schon die Folge)
-      if(kind==='item'){const wrap=li.closest('#packlist');if(wrap)return packSeq(wrap);}
+      // RUNDE 132: das Themen-Raster liegt wie LISTEN in .packcol-Spalten — auch hier packSeq
+      if(kind==='item'||(kind==='task'&&li.closest('#boardlist'))){
+        const wrap=li.closest('#packlist')||li.closest('#boardlist');if(wrap)return packSeq(wrap);
+      }
       return [].slice.call(document.querySelectorAll(sel));
     }
     function buildSeq(){ // offene Zeilen JE Karte (erledigte, Entwurfs- und Umschaltzeile sind keine Ziele)
@@ -2576,11 +2644,12 @@ function applyDrop(li,kind,target){
     // tasks.ord zurück (in der DB nachgewiesen). Jetzt: Ziel-Seqenz aus den Ziel-Zeilen,
     // Quell-Tag logisch nachgerechnet; zusaetzlich EIN Undo-Schritt 'task-move' (vorher gab
     // es fuer den Zeilen-Drag gar keinen Rueckweg)
-    const day=target.container,key=day.dataset.date;
+    const day=target.container,key=day.dataset.date||day.dataset.board; // RUNDE 132: Ziel kann auch eine Themen-Kachel sein
     const tk=TASKS.find(function(t){return t.id===id;});
     const src=tk?tk.day_key:null; // R82 (82f): Quell- und Ziel-Tag auf „alle erledigt" pruefen
     const srcOrd=tk?tk.ord:null;  // RUNDE 99: Vorher-Position VOR allen Umschreibungen merken
     const crossDay=!!(src&&src!==key);
+    const onBoard=!!day.dataset.board; // RUNDE 132: Ziel = Thema (kein past, keine Auto-Ausblendung, Undo in den TASKS-Stapel)
     // Ziel-Tag: Zeilen dieser Karte in DOM-Reihenfolge; die gezogene Zeile haengt beim Drop
     // noch in der Quellkarte und ist hier bereits rausgefiltert
     const tIds=rows.map(function(l){return l.dataset.id;});
@@ -2610,10 +2679,12 @@ function applyDrop(li,kind,target){
       });
       tk.ord=newIndex;
     }
-    const dayWas=[...new Set([src,key].filter(Boolean))].map(function(k){return {day_key:k,hidden:!!DAYHIDDEN[k]};});
+    // RUNDE 132: dayWas betrifft nur echte ISO-Tage — ein Tag-Feld fuer 'b…' duerfte der
+    // task-move-Rueckweg nie in daynotes schreiben (es gibt dort keine board-Zeile)
+    const dayWas=[...new Set([src,key].filter(Boolean))].filter(function(k){return /^\d{4}-\d{2}-\d{2}$/.test(k);}).map(function(k){return {day_key:k,hidden:!!DAYHIDDEN[k]};});
     if(tk){autoHideDayIfDone(key);if(crossDay)autoHideDayIfDone(src);}
     if(!seqSame(before,after)) // RUNDE 121: unveränderter Drop -> kein Schritt
-      setUndo({kind:'task-move',id:id,label:'Task „'+(tk&&tk.label?tk.label.slice(0,40):id)+'" verschoben',
+      setUndo({kind:'task-move',area:onBoard?'boards':undefined,id:id,label:'Task „'+(tk&&tk.label?tk.label.slice(0,40):id)+'" verschoben',
         before:before,after:after,days:dayWas});
     renderTasks();
   } else if(kind==='mealitem'){ /* RUNDE 94: Zutat sortieren oder in anderes Gericht verschieben */
@@ -2686,7 +2757,7 @@ function setWho(li,w){
   else paintNoWho(chip);
   li.dataset.who=w||'';
 }
-function taskDelButton(tk){
+function taskDelButton(tk,isBoard){ // RUNDE 132: isBoard = Zeile an einer Themen-Kachel (Undo-Bereich + Host der Rueck-Animation)
   const del=document.createElement('button');del.className='lbtn del';del.title='Task endgültig löschen';
   del.onclick=function(e){
     e.stopPropagation();
@@ -2695,10 +2766,10 @@ function taskDelButton(tk){
     const li=del.closest('li');
     const fin=delRun([li],function(){
       TASKS=TASKS.filter(function(x){return x.id!==tk.id;});
-      setUndo({kind:'delete',table:'tasks',row:copy,label:'Task „'+copy.label.slice(0,40)+'" löschen'});
-      autoHideDayIfDone(copy.day_key); // R82 (82f): war es der letzte offene Task, verschwindet der Tag
+      setUndo({kind:'delete',table:'tasks',area:isBoard?'boards':undefined,row:copy,label:'Task „'+copy.label.slice(0,40)+'" löschen'});
+      if(!isBoard)autoHideDayIfDone(copy.day_key); // R82 (82f): war es der letzte offene Task, verschwindet der Tag (Tage betrifft es — Themen nie)
       renderTasks();
-    },{host:'.day[data-date="'+copy.day_key+'"]'});
+    },{host:isBoard?'.info[data-board="'+copy.day_key+'"]':'.day[data-date="'+copy.day_key+'"]'});
     sbDelete('tasks',tk.id).then(fin).catch(function(){delCancel([li]);});
   };
   return del;
@@ -2747,10 +2818,10 @@ function isNewTask(tk){
 // RUNDE 122: die Prio-Schaltung aus RUNDE 119 (toggleTaskPrio, Markierungs-Kasten, Anzeige-
 // sortierung) ist nach Nutzertest ersatzlos entfallen — die Spalte tasks.prio bleibt in der
 // Datenbank, wird von der Seite aber nicht mehr gelesen oder geschrieben.
-function taskRow(tk,doneBlock){
+function taskRow(tk,doneBlock,isBoard){ // RUNDE 132: isBoard = Zeile hängt an einer Themen-Kachel (undo-Bereich/Flow-Ablage unterscheiden)
   const li=document.createElement('li');li.className='task';li.dataset.id=tk.id;
   if(doneBlock)li.classList.add('done');
-  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in anderen Tag verschieben';
+  const hnd=document.createElement('span');hnd.className='handle';hnd.textContent='⠿';hnd.title='Ziehen: sortieren oder in anderen '+(isBoard?'Thema':'Tag')+' verschieben';
   const cb=document.createElement('span');cb.className='cb';cb.title=doneBlock?'Wieder offen machen':'Abhaken';
   const lbl=document.createElement('span');lbl.className='lbl';lbl.title='Klicken zum Bearbeiten';
   fillLabel(lbl,tk.label,taskCal(tk),true);   // RUNDE 90: Datum-Zeile, dann Orts-Zeile, dann Text (oben)
@@ -2799,7 +2870,7 @@ function taskRow(tk,doneBlock){
         const was=li.dataset.who;
         if(!pid||pid===was)return;
         const old=personById(was);
-        setUndo({kind:'who',id:tk.id,was:was,now:pid,label:'Zuweisung „'+(was?(old?old.name:was):'—')+'" → „'+(personById(pid)?personById(pid).name:pid)+'"'});
+        setUndo({kind:'who',id:tk.id,was:was,now:pid,area:isBoard?'boards':undefined,label:'Zuweisung „'+(was?(old?old.name:was):'—')+'" → „'+(personById(pid)?personById(pid).name:pid)+'"'});
         setWho(li,pid);tk.who=pid;
         // neu rendern: nach anderen Aktionen (z.B. Farbton) koennen die Zeilen neu aufgebaut sein
         sbUpsert('tasks',{id:tk.id,who:pid}).then(function(){renderTasks();}).catch(function(){});
@@ -2814,30 +2885,31 @@ function taskRow(tk,doneBlock){
   }
   // RUNDE 122: der "Neu"-Tupfer zwischen Blase und ✕ (RUNDE 118) entfällt — die Markierung
   // ist jetzt der farbige Ring an der Blase oben (kein eigenes Element, keine Luecke im Raster)
-  ctrls.append(taskDelButton(tk));
+  ctrls.append(taskDelButton(tk,isBoard));
   li.appendChild(ctrls);
   // Klick aufs Kaestchen = Abhaken bzw. (bei erledigten) wieder offen
   cb.addEventListener('click',function(e){
     e.stopPropagation();
     const ziel=!tk.done;
-    setUndo({kind:'done',table:'tasks',id:tk.id,was:tk.done,now:ziel,label:'Task „'+tk.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
+    setUndo({kind:'done',table:'tasks',id:tk.id,was:tk.done,now:ziel,area:isBoard?'boards':undefined,label:'Task „'+tk.label.slice(0,40)+'" '+(ziel?'abhaken':'wieder offen')});
     tk.done=ziel;
     // RUNDE 82 (82f): nach dem Abhaken pruefen, ob der Tag damit vollstaendig erledigt ist
     // RUNDE 103: Abhaken = Strich bis Textende, dann Aus-Gleiten; Zuruecksetzen = derselbe
     // Ablauf rueckwaerts (nur manuell — ↶ springt ohne Animation); das Erledigt-Feld bleibt zu
+    // RUNDE 132: an Themen-Kacheln gibt es keine Auto-Ausblendung (die gilt nur fuer Tage) — Flow,
+    // Umschaltzeile und Undo laufen identisch (Flow-Bereich 'boards' zaehlt in der FLOWS-Registry mit)
+    const cardSel=isBoard?('#tab-boards .info[data-board="'+tk.day_key+'"]'):('#tab-days .day[data-date="'+tk.day_key+'"]');
     if(ziel){
       // RUNDE 127: Ablauf startet SOFORT (netzunabhaengig), der Upsert laeuft daneben;
       // Haken sofort sichtbar; Fehler => Modell zurueck und Flow abbrechen
-      const flow=checkFlow(li,'days');
+      const flow=checkFlow(li,isBoard?'boards':'days');
       sbUpsert('tasks',{id:tk.id,done:ziel}).catch(function(){tk.done=!ziel;flow.cancel();renderTasks();fstatus('Abhaken fehlgeschlagen — keine Verbindung?');}); // RUNDE 127: Fehlerfall sauber zurueck
-      waitThen(flow,function(){flow.finish(function(){autoHideDayIfDone(tk.day_key);renderTasks();},
-        '#tab-days .day[data-date="'+tk.day_key+'"]');});
+      waitThen(flow,function(){flow.finish(function(){if(!isBoard)autoHideDayIfDone(tk.day_key);renderTasks();},cardSel);});
     }else{
-      const anim=uncheckFlow(li,function(){autoHideDayIfDone(tk.day_key);renderTasks();},
-        '#tab-days .day[data-date="'+tk.day_key+'"]','days');
+      const anim=uncheckFlow(li,function(){if(!isBoard)autoHideDayIfDone(tk.day_key);renderTasks();},cardSel,isBoard?'boards':'days');
       const p=sbUpsert('tasks',{id:tk.id,done:ziel});
       if(anim)p.catch(function(){tk.done=!ziel;renderTasks();});
-      else p.then(function(){autoHideDayIfDone(tk.day_key);renderTasks();}).catch(function(){tk.done=!ziel;renderTasks();});
+      else p.then(function(){if(!isBoard)autoHideDayIfDone(tk.day_key);renderTasks();}).catch(function(){tk.done=!ziel;renderTasks();});
     }
   });
   // Klick auf den Text = Editor (Rohformat inkl. [[..|..]]-Markup); Enter speichert, Esc bricht ab
@@ -3281,6 +3353,9 @@ function renderTasks(){
     }else{SHOWDONE[key]=false;}
   });
   applyCollapsed();
+  // RUNDE 132: board-gebundene Tasks leben im selben TASKS-Array — nach jedem Task-Umbau baut
+  // renderTasks auch das Themen-Raster mit (geteilte Logik: eine Umbau-Stelle, beide Tabs frisch).
+  if(BOARDS.length)renderBoards();
 }
 // RUNDE 125 (Nutzer-Wunsch „Feld mit der Agenda pro Tag"): Tages-Agenda = daynotes.info.
 // Rendering/Editor identisch zum Info-Block der Kacheln (attachCardInfo): Klick = Editor,
@@ -3412,9 +3487,11 @@ function renderPack(){
   alignSoon(plWrap); // RUNDE 115: ＋/Icon/Platzhalter der LISTEN-Entwurfskarte ausmessen
 }
 // Breakpoint-Wechsel (Tablet drehen, Fenster breiter/schmaeler): Spaltenzahl neu bauen
+// (RUNDE 132: gilt auch für das Themen-Raster — dieselben .packcol-Spalten)
+function repackColsAll(){renderPack();renderBoards();}
 ['(min-width:641px)','(min-width:431px)'].forEach(function(q){
   const mq=window.matchMedia(q);
-  if(mq.addEventListener)mq.addEventListener('change',renderPack);else mq.addListener(renderPack);
+  if(mq.addEventListener)mq.addEventListener('change',repackColsAll);else mq.addListener(repackColsAll);
 });
 // Entwurfskarte "Neue Liste" am Ende des Rasters (Keep-Stil wie die Entwurfszeilen)
 function newListDraft(){
@@ -3455,6 +3532,247 @@ function newListDraft(){
   });
   inp.addEventListener('blur',commit);
   return card;
+}
+// ===== RUNDE 132: TASKS-Tab — Themen-Kacheln (Supabase: boards) =====
+// Themen-Kachel = Packkarte (3-Spalten-Raster, klappbar, Langdruck-Drag, Farbton, hartes ✕) mit
+// Tag-kopf-artigem editierbaren Titel und Agenda-Block; die Zeilen sind EXAKT die Task-Zeilen der
+// Tageskarten (taskRow/buildDraftRow/doneToggleRow/Abhak-Flows sind geteilt — was sich dort ändert,
+// gilt hier automatisch). Tasks hängen an boards über tasks.day_key = boards.id ('b<Zeitstempel>',
+// nie ein ISO-Datum): der Keepalive-Abraumfilter (day_key >= '1900-01-01' Stringvergleich) und der
+// Auto-Ausblend-Sweep (geht über DAYS) können board-gebundene Tasks nie treffen. Zwischen Tagen und
+// Themen wird bewusst NICHT verschoben (Nutzerentscheid 18.12.: "erst mal nur neu anlegen") — die
+// Panels sind display:none, Drag-Ziele fremder Tabs fallen über offsetParent ohnehin raus.
+let BOARDS=[];
+const boardWrap=document.getElementById('boardlist');
+const boardStatus=document.getElementById('boardlist-status');
+function loadBoards(){ /* Runde-64-Muster: benannt, damit der Live-Sync nachziehen kann */
+  sbGet('boards?select=*&order=ord.asc')
+    .then(function(rows){BOARDS=rows;boardStatus.textContent='';afterFlows('boards',renderBoards);})
+    .catch(function(){boardStatus.textContent='Themen nicht erreichbar (Netzwerk?) — Seite neu laden.';});
+}
+function boardTitleOf(id){const b=BOARDS.find(function(x){return x.id===id;});return b?b.title:id;}
+// Agenda des Themas (= boards.info) — identisch zur Tages-Agenda (attachDayInfo): dieselbe
+// Normalisierung (normBullets), dieselben Auto-Bullets (agDecorBullets), derselbe Editor; nur
+// Tabelle und Kalender-Titel unterscheiden sich.
+function boardAgCal(info,id){return calEvent(info,boardTitleOf(id)+' — Aufgaben','');}
+function attachBoardInfo(el,key){
+  if(el.contentEditable==='true')return; // laufender Editor wird nie über einen Haufen geredert
+  const br=BOARDS.find(function(d){return d.id===key;});
+  const info=br?(br.info||''):'';
+  el.classList.remove('empty');
+  if(info){fillLabel(el,agDecorBullets(normBullets(info)),boardAgCal(info,key));el.title='Klicken zum Bearbeiten';}
+  else{el.textContent='＋ Agenda';el.classList.add('empty');el.title='Klicken — notieren, was zu dem Thema ansteht';}
+  if(el._agkey===key)return; // Handlers hängen genau einmal je Element
+  el._agkey=key;
+  let cancelled=false;
+  el.onclick=function(e){
+    if(e.target.closest('a'))return;
+    if(el.contentEditable==='true')return;
+    cancelled=false;
+    el.contentEditable='true';
+    const d0=BOARDS.find(function(d){return d.id===key;});
+    el.textContent=(d0&&d0.info)||'';el.classList.remove('empty');
+    editAt(el,e); // R130: Cursor an der Klickstelle statt Vollauswahl
+  };
+  el.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();document.execCommand('insertText',false,'\n\u00b7 ');} // wie die Tages-Agenda: neue Zeile mit Bullet
+    if(e.key==='Escape'){cancelled=true;el.blur();}
+  });
+  el.addEventListener('blur',function(){
+    el.contentEditable='false';
+    let v=normBullets(el.innerText.replace(/\r/g,'').replace(/\u00a0/g,' ').replace(/[ \t]+\n/g,'\n').replace(/^\n+/,'').replace(/\n+$/,'').trimEnd());
+    v=v.split('\n').filter(function(ln){return !/^[ \t]*[·•‣][ \t]*$/.test(ln);}).join('\n'); // Auto-Bullet-Zeile ohne Text entfällt (R126j)
+    const b1=BOARDS.find(function(d){return d.id===key;});
+    const cur=(b1&&b1.info)||'';
+    if(!cancelled&&v!==cur){
+      if(b1)b1.info=v||null;
+      const t1=(b1&&b1.title)||key;
+      setUndo({kind:'text',table:'boards',id:key,col:'info',area:'boards',was:cur,now:v,
+        label:'Agenda „'+t1+'" geändert'});
+      sbUpsert('boards',{id:key,info:v||null})
+        .then(function(){renderBoards();}).catch(function(){renderBoards();});
+    }else renderBoards();
+  });
+}
+// Titel einer Themen-Kachel: Klick = Umbenennen (Enter speichert, Esc bricht ab) — Muster Liste
+function attachBoardTitle(h4,b){
+  let cancelled=false;
+  h4.onclick=function(e){
+    e.stopPropagation();
+    if(h4.contentEditable==='true')return;
+    cancelled=false;
+    h4.contentEditable='true';h4.focus();
+    const range=document.createRange();range.selectNodeContents(h4);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+  };
+  h4.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();h4.blur();}
+    if(e.key==='Escape'){cancelled=true;h4.blur();}
+  });
+  h4.addEventListener('blur',function(){
+    h4.contentEditable='false';
+    const v=h4.textContent.trim();
+    if(!cancelled&&v&&v!==b.title){
+      const was=b.title;b.title=v;
+      setUndo({kind:'text',table:'boards',id:b.id,col:'title',area:'boards',was:was,now:v,
+        label:'Thema „'+v.slice(0,40)+'" umbenannt'});
+      sbUpsert('boards',{id:b.id,title:v}).catch(function(){});}
+    else h4.textContent=b.title;
+  });
+}
+// Karten-✕ löscht das Thema samt ALLER seiner Tasks hart (Muster Tages-✕ R82) — ↶ stellt beides her
+function boardDelTitle(b){
+  const n=TASKS.filter(function(t){return t.day_key===b.id&&!t.hidden;}).length;
+  return 'Thema „'+b.title+'" löschen'+(n?' inkl. '+n+' Task'+(n===1?'':'s'):'')+' — ↶ stellt es wieder her';
+}
+function boardDelButton(b){
+  const del=document.createElement('button');del.className='lbtn del';
+  del.title=boardDelTitle(b);
+  del.onclick=function(e){
+    e.stopPropagation();
+    const copy=Object.assign({},b);
+    const tasks=TASKS.filter(function(t){return t.day_key===b.id;}).map(function(t){return Object.assign({},t);});
+    // RUNDE 126 (Backlog 18): die Kachel fadet aus, die Themen-Kacheln daneben rücken im Raster nach
+    const cardEl=del.closest('.info');
+    const fin=delRun([cardEl],function(){
+      BOARDS=BOARDS.filter(function(x){return x.id!==b.id;});
+      TASKS=TASKS.filter(function(t){return t.day_key!==b.id;});
+      delete SHOWDONE[b.id];
+      setUndo({kind:'delete',table:'boards',area:'boards',row:copy,tasks:tasks,
+        label:'Thema „'+copy.title+'" löschen'+(tasks.length?' inkl. '+tasks.length+' Task'+(tasks.length===1?'':'s'):'')});
+      renderBoards();
+    },{cards:'#boardlist .info[data-board]'});
+    const loeschTasks=tasks.length?sbDeleteWhere('tasks','day_key',b.id):Promise.resolve();
+    loeschTasks.then(function(){return sbDelete('boards',b.id);})
+      .then(fin)
+      .catch(function(){delCancel([cardEl]);boardStatus.textContent='Löschen fehlgeschlagen — bitte erneut versuchen.';});
+  };
+  return del;
+}
+// Themen-Kachel — Kopf wie die Packkarten (▾ Kreis Titel ✕), darunter Agenda (wie TAGE), dann Tasks
+function boardCard(b){
+  const card=document.createElement('div');card.className='info';card.dataset.board=b.id;
+  if(b.color)card.dataset.color=b.color;
+  const head=document.createElement('div');head.className='packhead';
+  const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
+  const h4=document.createElement('h4');h4.textContent=b.title;h4.title='Klicken zum Umbenennen';
+  const del=boardDelButton(b);
+  const cbtn=colorButton(card,'boards',function(){return b.id;},function(){return b.color||null;},function(c){b.color=c;});
+  head.onclick=function(e){
+    if(e.target.closest('button')||e.target.closest('h4'))return;
+    toggleCollapsed(b.id);
+  };
+  attachBoardTitle(h4,b);
+  initBoardLongPress(card);
+  head.append(caret,cbtn,h4,del);card.appendChild(head);
+  // Agenda zwischen Kopf und Tasks (wie die Tageskarte), dann die Task-Zeilen
+  const ag=document.createElement('div');ag.className='dayagenda';card.appendChild(ag);
+  attachBoardInfo(ag,b.id);
+  const ul=document.createElement('ul');ul.className='tasks';
+  const offen=TASKS.filter(function(t){return t.day_key===b.id&&!t.hidden&&!t.done;})
+    .sort(function(a,b2){return a.ord-b2.ord;});
+  offen.forEach(function(t){t.past=false;ul.appendChild(taskRow(t,false,true));}); // R132: board-Kontext (undo-Bereich + Ablage)
+  const dft=buildDraftRow(ul,'task','Neuer Task',function(label){
+    let maxord=0;TASKS.forEach(function(x){if(x.day_key===b.id&&x.ord>maxord)maxord=x.ord;});
+    const tk={id:newId('tk'),day_key:b.id,label:label,done:false,who:'D',ord:maxord+1,hidden:false,past:false};
+    // optimistisch: Zeile sofort da, nächste leere Zeile fokussiert; DB-Schrieb im Hintergrund
+    TASKS.push(tk);
+    mineAdd(tk.id); // R123c: eigene Anlage — dieser Gerät sieht nie den Neu-Ring
+    setUndo({kind:'create',table:'tasks',area:'boards',id:tk.id,
+      row:{id:tk.id,day_key:b.id,label:label,done:false,who:'D',ord:tk.ord,hidden:false},label:'Task „'+label.slice(0,40)+'" anlegen'});
+    PENDINGFOCUS=b.id;renderBoards();
+    sbUpsert('tasks',{id:tk.id,day_key:b.id,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
+      .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderBoards();});
+  });
+  if(PENDINGFOCUS===b.id){if(refocusAllowed())dft.querySelector('input').focus();PENDINGFOCUS=null;} // R83
+  card.appendChild(ul);
+  // erledigte Tasks — Umschaltzeile am Ende, Block klappt darunter auf (Muster Tageskarte)
+  const erledigt=TASKS.filter(function(t){return t.day_key===b.id&&!t.hidden&&t.done;})
+    .sort(function(a,b2){return a.ord-b2.ord;});
+  card.querySelectorAll('ul.donelist').forEach(function(x){x.remove();});
+  if(erledigt.length){
+    ul.appendChild(doneToggleRow(erledigt.length,!!SHOWDONE[b.id],function(){SHOWDONE[b.id]=!SHOWDONE[b.id];renderBoards();},'Tasks',
+      function(){ // alle erledigten Tasks des Themas auf einmal löschen (↶ stellt sie her)
+        const rows=erledigt.map(function(t){return {id:t.id,day_key:b.id,label:t.label,done:true,who:t.who||'D',ord:t.ord,hidden:false};});
+        const nodes=Array.prototype.slice.call(card.querySelectorAll('ul.donelist > li'));
+        const fin=delRun(nodes,function(){
+          TASKS=TASKS.filter(function(t){return !(t.day_key===b.id&&t.done);});
+          setUndo({kind:'clear-done',table:'tasks',area:'boards',rows:rows,label:'alle '+rows.length+' erledigten Tasks löschen'});
+          renderBoards();
+        },{host:'.info[data-board="'+b.id+'"]'});
+        Promise.all(rows.map(function(r){return sbDelete('tasks',r.id);})).then(fin).catch(function(){delCancel(nodes);});
+      }));
+    if(SHOWDONE[b.id]){
+      const dul=document.createElement('ul');dul.className='tasks donelist';
+      erledigt.forEach(function(t){t.past=false;dul.appendChild(taskRow(t,true,true));});
+      card.appendChild(dul);
+    }
+  }else{SHOWDONE[b.id]=false;}
+  return card;
+}
+// Entwurfskarte "Neues Thema" am Rasterende (Keep-Stil wie die Listen-Entwurfskarte)
+function newBoardDraft(){
+  const card=document.createElement('div');card.className='info listdraft boarddraft';
+  const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
+  const ic=document.createElement('span');ic.className='listbtn';ic.setAttribute('aria-hidden','true');
+  ic.innerHTML='<svg viewBox="0 0 16 16">'
+    +'<circle cx="2.5" cy="3.5" r="1.3" fill="currentColor" stroke="none"/><rect x="5.3" y="2.55" width="8.3" height="1.9" rx="0.95" fill="currentColor" stroke="none"/>'
+    +'<circle cx="2.5" cy="8" r="1.3" fill="currentColor" stroke="none"/><rect x="5.3" y="7.05" width="8.3" height="1.9" rx="0.95" fill="currentColor" stroke="none"/>'
+    +'<circle cx="2.5" cy="12.5" r="1.3" fill="currentColor" stroke="none"/><rect x="5.3" y="11.55" width="8.3" height="1.9" rx="0.95" fill="currentColor" stroke="none"/>'
+    +'</svg>';
+  const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neues Thema';
+  card.append(pl,ic,inp);
+  card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
+  function commit(){
+    const v=inp.value.trim();
+    if(!v)return;
+    inp.value='';
+    let maxord=0;BOARDS.forEach(function(b){if(b.ord>maxord)maxord=b.ord;});
+    const id=newId('b'); // ID 'b<Zeitstempel>_<zähler>' — bleibt immer deutlich von ISO-Tag-Keys entfernt
+    const row={id:id,title:v,ord:maxord+1,hidden:false};
+    BOARDS.push(row);
+    setUndo({kind:'create',table:'boards',area:'boards',id:id,row:row,label:'Thema „'+v.slice(0,40)+'" anlegen'});
+    PENDINGFOCUS='__newboard';renderBoards();
+    sbUpsert('boards',row)
+      .catch(function(){BOARDS=BOARDS.filter(function(x){return x.id!==id;});renderBoards();});
+  }
+  inp.addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();commit();}
+    else if(e.key==='Escape'){inp.value='';}
+  });
+  inp.addEventListener('blur',commit);
+  return card;
+}
+// Raster wie renderPack: runde Spalten (.packcol), round-robin links→rechts, logische Folge = packSeq
+function renderBoards(){
+  if(!boardWrap)return;
+  boardWrap.innerHTML='';
+  const n=packColsCount(),cols=[];
+  for(let i=0;i<n;i++){const c=document.createElement('div');c.className='packcol';boardWrap.appendChild(c);cols.push(c);}
+  const cards=BOARDS.filter(function(b){return !b.hidden;}).map(function(b){return boardCard(b);});
+  cards.concat([newBoardDraft()]).forEach(function(el,i){cols[i%n].appendChild(el);});
+  if(PENDINGFOCUS==='__newboard'){if(refocusAllowed())boardWrap.querySelector('.boarddraft input').focus();PENDINGFOCUS=null;}
+  applyCollapsed();
+  alignSoon(boardWrap); // R115: ＋/Icon/Platzhalter der Entwurfskarte gerätegenau ausmessen
+}
+function initBoardLongPress(card){
+  longPressCardDrag(card,'.info[data-board]',function(c){commitBoardOrder(c);}); /* Muster initListLongPress */
+}
+// Drag-Commit der Themen-Folge — ein Undo-Schritt 'reorder' (Muster commitListOrder)
+function commitBoardOrder(card){
+  const wrap=card.closest('#boardlist');
+  const ids=packSeq(wrap).filter(function(c){return c.dataset.board;}).map(function(c){return c.dataset.board;});
+  const reordered=ids.map(function(i){return BOARDS.find(function(b){return b.id===i;});}).filter(Boolean);
+  const boards=reordered.concat(BOARDS.filter(function(b){return reordered.indexOf(b)<0;}));
+  const changed=[];
+  boards.forEach(function(b,i){if(b.ord!==i+1)changed.push([b,b.ord,i+1]);b.ord=i+1;});
+  BOARDS=boards;
+  if(!changed.length)return;
+  Promise.all(changed.map(function(ch){return sbUpsert('boards',{id:ch[0].id,ord:ch[2]});})).catch(function(){});
+  setUndo({kind:'reorder',table:'boards',area:'boards',
+    before:changed.map(function(ch){return {id:ch[0].id,ord:ch[1]};}),
+    after:changed.map(function(ch){return {id:ch[0].id,ord:ch[2]};}),
+    label:'Reihenfolge: '+changed.map(function(ch){return ch[0].title;}).join(', ')+' verschoben'});
 }
 function listDelButton(l){
   const del=document.createElement('button');del.className='lbtn del';
@@ -5254,6 +5572,7 @@ loadPack();
 loadMeals(); // RUNDE 94: Essensplanung
 loadDishes(); // RUNDE 106: Gerichtsbibliothek (Selection-Popper am leeren Tag)
 loadIngredients(); // RUNDE 124: Zutaten-Vorrat (Selection-Popper an der Zutaten-Entwurfszeile)
+loadBoards(); // RUNDE 132: Themen-Kacheln des TASKS-Tabs
 
 // ===== Live-Sync (Runde 64): Supabase Realtime per handgeschriebenem WebSocket — kein CDN, kein Fremdcode.
 // Aenderungen anderer Geraete ziehen den betroffenen Bereich nach (300 ms gedampft, pro Tabelle gefuehrt).
@@ -5263,8 +5582,8 @@ loadIngredients(); // RUNDE 124: Zutaten-Vorrat (Selection-Popper an der Zutaten
 // Firewall), arbeitet die Seite exakt wie vorher — nur ohne Live. Ein suspandierter Hintergrund-Tab laesst
 // sich nicht am Einfrieren hindern; beim Zurueckholen (visibilitychange/pageshow/online) wird deshalb
 // immer komplett neu geladen und der Socket bei Bedarf neu verbunden.
-const RT_TABLES=['tasks','items','lists','cards','people','daynotes','meals','mealitems'];
-const RT_LOAD={tasks:['tasks'],items:['pack'],lists:['pack'],cards:['infos'],people:['people','tasks'],daynotes:['daynotes'],meals:['meals'],mealitems:['meals']};
+const RT_TABLES=['tasks','items','lists','cards','people','daynotes','meals','mealitems','boards']; // RUNDE 132: boards (TASKS-Tab)
+const RT_LOAD={tasks:['tasks'],items:['pack'],lists:['pack'],cards:['infos'],people:['people','tasks'],daynotes:['daynotes'],meals:['meals'],mealitems:['meals'],boards:['boards']};
 let rtSock=null,rtRef=0,rtJoinRef=0,rtHb=null,rtMissed=0,rtBack=1000,rtTimer=null,rtRetry=null,rtDirty={};
 window.__rt={state:function(){return rtSock?rtSock.readyState:-1;}}; // kleiner Diagnosehaken fuer Tests
 function rtSyncArea(a){
@@ -5274,6 +5593,7 @@ function rtSyncArea(a){
   else if(a==='people')loadPeople();
   else if(a==='daynotes')loadDays();   // Runde 71: daynotes traegt jetzt ganze Tage (title/ord) — Tage neu rendern
   else if(a==='meals')loadMeals();     // RUNDE 94: meals/mealitems -> ESSEN-Tab nachziehen
+  else if(a==='boards')loadBoards();  // RUNDE 132: boards -> TASKS-Tab nachziehen
 }
 function rtBusy(){
   // RUNDE 127: ein laufender Inhalt-Flow (Abhaken/Zurueckholen/Reset) blockiert den Nachzug —
@@ -5358,7 +5678,7 @@ function rtResyncAll(){
   // wird der Nachzug nur vorgemerkt (rtFlush wiederholt, sobald die Flows durch sind) statt die
   // animierten Zeilen mitten in der Bewegung zu ersetzen.
   if(flowsLive()){RT_TABLES.forEach(function(t){rtDirty[t]=true;});if(!rtTimer)rtTimer=setTimeout(rtFlush,300);}
-  else{loadTasks();loadPack();loadInfos();loadPeople();loadDays();loadMeals();loadDishes();loadIngredients();} // RUNDE 106/124: Bibliothek + Vorrat frisren sich beim Nachzug
+  else{loadTasks();loadPack();loadInfos();loadPeople();loadDays();loadMeals();loadDishes();loadIngredients();loadBoards();} // RUNDE 106/124: Bibliothek + Vorrat · RUNDE 132: Themen — frisren sich beim Nachzug
   if(!rtSock||rtSock.readyState===2||rtSock.readyState===3)rtConnect();
 }
 // RUNDE 125 (Backlog 17a): Vor-Holen aus dem Hintergrund >=30 s zaehlt als neuer Besuch —
