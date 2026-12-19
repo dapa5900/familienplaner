@@ -27,11 +27,9 @@
 /* je Ton zwei Stufen: --c.. heller Kachelton, --s.. kraeftigere Variante fuer Picker-Kreise und ◐ */
 --crose:#f9f0ec;--camber:#faf3e1;--clime:#f3f7e8;--cmint:#edf4ef;--csky:#edf2f9;--cviolet:#f5f1fa;
 --srose:#d6a392;--samber:#cfae63;--slime:#a9bd7d;--smint:#87bda1;--ssky:#8cb0d4;--sviolet:#ab93c8;
-/* Kopftitel-Toene (Runde 63): die vier Logo-Toene (himmel/rosen/violett/mint) ueber die Buchstaben
-   verteilt. Die Palette selbst erreicht auf dem Graphitband (--band #6e6c69) nur 1,9-2,6:1 — zu schwach
-   fuer die 24px-Schrift. Fuer den Titel deshalb mit Weiss angehoben: 66% Ton + 34% Weiss, violett 55/45
-   (es ist der dunkelste Ton). Alle vier gemessen >= 3,1:1. Die Kachel-/Persontoene bleiben unveraendert. */
---h1sky:#b3cbe3;--h1rose:#e4c2b7;--h1violet:#d1c4e1;--h1mint:#b0d3c1;}
+}
+/* RUNDE 137: die vier Kopftitel-Toene (--h1sky/--h1rose/--h1violet/--h1mint, Runde 63) sind
+   entfallen — der Seitenkopf mit dem bunten Titel existiert seit Runde 70 nicht mehr. */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 /* RUNDE 83: Tipp-Feedback abgeschafft — auf Mobilgeräten blinkt jedes getippte Element kurz
    (Tap-Highlight).global transparent. Beim Abbruch-Klick (Rausklicken aus einer offenen UI)
@@ -1099,7 +1097,7 @@ function areaOf(u){
   if(!u)return 'days';
   if(u.area&&STACKS[u.area])return u.area; // RUNDE 132: expliziter Bereich (board-Schritte tragen 'boards') — schlägt jede Tabellen-Heuristik
   const k=u.kind||'',t=u.table||'';
-  if(k==='who'||k.indexOf('person-')===0||k==='task-prio'||k==='day-hide')return 'days';
+  if(k==='who'||k.indexOf('person-')===0||k==='day-hide')return 'days'; // RUNDE 137: task-prio-Zweig entfallen (Runde-119-Schritte sind laengst verfallen)
   if(t==='boards')return 'boards'; // RUNDE 132: board-Schritte ohne area-Feld (Migration/Reserve)
   if(t==='daynotes'||t==='tasks')return 'days';
   if(t==='meals'||t==='mealitems'||k==='meal-swap'||k==='meal-reorder'||k==='dish-del'||k==='dish-rename'||k==='ing-del'||k==='ing-rename')return 'meals';
@@ -1348,13 +1346,6 @@ function applyStep(u,dir){
       else if(u.table==='mealitems'){const m=MEAL_ITEMS.find(function(x){return x.id===u.id;});if(m)m.done=val;} /* RUNDE 94 */
       else{const i=PL_ITEMS.find(function(x){return x.id===u.id;});if(i)i.done=val;}
       renderFor(u.table);
-    });
-  }else if(u.kind==='task-prio'){ // RUNDE 122: Prio-UI entfallen — der Zweig bleibt nur noch fuer
-    // Geraete, deren 7-Tage-Stapel Runde-119-Schritte enthalten (neue Schritte entstehen nie)
-    const val=redo?u.now:u.was;
-    return sbUpsert('tasks',{id:u.id,prio:val}).then(function(){
-      const t=TASKS.find(function(x){return x.id===u.id;});if(t)t.prio=val;
-      renderTasks();
     });
   }else if(u.kind==='color'){
     const val=redo?u.now:u.was;
@@ -1773,8 +1764,8 @@ function colorButton(card,table,idGetter,cur,pick,extraGetter){
 let PEOPLE=[{id:'D',name:'Daniel',initial:'D',color:null,ord:1,hidden:false},
             {id:'T',name:'Tina',initial:'T',color:null,ord:2,hidden:false}];
 function personById(id){return PEOPLE.find(function(p){return p.id===id;})||null;}
-function initialOf(p){const i=(p.initial||'').trim();return i||autoInitial(p.name,p.id);}
-function autoInitial(name,exceptId){
+function initialOf(p){const i=(p.initial||'').trim();return i||autoInitial(p.name);} // RUNDE 137: exceptId entfallen (Kollisions-Regel seit Runde 97 tot)
+function autoInitial(name){
   const n=(name||'').trim();if(!n)return '?';
   // RUNDE 97: immer genau der erste Buchstabe. Die alte Kollisions-Regel („zwei Buchstaben,
   // wenn der erste schon vergeben ist") erzeugte „TE" fuer „Test" — der Nutzer will das nicht;
@@ -2062,7 +2053,7 @@ function personMenu(anchor,onPick){
   function commit(){
     const v=inp.value.trim();inp.value='';if(!v)return;
     const ord=PEOPLE.reduce(function(m,p){return Math.max(m,p.ord||0);},0)+1;
-    const p={id:newId('p'),name:v,initial:autoInitial(v,null),color:null,ord:ord,hidden:false};
+    const p={id:newId('p'),name:v,initial:autoInitial(v),color:null,ord:ord,hidden:false};
     PEOPLE.push(p);
     setUndo({kind:'person-add',id:p.id,row:p,label:'Person „'+v+'" anlegen'});
     sbUpsert('people',{id:p.id,name:p.name,initial:p.initial,color:null,ord:ord,hidden:false})
@@ -2148,7 +2139,7 @@ function personRow(p,onPick){
       const v=nm.textContent.trim();nm.contentEditable='false';
       if(!v||v===p.name){nm.textContent=p.name;return;}
       const before={id:p.id,name:p.name,initial:p.initial,color:p.color,ord:p.ord||0,hidden:false};
-      const ni=autoInitial(v,p.id);
+      const ni=autoInitial(v);
       p.name=v;p.initial=ni;nm.textContent=v;
       setUndo({kind:'person-mod',row:before,
         rowAfter:{id:p.id,name:v,initial:ni,color:p.color,ord:p.ord||0,hidden:false},label:'Person umbenannt'});
@@ -4406,7 +4397,7 @@ function attachItemLabel(lbl,it){
 // unter ihrem Tageskopf; Zutat-Zeilen (mealitems) wie Punkte in den Packlisten (Abhaken, ✕, ⠿-Griff,
 // Entwurfszeile, Erledigt-Umschaltung). Gezogen wird die Kachel per Langdruck wie in LISTEN/INFOS —
 // die Tagesköpfe sind Trenner im Falt-Fluss: das Gericht gehört zum Tag, dessen KOPF ÜBER ihm liegt.
-let MEALS=[],MEAL_ITEMS=[],MEALFOCUS=null;
+let MEALS=[],MEAL_ITEMS=[]; // RUNDE 137: MEALFOCUS entfallen (seit Runde 124 nie mehr gesetzt)
 const MEAL_DAYS=['1','2','3','4','5','6','7'];
 const MEAL_WDAY={1:'Mo',2:'Di',3:'Mi',4:'Do',5:'Fr',6:'Sa',7:'So'};
 function loadMeals(){
@@ -4842,7 +4833,6 @@ function renderMeals(){
   });
   // RUNDE 124: die Zutat-Entwurfszeile hat kein Schreibfeld mehr — die alte Nachfokus-Kette
   // (Gericht anlegen → Zutat-Feld) entfällt; der Vorrats-Popper ist der neue Weg.
-  if(MEALFOCUS)MEALFOCUS=null;
   applyCollapsed();
   alignSoon(wrap); // RUNDE 115: ＋/Besteck-Icon/Platzhalter der ESSEN-Entwurfskarte + Zutat-Entwurfszeilen
 }
