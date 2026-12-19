@@ -2498,6 +2498,7 @@ function initDrag(li,handle,kind){
     // die ueberfahrene Karte traegt nur den Ring und oeffnet erst nach ROW_OPEN_MS Verweilen;
     // die Geister-Box haengt waehrend des Drags am Blatt (body), damit kein Falten sie versteckt.
     let folded=false,candEl=null,openCard=null,dwellTimer=null;
+    let openMoved=false; // RUNDE 171: erst innerlich in der geoeffneten Karte ziehen bewegt die Luecke
     // RUNDE 170 (Nutzer-Fund auf dem Handy): Restlaufzeit des Verweil-Zaehlers. Der Kandidat
     // wechselt auf dem Handy auch ohne bewussten Zug (Auto-Scroll verschiebt die Banden unter
     // dem Geist; Finger-Drift/Zittern jenseits der toten Zone) — dadurch begann der 800-ms-
@@ -2596,12 +2597,14 @@ function initDrag(li,handle,kind){
       buildSeq(); // Faltung/Oeffnen verschiebt die Geometrie — Cache neu aufbauen (Muster R92)
       const c=seqCards.find(function(cc){return cc.el===el;});
       if(!c||!c.rows.length){openCard=null;return;}
-      lastMove=null;lastSide=null;
-      const gcy=ghostCy();
-      const step=insertStep(c.rows,ghostCx(),gcy,ph,null,null,'y');
-      if(step){insertPh(step.ref,step.before);
-        lastMove={el:step.ref.el,x:ghostCx(),y:gcy};lastSide=step.before;}
-      else insertPh(c.rows[c.rows.length-1],false);
+      lastMove=null;lastSide=null;openMoved=false; // RUNDE 171: Luecke startet am ENDE der Liste
+      // RUNDE 171 (Nutzer: „wenn ich sie nicht an eine spezifische Stelle ziehe, wird sie
+      // standardmäßig ganz unten angefügt“): die Einfuegestelle sitzt beim Oeffnen am Ende der
+      // offenen Punkte — nicht dort, wo der Finger zufaellig die Karte getroffen hat. Sie wandert
+      // erst, wenn innerhalb der geoeffneten Karte aktiv zwischen Punkte hinein gezogen wird
+      // (openMoved in move()/place()).
+      insertPh(c.rows[c.rows.length-1],false);
+      lastMove={el:c.rows[c.rows.length-1].el,x:ghostCx(),y:ghostCy()};lastSide=false;
     }
     function insertPh(ref,before){
       flipCapture();
@@ -2654,14 +2657,26 @@ function initDrag(li,handle,kind){
         seqCards.forEach(function(cc){const d=gcy<cc.t?cc.t-gcy:gcy-cc.b;if(d<bd){bd=d;hv=cc;}});
       }
       if(!hv||!hv.n)return; // RUNDE 165: Leer-Karten (nach Zeilen-Zahl, nicht nach Sichtbarkeit) sind keine Ziele
-      // RUNDE 169 (Nutzer: „der Zaehler soll nur neu starten, wenn man auf eine ANDERE Kachel
-      // zieht“): pendelt der Geist-Kern nur innerhalb der toten Zone (LP_HYST) ueber der Grenze,
-      // bleibt die bisher anvisierte Kachel Kandidat — der Verweil-Zaehler laeuft weiter und
-      // veraellt nicht beim Finger-Zittern an einer Kartengrenze. Nur ein deutliches Ueber-
-      // die-Grense-Gehen (ueber LP_HYST hinaus) waehlt die neue Kachel und startet neu.
-      if(hv.el!==candEl&&candEl){
-        const cc0=seqCards.find(function(c2){return c2.el===candEl;});
-        if(cc0&&cc0.n&&gcy>=cc0.t-LP_HYST&&gcy<=cc0.b+LP_HYST)hv=cc0;
+      // RUNDE 171 (Nutzer, Handy: „bei manchen Listen klappt das Ausklappen nicht“): die
+      // Zwangs-Rueckholung aus 169 ist ENTFALLEN — sie hielt den Kandidaten bei ±14 px um deren
+      // Rand an der ZUERST getroffenen Karte fest; bei den dicht gestapelten gefalteten Karten
+      // haengen Ring und Zaehler damit an einer Karte, die man gar nicht treffen will (direkt
+      // unterhalb der Startliste war das staendig der Fall — Listen 2/3 oeffneten nie). Stabilitaet
+      // bringt allein die Restlaufzeit aus 170. Kandidat ist, welche Karte der Geist-Kern ueberfaehrt.
+      // RUNDE 171 (Nutzer: „die Liste, die ich wieder verlassen habe, soll wieder zuklappen“):
+      // verlaesst der Geist-Kern die geoeffnete Zielkarte (ueber die Tote Zone LP_HYST hinaus),
+      // faltet sie sofort wieder zu — alle Karten stehen wieder gefaltet uebereinander, und die
+      // Trefferzonen werden NEU gemessen (Grundregel 171: entschieden wird nur gegen die gerade
+      // sichtbare Anordnung). Die Platzhalter-Stelle uebernimmt beim Drop die Navigations-Regel.
+      if(openCard&&openCard!==hv.el){
+        const oc=seqCards.find(function(c2){return c2.el===openCard;});
+        if(oc&&gcy>=oc.t-LP_HYST&&gcy<=oc.b+LP_HYST)return; // noch in der toten Zone — bleibt offen
+        openCard.classList.add('rowfold');openCard=null;openMoved=false;
+        buildSeq();                       // Bander der gefalteten Folge — Ausgangspunkt fuer alles Weitere
+        hv=null;seqCards.forEach(function(cc){if(gcy>=cc.t&&gcy<=cc.b)hv=cc;});
+        if(!hv){let bd=LP_SNAP;
+          seqCards.forEach(function(cc){const d=gcy<cc.t?cc.t-gcy:gcy-cc.b;if(d<bd){bd=d;hv=cc;}});}
+        if(!hv||!hv.n)return;
       }
       if(hv.el!==candEl){
         candEl=hv.el;markTarget(hv.el); // RUNDE 165: erst nur der Ring — Oeffnen nach Verweilen
@@ -2678,6 +2693,8 @@ function initDrag(li,handle,kind){
         dwellTimer=setTimeout(openCandidate,rem,hv.el);
       }
       if(openCard===hv.el){ // Ziel ist offen — Einfuegestelle zwischen seinen offenen Zeilen
+        // RUNDE 171: ohne echten Zug IN der geoeffneten Karte bleibt die Luecke am Listenende
+        if(!openMoved)return;
         const step=insertStep(hv.rows,ghostCx(),gcy,ph,lastMove,lastSide,'y');
         if(!step)return;
         insertPh(step.ref,step.before);
@@ -2735,6 +2752,7 @@ function initDrag(li,handle,kind){
         activate();justOn=true;
       }
       if(justOn){justOn=false;return;} // beim Aufnehmen wird nicht einsortiert (Muster R61)
+      if(openCard)openMoved=true;    // RUNDE 171: ein echter Fingerzug in der offenen Karte bewegt die Luecke
       // RUNDE 123g: keine seitliche Mitfolge mehr — ghostX bleibt auf der beim Aufnehmen
       // gemessenen Bahn sitzen (vorher: Sonderfall „item" in LISTEN)
       posGhost();
