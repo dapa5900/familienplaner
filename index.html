@@ -3972,7 +3972,7 @@ const LP_MS=400,LP_SLOP=8; /* Runde 60: 300→350 ms · Runde 71: 350→400 ms (
 // LP_GUARD = Zeigerweg, der nach einem Umbruch noetig ist, bevor derselbe Nachbar auf der
 // anderen Seite erneut einsortiert wird (A/B/A-Ping-Pong).
 const LP_SNAP=240,LP_HYST=14,LP_GUARD=24;
-const ROW_OPEN_MS=350; // RUNDE 165 (Nutzer): Zielliste oeffnet erst nach diesem Verweilen (Navigationsphase先看 Rueckbau: Wert erhoeern/verringern)
+const ROW_OPEN_MS=800; // RUNDE 165 (Nutzer): Zielliste oeffnet erst nach diesem Verweilen (Navigationsphase); RUNDE 167: 350→800 ms (Nutzer: „geht zu schnell, man landet in fremden Kacheln“) — Rueckbau: Wert erhoeern/verringern)
 // RUNDE 123g (Nutzer: „das wäre doch über alles hinweg eine gemeinsame Funktion"): der
 // Entscheidungs-Kern ist jetzt GEMEINSAM — Zeilen-Drag (initDrag) und Kachel-Drag
 // (longPressCardDrag) rufen dieselbe Einordnung auf: Ziel-Referenz aus dem Geometrie-Cache,
