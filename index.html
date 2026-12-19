@@ -646,7 +646,7 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
 .day.newflash{animation:newflash 1.2s var(--ez)}
 /* RUNDE 168 (Nutzer): Lande-Blink an der eingefuegten Zeile nach einem Karten-Wechsel — derselbe
    Akzent-Ring wie die neue Tageskarte; reine Anzeige, kein Klickziel/Undo/DB-Schrieb */
-li.landflash{animation:newflash 1.2s var(--ez)}
+li.landflash,.day.landflash,.info.landflash{animation:newflash 1.8s var(--ez)} /* RUNDE 181: 1,2→1,8 s + Karten-Anker (Rolle ohne sichtbare Zeile) */
 /* RUNDE 82 (82a): Wisch-Feedback — das neue Panel gleitet von der Seite herein, aus der
    gewischt wurde; während des Wischens folgt das aktive Panel gedämpft dem Finger (JS).
    RUNDE 134b (Nutzer: „Der Fade gefällt mir nicht“; RUNDE 152 wiederhergestellt): der
@@ -850,7 +850,7 @@ if(PLAY){
 // jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
 // warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
 const ANIMDBG=/[?&]anim=1/.test(location.search);
-const BUILD_TAG='B180';
+const BUILD_TAG='B181';
 let _animGrp='';
 function animState(){return BUILD_TAG+' · Gerät '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+MS_S+'/'+CENTER_MS+'ms';}
 function animNote(txt){
@@ -1847,7 +1847,13 @@ function fstatus(msg){
 // RUNDE 178 (Nutzer 19.12.: den Zentrier-Sprung „ sehe ich nicht"): der sanfte Scroll zur
 // Mitte bekam bisher nur eine Motion-Token-Länge (160 ms) — bei weiten Strecken ein kaum
 // wahrnehmbarer Ruck. Eigene Konstante: nachjustieren = nur diese Zeile.
-const CENTER_MS=280;
+// RUNDE 181 (Nutzer 19.12. nach Handy-Ablesung des Mess-Chips: „ein bisschen länger, damit man
+// das mitkriegt"): Rollen 280→400 ms, und die Phasen INNERHALB der Undo-Choreografie (Lücke
+// öffnen, Ein-/Aus-Blenden, Nachbereitungs-Abstände) laufen über CHOREO_MS=240 statt über das
+// allgemeine Motion-Token — die normalen Seiten-Abläufe (Abhaken, Lösch-Fade, Popper) bleiben
+// beim alten Tempo. Blink (landflash) 1,2→1,8 s.
+const CENTER_MS=400;
+const CHOREO_MS=240;
 function centerRowSmooth(el){
   const grp=_animGrp;_animGrp='';               // Gruppe beim Aufruf abfangen (der Roll-Abschluss läuft später)
   if(!el||!el.offsetParent){if(ANIMDBG)animNote((grp||'zentrieren')+': Zeile nicht sichtbar');return;}
@@ -1867,7 +1873,7 @@ function centerRowSmooth(el){
 function flashRow(el){
   if(!el||!el.offsetParent||REDUCED_MOTION.matches)return;
   el.classList.remove('landflash');void el.offsetWidth;el.classList.add('landflash');
-  setTimeout(function(){el.classList.remove('landflash');},1400);
+  setTimeout(function(){el.classList.remove('landflash');},1900); // R181: Blink 1,8 s — der Nutzer soll ihn auf dem Handy mitbekommen
 }
 // ===== RUNDE 176 (Nutzer-Plan 19.12., abgenommen): Undo/Redo choreografieren =====
 // Jeder Schritt zeigt seine Wirkung an der betroffenen Stelle — ZUERST sanft zentrieren,
@@ -2028,9 +2034,9 @@ function armNodes(plan){
 function releaseNodes(held){
   held.forEach(function(el){
     if(!el.parentNode)return;
-    el.style.transition='transform '+MS_S+'ms var(--ez)';
+    el.style.transition='transform '+CHOREO_MS+'ms var(--ez)'; // R181: Choreo-Phase, eigenes Tempo
     el.style.transform='';
-    setTimeout(function(){el.style.transition='';el.style.transform='';},MS_S+140);
+    setTimeout(function(){el.style.transition='';el.style.transform='';},CHOREO_MS+140);
   });
 }
 function undoHostSel(u,area){
@@ -2039,6 +2045,19 @@ function undoHostSel(u,area){
   if(T==='items')return '#packlist .info';
   if(T==='mealitems')return '.meallist .info';
   return null;
+}
+// RUNDE 180/181: Gastgeber-Karte aus dem MODELL (Zeile nicht im DOM — z. B. erledigte Zeile in
+// zugeklappter Erledigtliste, oder die Anker-Zeile wurde beim Umbau schon neu gebaut). Auch im
+// Fallzweig NACH dem Umbau gerufen, weil der Vorher-Anker dann abgehängt sein kann.
+function modelHostEl(u){
+  const T=u.table,id=u.row?u.row.id:u.id;let host=null;
+  if(T==='tasks'){const t=TASKS.find(function(x){return x.id===id;});
+    if(t)host=document.querySelector('.day[data-date="'+t.day_key+'"]')||document.querySelector('#boardlist .info[data-board="'+t.day_key+'"]');}
+  else if(T==='items'){const it=PL_ITEMS.find(function(x){return x.id===id;});
+    if(it)host=document.querySelector('#packlist .info[data-list="'+it.list_id+'"]');}
+  else if(T==='mealitems'){const mi=MEAL_ITEMS.find(function(x){return x.id===id;});
+    if(mi)host=document.querySelector('.meallist .info[data-meal="'+mi.meal_id+'"]');}
+  return host;
 }
 // Zentrier-Rollung aus den Vorher-Rechtecke rausrechnen (slideRows/slideCards rechnen
 // Bildschirm-Rechtecke — eine zwischen Snap und Abgleich gelaufene Rollung würde sonst als
@@ -2050,6 +2069,7 @@ function shiftSnap(map,d){
 // Einblend-Fade (Spiegelbild des delgo-Fades): Start-Zustand sofort, Übergang eine Klasse
 function inFadeStart(el,mode){
   if(!el||!el.parentNode)return;
+  el.style.setProperty('--ms-s',CHOREO_MS+'ms'); // R181: Einblend-Fade der Choreografie in Choreo-Geschwindigkeit
   el.style.transition='none';el.style.opacity='0';
   el.style.transform=mode==='card'?'scale(.98)':(mode==='menu'?'translateX(6px)':'translateY(6px)');
   void el.offsetHeight;
@@ -2058,7 +2078,7 @@ function inFadeGo(el){
   if(!el||!el.parentNode)return;
   el.classList.add('inarm');void el.offsetHeight;
   el.style.transition='';el.style.opacity='';el.style.transform='';
-  setTimeout(function(){el.classList.remove('inarm');},MS_S+140);
+  setTimeout(function(){el.classList.remove('inarm');el.style.removeProperty('--ms-s');},CHOREO_MS+140);
 }
 function doStep(redo,area){
   if(APPLYING)return; // RUNDE 117: es laeuft schon ein Schritt — die Knopf-Handler warten (Queue)
@@ -2088,18 +2108,7 @@ function doStep(redo,area){
     // Zeile/Kachel, sonst ihr Gastgeber — der Fallzweig (Zentrieren + Blink) greift wie in R176
     // vorgesehen.
     else{
-      el0=undoEl(u);
-      if(!el0){ // RUNDE 180: Zeile nicht im DOM (z. B. erledigte Zeile in zugeklappter Liste) —
-        // Gastgeber-Karte aus dem Modell holen (done/who/color …)
-        const T=u.table,id=u.row?u.row.id:u.id;let host=null;
-        if(T==='tasks'){const t=TASKS.find(function(x){return x.id===id;});
-          if(t)host=document.querySelector('.day[data-date="'+t.day_key+'"]')||document.querySelector('#boardlist .info[data-board="'+t.day_key+'"]');}
-        else if(T==='items'){const it=PL_ITEMS.find(function(x){return x.id===id;});
-          if(it)host=document.querySelector('#packlist .info[data-list="'+it.list_id+'"]');}
-        else if(T==='mealitems'){const mi=MEAL_ITEMS.find(function(x){return x.id===id;});
-          if(mi)host=document.querySelector('.meallist .info[data-meal="'+mi.meal_id+'"]');}
-        el0=host||addAnchorEl(u);
-      }
+      el0=undoEl(u)||modelHostEl(u)||addAnchorEl(u);
     }
     if(el0&&el0.parentNode){
       if(PERSON)hostSel='PMENU';
@@ -2145,7 +2154,7 @@ function doStep(redo,area){
     delNodes=[el0];
     centerRowSmooth(el0);
     setTimeout(function(){
-      delNodes.forEach(function(el){el.classList.add('delarm');});void delNodes[0].offsetHeight;
+      delNodes.forEach(function(el){el.style.setProperty('--ms-s',CHOREO_MS+'ms');el.classList.add('delarm');});void delNodes[0].offsetHeight;
       nextFrame(function(){delNodes.forEach(function(el){if(el.parentNode)el.classList.add('delgo');});});
       setTimeout(function(){
         const snapCO=cards?snapCards(sel):null;
@@ -2154,7 +2163,7 @@ function doStep(redo,area){
           if(snapCO)slideCards(sel,snapCO);else slideHosts(snapHO);
           flowClose(f);
         });
-      },MS_S);
+      },CHOREO_MS);   // R181: Fade-Länge der Choreografie = CHOREO_MS (normale ✕-Fades bleiben beim Token)
     },CENTER_MS);
     return;
   }
@@ -2178,7 +2187,7 @@ function doStep(redo,area){
         setTimeout(function(){
           inFadeGo(el);                                                         // Bewegung 3: das Neue fadet ein
           flowClose(f);
-        },MS_S*2);
+        },CHOREO_MS*2);
       },wait);
     });
     return;
@@ -2195,7 +2204,7 @@ function doStep(redo,area){
         if(el){const q=el.getBoundingClientRect();
           if(q.top<72||q.bottom>window.innerHeight-72)centerRowSmooth(el);}
         flowClose(f);
-      },MS_S);
+      },CHOREO_MS);
     });
     return;
   }
@@ -2203,7 +2212,9 @@ function doStep(redo,area){
   // kurzer Akzent-Blink, kein Gleiten
   if(ANIMDBG){_animGrp=text?'text':(u.kind||'sonst');animNote(_animGrp+' · Zentrieren + Blink');}
   run(function(){
-    const el=PERSON?personRowEl(u):undoEl(u);
+    let el=(PERSON?personRowEl(u):undoEl(u)); // RUNDE 181: frische Zeile, sonst Gastgeber-Karte
+    if(!el||!el.parentNode)el=modelHostEl(u); // (der Vorher-Anker el0 kann beim Umbau abgehängt sein)
+    if((!el||!el.parentNode)&&el0&&el0.parentNode)el=el0;
     if(el&&el.parentNode){centerRowSmooth(el);flashRow(el);}
     flowClose(f);
   });
