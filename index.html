@@ -545,6 +545,13 @@ li.task,li.it,li.donetog{gap:10px} /* Runde 50: einheitlicher Spaltenabstand (Gr
 li.dragging{opacity:.95;box-shadow:0 0 0 2px var(--accent),0 6px 16px rgba(0,0,0,.16);
   border-bottom-color:transparent;cursor:grabbing}
 li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0}
+/* RUNDE 164 (Nutzer-Wunsch): beim Zeilen-Ziehen falten alle anderen Karten des Bereichs zu
+   (nur Kopf), sobald die Einfuegestelle die Start-Karte verlaesst; die gerade getroffene
+   Zielliste bleibt offen — ihre offenen Zeilen sind die Einfuegestellen. REINE ANSICHT:
+   echte Klapp-Zustaende (localStorage) bleiben unberuehrt, .rowfold endet mit dem Drag
+   (up() nimmt es überall raus) und ist nie gespeichert. */
+.day.rowfold ul.tasks,.day.rowfold .dayagenda{display:none}
+.info.rowfold ul,.info.rowfold .dayagenda,.info.rowfold .infotext{display:none}
 .info.dragging{opacity:.95;transform:scale(1.02);box-shadow:0 0 0 2px var(--accent),0 8px 20px rgba(0,0,0,.18);cursor:grabbing}
 .dragph{border:none;background:transparent;pointer-events:none}
 /* RUNDE 123j: Empfänger-Karte während des Zeilen-Drags — dezenter Akzent-Ring (das Ziel wird
@@ -2524,6 +2531,9 @@ function initDrag(li,handle,kind){
       targetCard=cardEl||null;
       if(targetCard)targetCard.classList.add('droptarget');
     }
+    function foldTo(el){ // RUNDE 164: alle Karten des Bereichs falten (nur Kopf), nur el bleibt offen
+      seqCards.forEach(function(c){c.el.classList.toggle('rowfold',c.el!==el);});
+    }
     function insertPh(ref,before){
       flipCapture();
       if(before)ref.el.parentNode.insertBefore(ph,ref.el);
@@ -2564,9 +2574,16 @@ function initDrag(li,handle,kind){
       let j=ci;
       for(;;){j+=dir;if(j<0||j>=seqCards.length)return;if(seqCards[j].rows.length)break;}
       const nc=seqCards[j];
-      if(dir>0)insertPh(nc.rows[0],true);
-      else insertPh(nc.rows[nc.rows.length-1],false);
-      markTarget(nc.el);   // Ring zeigt auf die Karte, in der der Platzhalter JETZT liegt
+      // RUNDE 164 (Nutzer): Ziel-Wechsel = Faltung — alle anderen Karten des Bereichs zu, die
+      // Zielliste offen (reine Ansicht, Klapp-Zustaende bleiben). Die Faltung verschiebt die
+      // Geometrie des Blatts -> Sequenz-Cache NEU aufbauen und die Zielkarte darin neu suchen.
+      foldTo(nc.el);
+      buildSeq();
+      const nc2=seqCards.find(function(c){return c.el===nc.el;});
+      if(!nc2||!nc2.rows.length)return;
+      if(dir>0)insertPh(nc2.rows[0],true);
+      else insertPh(nc2.rows[nc2.rows.length-1],false);
+      markTarget(nc2.el);   // Ring zeigt auf die Karte, in der der Platzhalter JETZT liegt
       lastMove=null;lastSide=null;lastJumpY={y:gcy,dir:dir};
     }
     function activate(){
@@ -2631,6 +2648,9 @@ function initDrag(li,handle,kind){
       window.removeEventListener('pointerup',up);
       window.removeEventListener('pointercancel',up);
       if(autoScroll){clearInterval(autoScroll);autoScroll=null;}
+      // RUNDE 164: Faltung endet mit dem Drag — die echten Klapp-Zustaende waren unberuehrt
+      // (vor dem flipCapture raus, damit das Nachher-Rastern die entfaltete Folge misst)
+      document.querySelectorAll('.rowfold').forEach(function(x){x.classList.remove('rowfold');});
       const wasActive=active;
       let target=null;
       if(wasActive&&ph&&ph.parentNode){
