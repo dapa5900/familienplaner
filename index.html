@@ -803,6 +803,28 @@ li.draft.ingdraft:hover .draftlabel,li.draft.ingdraft:hover .draftplus{color:var
 </button>
 
 <script>
+// ===== RUNDE 177 (Nutzer-Wunsch 19.12.): Spielmodus — gefuellte Testseite ohne echte Daten =====
+// Adressanhang ?spiel=1 (oder &spiel=1) schaltet den Modus ein: die Seite baut sich aus einem
+// kompletten Dummy-Bestand auf (Tage, Tasks, Packlisten, ESSEN-Woche, Bibliothek, Vorrat,
+// Info-Kacheln, Themen, Personen) und beruehrt die echte Datenbank NIE — die vier Netz-Helfer
+// (Laden/Schreiben/Loeschen) arbeiten nur im Browser, Realtime faengt gar nicht erst an.
+// Alle Geraetespuren (Undo-Stapel, Klapp-Zustaende, Besuchsmarken, Merklisten, aktiver Tab …)
+// bekommen ein eigenes Praefix — echte Spuren auf Handy/Rechner bleiben unangetastet und
+// Test-Schritte koennen nie in echte Stapel wandern. Nirgends verlinkt; Werkzeug fuer kuenftige
+// Runden (Rueckbau waere ein einzelner Commit).
+const PLAY=/[?&]spiel=1/.test(location.search);
+if(PLAY){
+  (function(){ // localStorage + sessionStorage in einen eigenen Namensraum umhaengen
+    const P='spiel-';
+    ['localStorage','sessionStorage'].forEach(function(name){
+      const st=window[name];
+      const g=st.getItem.bind(st),s=st.setItem.bind(st),rm=st.removeItem.bind(st);
+      st.getItem=function(k){return g(P+k);};
+      st.setItem=function(k,v){return s(P+k,v);};
+      st.removeItem=function(k){return rm(P+k);};
+    });
+  })();
+}
 // ===== Grundlagen =====
 const pastBtn = document.getElementById('toggle-past');
 const peopleBtn = document.getElementById('people');
@@ -1102,11 +1124,32 @@ const LASTW={};
 // dazwischenfunken (Schreibrennen, in R114 real in der DB nachgewiesen). Realtime-Nachzug
 // und Keepalive schreiben nie ueber diese Funktionen, daher blockiert nichts von aussen.
 let PENDING=0;
+// RUNDE 177: Im Spielmodus antwortet die Kapelle aus dem Browser — kein einziger Netz-Call.
+// playRows liefert die Zeilen der Tabelle: beim ERSTEN Lesen pro Tabelle den Dummy-Startbestand,
+// danach eine Kopie des aktuellen Modellarrays (Realtime-/Hintergrund-Nachzug bleibt idempotent).
+const PLAYBOOT=PLAY?buildSeed():null;
+const PLAYSERVED={}; // pro Tabelle: der ERSTE Lese bekommt den Startbestand, danach lebt der Modellstand
+function playLiveArr(t){ // Modellarray der Tabelle; vor der Deklaration (TDZ) => null => Startbestand
+  try{return {daynotes:DAYS,tasks:TASKS,items:PL_ITEMS,lists:PL_LISTS,cards:CARDS,meals:MEALS,
+    mealitems:MEAL_ITEMS,dishes:DISHES,ingredients:INGREDIENTS,boards:BOARDS,people:PEOPLE}[t];}
+  catch(e){return null;}
+}
+function playRows(path){
+  const q=path.indexOf('?'),table=q<0?path:path.slice(0,q);
+  const live=PLAYSERVED[table]?playLiveArr(table):null;
+  const src=live||PLAYBOOT[table]||[];
+  PLAYSERVED[table]=1;
+  const rows=JSON.parse(JSON.stringify(src));
+  if(/order=ord\.asc/.test(path))rows.sort(function(a,b){return (a.ord||0)-(b.ord||0);});
+  return rows;
+}
 function sbGet(path){
+  if(PLAY)return Promise.resolve(playRows(path));
   return fetch(SB_URL+'/rest/v1/'+path,{headers:SB_H,cache:'no-store'})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.json();});
 }
 function sbUpsert(table,row,conflict){
+  if(PLAY)return Promise.resolve();   // Modell pflegt der Aufrufer selbst — hier bleibt die DB heil
   LASTW[table]=Date.now();PENDING++;
   return fetch(SB_URL+'/rest/v1/'+table+'?on_conflict='+(conflict||'id'),{method:'POST',
     headers:Object.assign({},SB_H,{'Prefer':'resolution=merge-duplicates,return=minimal'}),
@@ -1114,14 +1157,88 @@ function sbUpsert(table,row,conflict){
   }).then(function(r){if(!r.ok)throw new Error(r.status);}).finally(function(){PENDING--;});
 }
 function sbDelete(table,id){
+  if(PLAY)return Promise.resolve();
   LASTW[table]=Date.now();PENDING++;
   return fetch(SB_URL+'/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H})
     .then(function(r){if(!r.ok)throw new Error(r.status);}).finally(function(){PENDING--;});
 }
 function sbDeleteWhere(table,col,id){
+  if(PLAY)return Promise.resolve();
   LASTW[table]=Date.now();PENDING++;
   return fetch(SB_URL+'/rest/v1/'+table+'?'+col+'=eq.'+encodeURIComponent(id),{method:'DELETE',headers:SB_H})
     .then(function(r){if(!r.ok)throw new Error(r.status);}).finally(function(){PENDING--;});
+}
+// RUNDE 177: der Dummy-Startbestand des Spielmodus — jede Kachel- und Zeilenart, die die Seite
+// kennt, mehrfach vertreten (ID-Praefix 'x', deutlich von echten IDs; Tage relativ zu heute).
+// Felder exakt wie die echten Tabellenzeilen, damit jeder Lader/Renderer unveraendert laeuft.
+function buildSeed(){
+  const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+  const MON=['Jan','Feb','Mrz','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+  function dayoff(off){const d=new Date(Date.now()+off*864e5);
+    return {key:d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2),
+      title:WD[d.getDay()]+', '+d.getDate()+'.'+(d.getMonth()+1)+'.',
+      iso:new Date(d.getFullYear(),d.getMonth(),d.getDate()).toISOString()};}
+  const D=[dayoff(-2),dayoff(-1),dayoff(0),dayoff(1),dayoff(2),dayoff(5)];
+  const daynotes=D.map(function(d,i){return {day_key:d.key,title:d.title,ord:i+1,
+    color:[null,'mint',null,'sky',null,null][i],hidden:false,
+    info:i===2?'· Spielplatz einpacken\n· Abendessen bei Nachbarn 18:00\nProbeeintrag mit [[Testort|https://maps.google.com/?q=Testort]]':(i===4?'· Vorrat checken':'')};});
+  const people=[
+    {id:'xp1',name:'Anna',initial:'A',color:'sky',ord:1,hidden:false},
+    {id:'xp2',name:'Ben',initial:'B',color:'rose',ord:2,hidden:false},
+    {id:'xp3',name:'Carla',initial:'C',color:'mint',ord:3,hidden:false}];
+  const T=[];let ti=0;
+  function task(day,who,label,done,ord,ageMs){T.push({id:'xt'+(++ti),day_key:day,
+    who:who,label:label,done:!!done,ord:ord||T.filter(function(x){return x.day_key===(day.label||day);}).length+1,
+    hidden:false,created_at:new Date(Date.now()-(ageMs||1728e5)).toISOString()});}
+  task(D[0].key,'xp1','Testpunkt gestern',true,1);task(D[0].key,'xp2','Zweiter gestern',true,2);
+  task(D[1].key,'xp2','Etwas Vorgesterns',false,1);
+  task(D[2].key,'xp1','Heute: Probe-Task',false,1);
+  task(D[2].key,'xp2','Heute: zweiter mit [[Ziel|https://maps.google.com/?q=Ziel]]',false,2);
+  task(D[2].key,null,'Heute: ohne Person',false,3);
+  task(D[3].key,'xp3','Morgen: Aufgabenanfang',false,1);task(D[3].key,'xp1','Morgen: zweiter',false,2);
+  task(D[4].key,'xp2','Uebermorgen: Kram',false,1);task(D[4].key,'xp3','Uebermorgen: Kram II',false,2);
+  task(D[5].key,'xp1','Fuenfter Tag: Planung',false,1);
+  const lists=[
+    {id:'xl1',title:'Kiste Anna',kind:'play',ord:1,hidden:false},
+    {id:'xl2',title:'Kiste Ben',kind:'play',ord:2,hidden:false},
+    {id:'xl3',title:'Eltern-Kiste',kind:'play',ord:3,hidden:false},
+    {id:'xl4',title:'Gemeinsam',kind:'play',ord:4,hidden:false}];
+  const ITEMS=[];
+  const pack=[
+    ['xl1',['Regenjacke','Gummistiefel','Malkasten','Bastelblock','Fahrradhelm','Trinkflasche','Schlafbeutel']],
+    ['xl2',['Bagger','Kuscheltier','Taucherbrille','Schnorchel','Badeschuhe','Wasserball']],
+    ['xl3',['Ladegeraet','Kamera','Reisefuehrer','Kuehlakku','Wuerstelpackung']],
+    ['xl4',['Picknickdecke','Ballnetz','Laternenbau-Bastelset','Erste-Hilfe-Set','Wandersaecke']]];
+  let ii=0;
+  pack.forEach(function(p){p[1].forEach(function(l,k){
+    ITEMS.push({id:'xi'+(++ii),list_id:p[0],qty:1,label:l,done:k===1,ord:k+1,hidden:false});});});
+  const MEALS=[],MITEMS=[];let mi=0;
+  const week=[['Nudeln mit Tomatensoese',['Nudeln','Tomaten passiert','Knoblauch','Oel']],
+    ['Pfannkuchen',['Mehl','Milch','Eier','Zucker']],
+    ['Gemuesesuppe',['Karotten','Kartoffeln','Zwiebel','Bruhe']],
+    ['Kartoffelauflauf',['Kartoffeln','Kaese','Sahne','Muskat']],
+    ['Reispfanne',['Reis','Erbsen','Paprika','Sojasauce']],
+    ['Ofen-Pommes',['Kartoffeln','Oel','Rosmarin']],
+    ['Oberteller bunt',['Aepfel','Trauben','Walnüsse','Jogurt']]];
+  week.forEach(function(w,d){
+    const mid='xm'+(d+1);
+    MEALS.push({id:mid,day_key:String(d+1),title:w[0],color:[null,'amber','mint',null,'sky',null,'violet'][d],ord:1,hidden:false,src_id:null});
+    w[1].forEach(function(l,k){MITEMS.push({id:'xim'+(++mi),meal_id:mid,label:l,done:false,ord:k+1,hidden:false,src_ing:null});});});
+  const dishes=week.slice(0,5).map(function(w,d){return {id:'xg'+(d+1),title:w[0],items:w[1].slice(),at:new Date(Date.now()-d*864e5).toISOString()};});
+  const ingSet={};MITEMS.forEach(function(m){ingSet[m.label]=1;});
+  const ingredients=Object.keys(ingSet).map(function(l,k){return {id:'xz'+(k+1),label:l,at:new Date(Date.now()-k*36e5).toISOString()};});
+  const cards=[
+    {id:'xc1',title:'Unterkunft Probehaus',info:'Probestraße 1, Probestadt\n[[Probehaus|https://maps.google.com/?q=Probehaus]]\nAnreise ab 15:00',color:'sky',ord:1,hidden:false},
+    {id:'xc2',title:'Spielregeln',info:'· Handschuhe im Proberaum\n· Fundsachen am Eingang\n· Treffen immer 15:00',color:null,ord:2,hidden:false},
+    {id:'xc3',title:'Wetter-Notiz',info:'Regen am Mittwoch — feste Schuhe einpacken',color:'mint',ord:3,hidden:false},
+    {id:'xc4',title:'Test-Kachel ohne Text',info:'',color:null,ord:4,hidden:false}];
+  const boards=[
+    {id:'xb1',title:'Keller aufräumen',info:'· Regale beschriften\n· Spendenkiste vor die Tür',color:'lime',ord:1,hidden:false},
+    {id:'xb2',title:'Fahrräder checken',info:'Kettenöl und Luftpumpe liegen in der Werkstatt',color:'amber',ord:2,hidden:false}];
+  task('xb1','xp1','Kiste beschriften',false,1);task('xb1','xp2','Altkleider bringen',false,2);
+  task('xb2','xp3','Schlauch pumpen',false,1);
+  return {daynotes:daynotes,people:people,tasks:T,lists:lists,items:ITEMS,meals:MEALS,mealitems:MITEMS,
+    dishes:dishes,ingredients:ingredients,cards:cards,boards:boards};
 }
 // Rueckgaengig/Wiederholen (Runde 26): zwei Stapel mit je bis zu 10 Schritten — ein Knopf in der
 // Leiste springt zwischen ↶ und ↷. Jeder Schritt merkt beide Richtungen (was/now bzw. row/rowAfter).
@@ -6077,6 +6194,7 @@ function rtNote(table){
   if(!rtTimer)rtTimer=setTimeout(rtFlush,300);
 }
 function rtConnect(){
+  if(PLAY)return; // RUNDE 177: im Spielmodus faengt Realtime gar nicht erst an — keine Verbindung, keine Ereignisse
   if(rtSock&&(rtSock.readyState===0||rtSock.readyState===1))return;
   let ws;
   try{ws=new WebSocket('wss://myecfezqculekkiovsyb.supabase.co/realtime/v1/websocket?apikey='+encodeURIComponent(SB_KEY)+'&vsn=1.0.0');}
