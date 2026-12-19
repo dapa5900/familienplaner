@@ -406,12 +406,14 @@ li.donetog button.rst+button.del{margin-left:0}
    Runde 61: --cbs = gleicher Ton in voller Saettigung — Rand der offenen Abhak-Kaestchen in dieser
    Kachel (vererbt an die Zeilen). Ohne Ton greift der Fallback #d6d3d1; erledigte Kaestchen
    (li.done .cb) und die Umschaltzeile (li.donetog .cb) setzen ihren Rand weiterhin explizit dezenter. */
-.info[data-color="rose"],.day[data-color="rose"]{background:var(--crose);--cbs:var(--srose)}
-.info[data-color="amber"],.day[data-color="amber"]{background:var(--camber);--cbs:var(--samber)}
-.info[data-color="lime"],.day[data-color="lime"]{background:var(--clime);--cbs:var(--slime)}
-.info[data-color="mint"],.day[data-color="mint"]{background:var(--cmint);--cbs:var(--smint)}
-.info[data-color="sky"],.day[data-color="sky"]{background:var(--csky);--cbs:var(--ssky)}
-.info[data-color="violet"],.day[data-color="violet"]{background:var(--cviolet);--cbs:var(--sviolet)}
+.info[data-color="rose"],.day[data-color="rose"]{background:var(--crose);--cbs:var(--srose);--cbg:var(--crose)}
+.info[data-color="amber"],.day[data-color="amber"]{background:var(--camber);--cbs:var(--samber);--cbg:var(--camber)}
+.info[data-color="lime"],.day[data-color="lime"]{background:var(--clime);--cbs:var(--slime);--cbg:var(--clime)}
+.info[data-color="mint"],.day[data-color="mint"]{background:var(--cmint);--cbs:var(--smint);--cbg:var(--cmint)}
+.info[data-color="sky"],.day[data-color="sky"]{background:var(--csky);--cbs:var(--ssky);--cbg:var(--csky)}
+.info[data-color="violet"],.day[data-color="violet"]{background:var(--cviolet);--cbs:var(--sviolet);--cbg:var(--cviolet)}
+/* RUNDE 158 (Nutzer-Korrektur zu 157): --cbg = die helle Kachelstufe (= Hintergrund der Kachel) —
+   Fuellung der Kopf-Kaestchen in getoenten Kacheln (Rand bleibt der volle Ton --cbs). */
 /* Picker-Popup (Runde 47): öffnet sich unter dem Farb-Kreis (zweite Kopfposition, links) */
 .swatches{position:absolute;top:36px;left:27.2px;z-index:40;display:flex;gap:7px;align-items:center; /* Runde 57: Weisser Kreis mittig unter dem 16px-Kasten (cx = Kaestchen-Spalte 773,8) */
 background:var(--card);border:1px solid #8d8478;border-radius:999px;padding:6px 10px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
@@ -465,14 +467,16 @@ body.show-past .day.past.hiddenday:not(.aged){display:block}
 .lbtn.cbtn[data-tone="mint"]{background:linear-gradient(90deg,var(--smint) 0 50%,var(--cmint) 50% 100%)}
 .lbtn.cbtn[data-tone="sky"]{background:linear-gradient(90deg,var(--ssky) 0 50%,var(--csky) 50% 100%)}
 .lbtn.cbtn[data-tone="violet"]{background:linear-gradient(90deg,var(--sviolet) 0 50%,var(--cviolet) 50% 100%)}
-/* RUNDE 157 (Nutzer-Wunsch): in getoenten Kacheln bekommen auch das Klapp-Caret-Kaestchen und das
-   Kopf-✕-Kaestchen Hintergrund UND Rand im vollen Ton der Kachel (--cbs — dieselbe Variable, die
-   schon den Rand des Farb-Wehl-Kaestchens (R125) und der offenen Abhak-Kaestchen (R61) steuert).
-   Die drei Kopf-Kaestchen stehen damit einheitlich im Ton. Ohne Farbton bleibt alles wie bisher
-   (Off-White-Flaeche, Rand #8d8478). Die inneren Zeichen (Chevron, ✕) bleiben dunkel; Hover dunkelt
-   den Rand wie bisher (deshalb die eigene :hover-Regel — die Ton-Regel ist spezifischer). */
+/* RUNDE 157/158 (Nutzer-Wunsch + Korrektur): in getoenten Kacheln tragen Klapp-Caret-Kaestchen und
+   Kopf-✕-Kaestchen die helle Kachelstufe als Fuellung (--cbg — wie der Kartenhintergrund selbst),
+   den vollen Ton als Rand (--cbs — wie Farb-Waehl-Kaestchen R125 und Abhak-Kaestchen R61) und den
+   vollen Ton als Zeichen (Chevron und ✕-Balken aus currentColor; die Kopf-✕ verliert dafuer ihre
+   alte Teil-Deckkraft). Ohne Farbton bleibt alles wie bisher (Off-White-Flaeche, Zeichen dunkelgrau).
+   Hover dunkelt den Rand wie bisher (eigene :hover-Regel — die Ton-Regel ist spezifischer). */
 .day[data-color] .dayhead .caret,.day[data-color] .dayhead button.del,
-.info[data-color] .packhead .caret,.info[data-color] .packhead button.del{background:var(--cbs);border-color:var(--cbs)}
+.info[data-color] .packhead .caret,.info[data-color] .packhead button.del{background:var(--cbg);border-color:var(--cbs)}
+.day[data-color] .dayhead .caret,.info[data-color] .packhead .caret{color:var(--cbs)}
+.day[data-color] .dayhead button.del,.info[data-color] .packhead button.del{color:var(--cbs);opacity:1}
 .day[data-color] .dayhead button.del:hover,.info[data-color] .packhead button.del:hover{border-color:var(--ink)}
 /* Fusszeilen-✓ (Runde 39, dezenter Ton Runde 42): festes 17x17-Feld, das in jedem Fall stehen bleibt —
    die Karte springt nie und der Abstand nach unten bleibt gleich.
