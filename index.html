@@ -1644,6 +1644,29 @@ function fstatus(msg){
     setTimeout(function(){if(FSTAT===d){d.remove();FSTAT=null;}},350);
   },2200);
 }
+// RUNDE 170b (Nutzer: „↶ muss sichtbar machen, WOHEIN es zurueckspringt“): Fokus-Helfer —
+// sanftes Zentrieren (dieselbe Ease-out-Bewegung wie der Nach-oben-Knopf, R87) und dezenter
+// Akzent-Blink (Klasse landflash, R168). Reine Ansicht. „Bewegung reduzieren“ => Sofort-Sprung
+// bzw. kein Blink.
+function centerRowSmooth(el){
+  if(!el||!el.offsetParent)return;
+  const r=el.getBoundingClientRect();
+  const delta=Math.round(r.top+r.height/2-innerHeight/2);
+  if(Math.abs(delta)<8)return;                       // liegt schon mittig — keine Bewegung
+  const y0=window.scrollY,y1=Math.max(0,y0+delta);
+  if(REDUCED_MOTION.matches){window.scrollTo(0,y1);return;}
+  const t0=performance.now();
+  requestAnimationFrame(function step(now){
+    const p=Math.min((now-t0)/MS_S,1),e=1-Math.pow(1-p,3);   // ease-out cubic (Muster R87)
+    window.scrollTo(0,Math.round(y0+(y1-y0)*e));
+    if(p<1)requestAnimationFrame(step);
+  });
+}
+function flashRow(el){
+  if(!el||!el.offsetParent||REDUCED_MOTION.matches)return;
+  el.classList.remove('landflash');void el.offsetWidth;el.classList.add('landflash');
+  setTimeout(function(){el.classList.remove('landflash');},1400);
+}
 function doStep(redo,area){
   if(APPLYING)return; // RUNDE 117: es laeuft schon ein Schritt — die Knopf-Handler warten (Queue)
   const s=STACKS[area||TAB],stack=redo?s.r:s.u; // R129: nur das Stapel-Paar des Tabs (Klick-Tab bzw. sichtbarer Tab)
@@ -1656,6 +1679,12 @@ function doStep(redo,area){
   applyStep(u,redo?'redo':'undo').then(function(){
     stack.pop();(redo?s.u:s.r).push(u);
     APPLYING=false;renderUndo();saveUndo(); // R78: auch die Wanderung zwischen den Stapeln sichern
+    // RUNDE 170b (Nutzer): Verschiebe-Schritte (task-move/row-move) zeigen, wohin sie greifen —
+    // die beteiligte Zeile wird zentriert und blinkt kurz (↶ = alte Stelle, ↷ = neue Stelle)
+    if(u.kind==='task-move'||u.kind==='row-move'){
+      const el=document.querySelector('li[data-id="'+u.id+'"]');
+      if(el){centerRowSmooth(el);flashRow(el);}
+    }
   }).catch(function(err){
     APPLYING=false;
     plStatus.textContent=(err&&err.message==='person-in-use')
@@ -2469,6 +2498,14 @@ function initDrag(li,handle,kind){
     // die ueberfahrene Karte traegt nur den Ring und oeffnet erst nach ROW_OPEN_MS Verweilen;
     // die Geister-Box haengt waehrend des Drags am Blatt (body), damit kein Falten sie versteckt.
     let folded=false,candEl=null,openCard=null,dwellTimer=null;
+    // RUNDE 170 (Nutzer-Fund auf dem Handy): Restlaufzeit des Verweil-Zaehlers. Der Kandidat
+    // wechselt auf dem Handy auch ohne bewussten Zug (Auto-Scroll verschiebt die Banden unter
+    // dem Geist; Finger-Drift/Zittern jenseits der toten Zone) — dadurch begann der 800-ms-
+    // Zaehler staendig neu und die Zielkarte oeffnete NIE. Regel: die Laufzeit laeuft als
+    // Faelligkeits-Zeitpunkt (dwellDue) weiter, solange der FINGER netto nahe an der Stelle
+    // bleibt, an der das Verweilen begann (Anker dwellAx/dwellAy, unter 30 px). Ein bewusster
+    // Zug ab 30 px auf eine andere Karte startet volles Verweilen dort neu.
+    let dwellDue=0,dwellAx=0,dwellAy=0;
     let srcCardEl=null; // RUNDE 168: Start-Karte — fuer Zentrierung/Lande-Blink nach dem Drop
     let gx=0,gy=0,ghostX=0,lx=sx,ly=sy,justOn=false;
     // RUNDE 166 (Nutzer): wie bei den Kacheln hebt sich die Zeile schon beim HALTEN des Griffs
@@ -2554,7 +2591,7 @@ function initDrag(li,handle,kind){
     }
     function openCandidate(el){ // RUNDE 165: Verweilen abgelaufen — Zielkarte entfalten, Rest zu
       if(!active)return;
-      dwellTimer=null;
+      dwellTimer=null;dwellDue=0; // RUNDE 170: Laufzeit verbraucht
       foldTo(el);openCard=el;
       buildSeq(); // Faltung/Oeffnen verschiebt die Geometrie — Cache neu aufbauen (Muster R92)
       const c=seqCards.find(function(cc){return cc.el===el;});
@@ -2628,8 +2665,17 @@ function initDrag(li,handle,kind){
       }
       if(hv.el!==candEl){
         candEl=hv.el;markTarget(hv.el); // RUNDE 165: erst nur der Ring — Oeffnen nach Verweilen
+        // RUNDE 170 (Nutzer, Handy): Kandidat-Wechsel OHNE bewussten Zug (Auto-Scroll-Drift,
+        // Zittern jenseits der toten Zone) uebernimmt die RESTLAUFzeit — der Zaehler faellt nie
+        // um. Nur ein echter Zug (Finger netto >= 30 px vom Verweil-Anker entfernt) startet das
+        // Verweilen auf der neuen Karte volllaeufig neu.
         if(dwellTimer)clearTimeout(dwellTimer);
-        dwellTimer=setTimeout(openCandidate,ROW_OPEN_MS,hv.el);
+        const net=Math.abs(lx-dwellAx)+Math.abs(ly-dwellAy);
+        let rem=ROW_OPEN_MS;
+        if(dwellDue>Date.now()&&net<30)rem=dwellDue-Date.now();
+        else{dwellAx=lx;dwellAy=ly;}
+        dwellDue=Date.now()+rem;
+        dwellTimer=setTimeout(openCandidate,rem,hv.el);
       }
       if(openCard===hv.el){ // Ziel ist offen — Einfuegestelle zwischen seinen offenen Zeilen
         const step=insertStep(hv.rows,ghostCx(),gcy,ph,lastMove,lastSide,'y');
@@ -2705,21 +2751,9 @@ function initDrag(li,handle,kind){
     // Bild geraten ist; "Bewegung reduzieren" => alles sofort wie bisher.
     function flashLanded(){
       const q=(kind==='task'?'li.task':'li.it')+'[data-id="'+li.dataset.id+'"]';
-      const el=document.querySelector(q);if(!el||!el.offsetParent)return;
-      el.classList.remove('landflash');void el.offsetWidth;el.classList.add('landflash');
-      setTimeout(function(){el.classList.remove('landflash');},1400);
+      flashRow(document.querySelector(q));    // RUNDE 170b: globaler Helfer (Muster auch fuer ↶/↷)
     }
-    function centerRow(el){
-      const r=el.getBoundingClientRect();
-      const delta=Math.round(r.top+r.height/2-innerHeight/2);
-      if(Math.abs(delta)<8)return;
-      const y0=window.scrollY,y1=Math.max(0,y0+delta),t0=performance.now();
-      requestAnimationFrame(function step(now){
-        const p=Math.min((now-t0)/MS_S,1),e=1-Math.pow(1-p,3);   // ease-out cubic (Muster R87)
-        window.scrollTo(0,Math.round(y0+(y1-y0)*e));
-        if(p<1)requestAnimationFrame(step);
-      });
-    }
+    function centerRow(el){centerRowSmooth(el);} // RUNDE 170b: globaler Helfer
     function up(ev){
       if(ev.pointerId!==id)return;
       if(holdTimer){clearTimeout(holdTimer);holdTimer=null;} // RUNDE 166: kurzes Tippen auf den Griff hebt nie an
