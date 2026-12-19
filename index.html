@@ -3979,7 +3979,11 @@ function longPressCardDrag(card,sel,apply,sepSel){
       // RUNDE 114 (Nebenbei): wurde die Kachel während der 400 ms Haltezeit neu aufgebaut
       // (Realtime-Nachzug oder ein Commit), ist sie abgehängt — Aktivierung dann sauber
       // abbrechen statt mit insertBefore-Fehler im Halbzustand zu stranden.
-      if(!card.parentNode){cancelled=true;return;}
+      // RUNDE 136 (Nebenbei, RUNDE 153 wiederhergestellt): isConnected statt parentNode —
+      // nach Raster-Neubau (innerHTML='') hängt die Kachel samt ihrem alten Elternkasten
+      // ab; parentNode zeigt weiter auf das abgehängte Wrapping und passt, flowHost ist
+      // aber ein frisches Kind → insertBefore-Fehler. isConnected erkennt das sicher.
+      if(!card.isConnected){cancelled=true;return;}
       active=true;
       // RUNDE 82 (82c): Touch-Drags in den PACKLISTEN starben still, sobald der Browser nach
       // der Faltung/Umspaltung (3 Spalten -> 1 Spalte, Karte wird umgehängt) die Geste als
