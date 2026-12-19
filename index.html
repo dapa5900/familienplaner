@@ -629,6 +629,9 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
 /* Runde 72: kurz Akzent-Ring auf einer frisch angelegten/angesprungenen Tageskarte */
 @keyframes newflash{from{box-shadow:0 0 0 2px var(--accent)}to{box-shadow:0 0 0 2px rgba(74,68,60,0)}}
 .day.newflash{animation:newflash 1.2s var(--ez)}
+/* RUNDE 168 (Nutzer): Lande-Blink an der eingefuegten Zeile nach einem Karten-Wechsel — derselbe
+   Akzent-Ring wie die neue Tageskarte; reine Anzeige, kein Klickziel/Undo/DB-Schrieb */
+li.landflash{animation:newflash 1.2s var(--ez)}
 /* RUNDE 82 (82a): Wisch-Feedback — das neue Panel gleitet von der Seite herein, aus der
    gewischt wurde; während des Wischens folgt das aktive Panel gedämpft dem Finger (JS).
    RUNDE 134b (Nutzer: „Der Fade gefällt mir nicht“; RUNDE 152 wiederhergestellt): der
@@ -2466,6 +2469,7 @@ function initDrag(li,handle,kind){
     // die ueberfahrene Karte traegt nur den Ring und oeffnet erst nach ROW_OPEN_MS Verweilen;
     // die Geister-Box haengt waehrend des Drags am Blatt (body), damit kein Falten sie versteckt.
     let folded=false,candEl=null,openCard=null,dwellTimer=null;
+    let srcCardEl=null; // RUNDE 168: Start-Karte — fuer Zentrierung/Lande-Blink nach dem Drop
     let gx=0,gy=0,ghostX=0,lx=sx,ly=sy,justOn=false;
     // RUNDE 166 (Nutzer): wie bei den Kacheln hebt sich die Zeile schon beim HALTEN des Griffs
     // (LP_MS = dieselben 400 ms wie dort) — ein Zug ist nicht mehr noetig. Zug vorher loest den
@@ -2599,6 +2603,9 @@ function initDrag(li,handle,kind){
       }
       if(!folded){ // erstes Verlassen der Start-Karte = Uebersichts-Faltung (R164) — Geometrie neu
         folded=true;openCard=null;
+        // RUNDE 168 (Nutzer): ab dem Loesen aus der Start-Karte verliert der Geist die
+        // Herkunftsfarbe — neutral Off-White, bis der Drop die Ziel-Kachelfarbe bringt
+        li.style.background='var(--card)';
         document.querySelectorAll(sel).forEach(function(el){if(el.offsetParent)el.classList.add('rowfold');});
         buildSeq();
         return;
@@ -2634,6 +2641,7 @@ function initDrag(li,handle,kind){
       // (TAGE/ESSEN vollbreit, LISTEN-Schmalkarte bleibt schmalkartengroß an ihrem Ort).
       const gW=rPre.width,gH=rPre.height,gLeft=rPre.left;
       const cardEl=li.closest(sel);
+      srcCardEl=cardEl;                  // RUNDE 168: Start-Karte merken (Zentrierung/Lande-Blink)
       if(cardEl)li.style.background=getComputedStyle(cardEl).backgroundColor; // Geist im Karten-Ton
       const cs=getComputedStyle(li);
       ph=document.createElement('li');ph.className='rowph';
@@ -2680,6 +2688,29 @@ function initDrag(li,handle,kind){
       else if(ly>window.innerHeight-70)window.scrollBy(0,14);
       posGhost();
     }
+    // RUNDE 168 (Nutzer): Lande-Flow nach einem Drop — die eingefuegte Zeile wird sanft in der
+    // Bildschirmmitte zentriert (eine einzige Ease-out-Bewegung wie beim Nach-oben-Knopf) und
+    // blinkt kurz akzentfarben an; der Modell-Umbau (Commit) ist bis nach der Einlauf-Animation
+    // zurueckgehalten, damit das weiche Nachbarrutschen sichtbar bleibt. Realtime-Nachzug ist
+    // ueber die FLOWS-Registry gesperrt. Nur bei Karten-Wechsel oder wenn die Zeile aus dem
+    // Bild geraten ist; "Bewegung reduzieren" => alles sofort wie bisher.
+    function flashLanded(){
+      const q=(kind==='task'?'li.task':'li.it')+'[data-id="'+li.dataset.id+'"]';
+      const el=document.querySelector(q);if(!el||!el.offsetParent)return;
+      el.classList.remove('landflash');void el.offsetWidth;el.classList.add('landflash');
+      setTimeout(function(){el.classList.remove('landflash');},1400);
+    }
+    function centerRow(el){
+      const r=el.getBoundingClientRect();
+      const delta=Math.round(r.top+r.height/2-innerHeight/2);
+      if(Math.abs(delta)<8)return;
+      const y0=window.scrollY,y1=Math.max(0,y0+delta),t0=performance.now();
+      requestAnimationFrame(function step(now){
+        const p=Math.min((now-t0)/MS_S,1),e=1-Math.pow(1-p,3);   // ease-out cubic (Muster R87)
+        window.scrollTo(0,Math.round(y0+(y1-y0)*e));
+        if(p<1)requestAnimationFrame(step);
+      });
+    }
     function up(ev){
       if(ev.pointerId!==id)return;
       if(holdTimer){clearTimeout(holdTimer);holdTimer=null;} // RUNDE 166: kurzes Tippen auf den Griff hebt nie an
@@ -2714,7 +2745,26 @@ function initDrag(li,handle,kind){
       // RUNDE 121: kein Klick-Blocker nötig — der Klick nach dem Drop geht auf den gemeinsamen
       // Vorfahren von down (Griff) und up (Zeile), also NICHT auf das Label; der Editor öffnet
       // nicht. (Bei Kacheln ist das anders, deshalb gibt es dort den Blocker.)
-      if(wasActive&&target&&target.container)applyDrop(li,kind,target);
+      if(wasActive&&target&&target.container){
+        // RUNDE 168: Karten-Wechsel (oder Zeile aus dem Bild geraten) => sanft zentrieren +
+        // Lande-Blink; Commit (Modell/DB/Umbau) erst nach der Einlauf-Animation (Realtime zu)
+        const cross=!!srcCardEl&&target.container!==srcCardEl;
+        const rr=li.getBoundingClientRect();
+        const offView=rr.top<70||rr.bottom>window.innerHeight-70;
+        if((cross||offView)&&!REDUCED_MOTION.matches){
+          const area=kind==='task'?((srcCardEl&&srcCardEl.dataset.board)?'boards':'days')
+                                  :(kind==='mealitem'?'meals':'pack');
+          const f=flowOpen(area);
+          flashLanded();
+          centerRow(li);
+          setTimeout(function(){
+            flowClose(f);
+            if(!li.isConnected)return;         // zwischenzeitlich umgebaut — kein Doppel-Commit
+            applyDrop(li,kind,target);
+            setTimeout(flashLanded,160);       // Blink ueber den Modell-Umbau hinweg weiterlaufen lassen
+          },MS_S+160);
+        } else applyDrop(li,kind,target);
+      }
     }
     window.addEventListener('pointermove',move);
     window.addEventListener('pointerup',up);
