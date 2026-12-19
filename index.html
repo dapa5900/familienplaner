@@ -639,9 +639,7 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
 /* Nutzer-Menue (Runde 24, umbenannt Runde 41): Popover unter der Wer-Bubble bzw. unter dem Leisten-Icon */
 .pmenu{position:fixed;z-index:60;background:var(--card);border:1px solid #8d8478;border-radius:var(--radius);
   padding:8px;box-shadow:0 6px 18px rgba(0,0,0,.16);font-size:.86rem}
-/* Zuweisungs-Popup (Runde 41): nur die Bubbles nebeneinander, so schmal wie nötig */
-.pmenu.pick{display:flex;align-items:center;gap:10px;padding:10px;min-width:0}
-.pmenu.manage{min-width:150px}
+.pmenu.manage{min-width:150px} /* RUNDE 156: das Zuweisungs-Popup (.pick, nur Bubbles) entfällt — Blasen-Klick schaltet immer direkt durch */
 /* RUNDE 97: Papier-Rueckfrage (Basis = .pmenu) — Title, Note, zwei Knöpfe */
 .pmenu.qpop{width:236px;padding:10px 12px}
 .qtitle{font-weight:650}
@@ -690,8 +688,6 @@ li.draft.ingdraft:hover .draftlabel,li.draft.ingdraft:hover .draftplus{color:var
 .pmenu .phint{display:block;color:var(--muted);font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;padding:2px 4px 6px}
 .prow{display:flex;align-items:center;gap:8px;padding:4px;border-radius:8px}
 .prow:hover{background:var(--bg)}
-.pmenu.pick .prow{padding:0;border-radius:0}
-.pmenu.pick .prow:hover{background:none}
 .prow .nm{flex:1;cursor:pointer;border-radius:3px;padding:1px 3px}
 .prow .nm[contenteditable="true"]{outline:1.5px solid var(--accent);background:var(--card)}
 /* Farbton popup unter der Nutzerzeile (Runde 41: Farb-Wähler hinten entfällt — die Bubble selbst öffnet es) */
@@ -1972,7 +1968,7 @@ function paintChip(chip,p){
   const n=chipNudge(ini);
   if(n.dx||n.dy)sp.style.transform='translate('+n.dx+'px,'+n.dy+'px)';
   chip.appendChild(sp);
-  chip.title=(p.name||'?')+' — Klick: zuweisen · Umschalt+Klick: weiter schalten';
+  chip.title=(p.name||'?')+' — Klick: weiter schalten'; // RUNDE 156: normaler Klick schaltet immer durch (Nutzer-Pflege ueberschreibt unten mit „Klick: Farbton")
 }
 function nextPerson(cur){
   if(!PEOPLE.length)return cur;
@@ -2022,7 +2018,7 @@ function pmenuRowInsert(p){
   PMENU.querySelectorAll('.prow').forEach(function(r){
     if(!ref&&parseInt(r.dataset.ord||'0',10)>(p.ord||0))ref=r;
   });
-  PMENU.insertBefore(personRow(p,null),ref||add);
+  PMENU.insertBefore(personRow(p),ref||add);
 }
 function placeMenu(menu,anchor){
   menu.style.visibility='hidden';document.body.appendChild(menu);
@@ -2031,19 +2027,15 @@ function placeMenu(menu,anchor){
   menu.style.top=(r.bottom+6+h>window.innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+'px';
   menu.style.visibility='';
 }
-function personMenu(anchor,onPick){
+function personMenu(anchor){
+  // RUNDE 156: die Zuweisungs-Variante (Bubble-Pop-up an der Wer-Blase) entfaellt — dieses
+  // Menue ist jetzt ausschliesslich die Nutzer-Pflege unter dem Personen-Knopf der Leiste.
   closePop();closePMenu();closeQPop();closeDishPop(); // RUNDE 97: eine offene Rueckfrage passt nicht zu einem neuen Menue
-  const menu=document.createElement('div');menu.className='pmenu';
-  if(onPick)menu.classList.add('pick');else menu.classList.add('manage');
-  if(!onPick){
-    const hint=document.createElement('span');hint.className='phint';
-    hint.textContent='Nutzer';
-    menu.appendChild(hint);
-  }
-  PEOPLE.forEach(function(p){menu.appendChild(personRow(p,onPick));});
-  // Runde 41: das Menü an einer Zuweisung zeigt nur die Bubbles — Pflege (anlegen, umbenennen,
-  // Farbton, löschen) läuft über den Personen-Button in der Leiste
-  if(onPick){placeMenu(menu,anchor);PMENU=menu;return;}
+  const menu=document.createElement('div');menu.className='pmenu manage';
+  const hint=document.createElement('span');hint.className='phint';
+  hint.textContent='Nutzer';
+  menu.appendChild(hint);
+  PEOPLE.forEach(function(p){menu.appendChild(personRow(p));});
   const add=document.createElement('div');add.className='padd';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const inp=document.createElement('input');inp.placeholder='neuer Name';inp.title='Enter = Person anlegen';
@@ -2061,7 +2053,7 @@ function personMenu(anchor,onPick){
     // neu aufzubauen — beim Blur-Commit (Name getippt, dann sofort Bubble/✕ getroffen) blieb
     // sonst das angetippte Element mitten in der Geste erhalten/verloren. Menue + Fokus bleiben,
     // wo sie sind; das Namensfeld wird nach dem Anlegen NICHT mehr zwangsweise fokussiert.
-    menu.insertBefore(personRow(p,onPick),add);
+    menu.insertBefore(personRow(p),add);
   }
   inp.onkeydown=function(e){
     if(e.key==='Enter'){e.preventDefault();commit();}
@@ -2070,18 +2062,13 @@ function personMenu(anchor,onPick){
   inp.onblur=commit;
   placeMenu(menu,anchor);
   PMENU=menu;
-  if(!onPick){peopleBtn.classList.add('on');inp.focus();} // R131: Nutzer-Menue offen => Leisten-Icon dunkel (Zuweisungs-Popup nicht)
+  peopleBtn.classList.add('on');inp.focus(); // R131: Nutzer-Menue offen => Leisten-Icon dunkel
 }
-function personRow(p,onPick){
+function personRow(p){
   const row=document.createElement('div');row.className='prow';
   row.dataset.pid=p.id;row.dataset.ord=p.ord||0; // RUNDE 97: Undo haengt Zeilen an dieser Stelle wieder ein
   const chip=document.createElement('i');chip.style.cursor='pointer';paintChip(chip,p);
   row.appendChild(chip);
-  if(onPick){  // Zuweisungs-Popup: nur die Bubble — Klick weist zu
-    chip.title=(p.name||'?')+' — Klick: zuweisen';
-    chip.onclick=function(e){e.stopPropagation();onPick(p.id);closePMenu();};
-    return row;
-  }
   // Nutzer-Pflege (Runde 41): Bubble = Farbton, Name antippen = umbenennen, ✕ = löschen
   const nm=document.createElement('span');nm.className='nm';nm.textContent=p.name;
   nm.title='Klicken zum Umbenennen';
@@ -2175,7 +2162,7 @@ function personRow(p,onPick){
   }
   return row;
 }
-peopleBtn.onclick=function(e){e.stopPropagation();personMenu(peopleBtn,null);};
+peopleBtn.onclick=function(e){e.stopPropagation();personMenu(peopleBtn);};
 function loadPeople(){ /* Runde 64: benannt, damit der Live-Sync nachziehen kann */
   sbGet('people?select=id,name,initial,color,ord,hidden&hidden=eq.false&order=ord.asc')
     .then(function(rows){if(rows&&rows.length){PEOPLE=rows;afterFlows('days',renderTasks);}})
@@ -2773,9 +2760,10 @@ function applyDrop(li,kind,target){
 let TASKS=[];
 function paintNoWho(chip){
   // RUNDE 97: ohne Person = leere helle Blase ohne Buchstaben (vorher: stiller Rueckfall auf
-  // Daniel bzw. ein „?"). Blase bleibt klickbar — Tipp oeffnet die Personenauswahl.
+  // Daniel bzw. ein „?"). Blase bleibt klickbar — RUNDE 156: Tipp setzt den ersten Nutzer
+  // (Zyklus-Start), kein Auswahl-Pop-up mehr.
   chip.className='who';chip.removeAttribute('data-tone');chip.textContent='';
-  chip.title='Ohne Person — Tippen zum Zuweisen';
+  chip.title='Ohne Person — Klick: zuweisen';
 }
 function setWho(li,w){
   const chip=li.querySelector('i.who');
@@ -2885,9 +2873,9 @@ function taskRow(tk,doneBlock,isBoard){ // RUNDE 132: isBoard = Zeile hängt an 
     const who=document.createElement('i');
     const wp=personById(li.dataset.who); // RUNDE 97: ohne Person zeichnet paintNoWho die leere helle Blase
     if(wp)paintChip(who,wp);else paintNoWho(who);
-    // Runde 80: bei genau zwei sichtbaren Personen (PEOPLE traegt keine hidden) ist der normale
-    // Klick der Direkt-Wechsel — der Tooltip nennt dann die Aktion, nicht das Pop-up.
-    if(PEOPLE.length===2&&wp)who.title=((personById(li.dataset.who)||wp).name||'?')+' — Klick: weiter schalten';
+    // RUNDE 156 (Nutzer): der normale Klick schaltet UNABHAENGIG von der Personenanzahl in
+    // Listenreihenfolge durch — paintChip/paintNoWho tragen den passenden Tooltip schon, der
+    // R80-Sonderfall (Zwei-Personen-Tooltip / Pop-up ab drei) entfaellt.
     // RUNDE 122 (Umbau RUNDE 118): neuer Task seit dem letzten Besuch dieses Geraets =>
     // farbiger Aussen-Ring (3 px, RUNDE 123i) an der Blase (Ton der Person, ohne Person --faint; CSS .who.isnew).
     // Nach dem R80-Tooltip setzen, sonst ueberschreibt der den Neu-Zusatz
@@ -2903,11 +2891,11 @@ function taskRow(tk,doneBlock,isBoard){ // RUNDE 132: isBoard = Zeile hängt an 
         // neu rendern: nach anderen Aktionen (z.B. Farbton) koennen die Zeilen neu aufgebaut sein
         sbUpsert('tasks',{id:tk.id,who:pid}).then(function(){renderTasks();}).catch(function(){});
       }
-      // Umschalt+Klick = schnell weiter schalten; normaler Klick = Menue —
-      // RUNDE 80: bei genau zwei Personen fuehrt auch der normale Klick direkt weiter (kein Pop-up),
-      // erst ab drei Personen oeffnet das Pop-up die Bubble-Auswahl.
-      if(e.shiftKey||PEOPLE.length<=2)assign(nextPerson(li.dataset.who));
-      else personMenu(who,assign);
+      // RUNDE 156 (Nutzer): der normale Klick schaltet IMMER in Listenreihenfolge durch —
+      // auch ab drei Personen kein Pop-up mehr. Der Zyklus rotiert nur unter den Personen
+      // (leere Blase ⇒ erster Nutzer; „ohne Person" wird nicht durchlaufen — Nutzerentscheid).
+      // Der Kern nextPerson war bisher der Umschalt+Klick-Weg.
+      assign(nextPerson(li.dataset.who));
     };
     ctrls.append(who);
   }
