@@ -149,7 +149,7 @@ curl -X POST ".../rest/v1/items?on_conflict=id" -H ... \
 curl -X POST ".../rest/v1/tasks?on_conflict=id" -H ... \
   -d '{"id":"tk1765700100","day_key":"2026-12-18","label":"Torte für den Kindergeburtstag backen","who":"T"}'
 
-#Tages-Agenda setzen (RUNDE 125; daynotes.info, \n = neue Zeile, [[Text|URL]]-Markup erlaubt)
+#Tages-Infos setzen (RUNDE 125; RUNDE 160 umbenannt, vorher "Tages-Agenda" - Feld daynotes.info unveraendert; \n = neue Zeile, [[Text|URL]]-Markup erlaubt)
 curl -X POST ".../rest/v1/daynotes?on_conflict=day_key" -H ... \
   -d '{"day_key":"2026-12-19","info":"Großeltern-Tag\nNachmittag: [[Kino Toni|https://maps.google.com/?q=Kino+Toni]]"}'
 

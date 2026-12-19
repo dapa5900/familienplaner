@@ -33,8 +33,9 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
   verwenden (Kinder kommen als Zuweisung infrage, wenn sinnvoll). Personenbestände
   hier zu notieren ist entfallen — der Dateistand war nie aktuell.
 - Tageskarten = `daynotes` (ein Tag = eine Karte, `day_key` = ISO-Datum); Inhalte NIE als
-  Titelzusatz, sondern immer als `tasks`. Die Spalte `info` ist die **Tages-Agenda**
-  (RUNDE 125): Prosazeilen, was an dem Tag ansteht (Ankunft/Abreise, wer nicht da ist,
+  Titelzusatz, sondern immer als `tasks`. Die Spalte `info` ist der **Tages-Infos-Block**
+  (RUNDE 125, RUNDE 160 umbenannt — vorher „Tages-Agenda“, Feldname `info` unverändert):
+  Prosazeilen, was an dem Tag ansteht (Ankunft/Abreise, wer nicht da ist,
   Besonderheiten) — `\n` = neue Zeile; abhakbare Aufgaben bleiben immer `tasks`.
 
 ## Planungsregeln (vom Nutzer gesetzt — bei jeder Planung anwenden)

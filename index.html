@@ -3429,7 +3429,7 @@ function agDecorBullets(s){
 }
 function dayAgCal(info,key){
   const dr=DAYS.find(function(d){return d.day_key===key;});
-  return calEvent(info,(dr?dr.title:key)+' — Tagesagenda','');
+  return calEvent(info,(dr?dr.title:key)+' — Tagesinfos',''); // RUNDE 160: Kalender-Vorlage heißt jetzt Tagesinfos
 }
 function attachDayInfo(el,key){
   if(el.contentEditable==='true')return; // laufender Editor wird nie ueber einen Haufen geredert
@@ -3437,7 +3437,7 @@ function attachDayInfo(el,key){
   const info=dr?(dr.info||''):'';
   el.classList.remove('empty');
   if(info){fillLabel(el,agDecorBullets(normBullets(info)),dayAgCal(info,key));el.title='Klicken zum Bearbeiten';} // RUNDE 126i/j: Anzeige mit Bullet-Zeilen + Auto-Bullet je Zeile
-  else{el.textContent='＋ Agenda';el.classList.add('empty');el.title='Klicken — notieren, was an dem Tag ansteht';}
+  else{el.textContent='＋ Infos';el.classList.add('empty');el.title='Klicken — notieren, was an dem Tag ansteht';} /* RUNDE 160 (Nutzer): sichtbarer Name „Agenda“ → „Infos“ (nah am DB-Feld info; kein Daten-/Schema-Wechsel) */
   if(el._agkey===key)return; // Handlers haengen genau einmal je Element
   el._agkey=key;
   let cancelled=false;
@@ -3467,7 +3467,7 @@ function attachDayInfo(el,key){
       // (R126j) sind reines Anzeichen und tauchen nach dem Rückweg automatisch wieder auf.
       const t1=(d1&&d1.title)||key;
       setUndo({kind:'text',table:'daynotes',id:key,col:'info',was:cur,now:v,
-        label:'Agenda „'+t1+'" geändert'});
+        label:'Infos „'+t1+'" geändert'}); // RUNDE 160: sichtbarer Name Agenda → Infos
       sbUpsert('daynotes',{day_key:key,info:v||null},'day_key')
         .then(function(){renderTasks();}).catch(function(){renderTasks();});
     }else renderTasks();
@@ -3595,7 +3595,7 @@ function attachBoardInfo(el,key){
   const info=br?(br.info||''):'';
   el.classList.remove('empty');
   if(info){fillLabel(el,agDecorBullets(normBullets(info)),boardAgCal(info,key));el.title='Klicken zum Bearbeiten';}
-  else{el.textContent='＋ Agenda';el.classList.add('empty');el.title='Klicken — notieren, was zu dem Thema ansteht';}
+  else{el.textContent='＋ Infos';el.classList.add('empty');el.title='Klicken — notieren, was zu dem Thema ansteht';} /* RUNDE 160: likewise „Infos“ */
   if(el._agkey===key)return; // Handlers hängen genau einmal je Element
   el._agkey=key;
   let cancelled=false;
@@ -3622,7 +3622,7 @@ function attachBoardInfo(el,key){
       if(b1)b1.info=v||null;
       const t1=(b1&&b1.title)||key;
       setUndo({kind:'text',table:'boards',id:key,col:'info',area:'boards',was:cur,now:v,
-        label:'Agenda „'+t1+'" geändert'});
+        label:'Infos „'+t1+'" geändert'}); // RUNDE 160: sichtbarer Name Agenda → Infos
       sbUpsert('boards',{id:key,info:v||null})
         .then(function(){renderBoards();}).catch(function(){renderBoards();});
     }else renderBoards();
