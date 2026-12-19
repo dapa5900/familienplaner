@@ -497,15 +497,15 @@ li.draft input.draftinput::placeholder,.irowdraft input.draftinput::placeholder{
 /* Placeholder/Text der Entwurfszeile startet exakt in der Label-Spalte (Runde 50: neues Raster) */
 li.draft input.draftinput{padding-left:3px} /* Placeholder startet auf der Task-Textkante: Zeile bei 66 + 3 = 69 */
 li.draft input.draftinput:focus,.irowdraft input.draftinput:focus{outline:none;border-color:var(--accent);background:var(--card)}
-/* RUNDE 138 (Nutzer, Screenshot: „Rein in neuer Task, Text verschwindet und Plus wird direkt zu
-   Kasten — sonst verwirrend wenn zweimal dasselbe da steht"): die AKTIVE Entwurfszeile sieht aus
-   wie eine echte Zeile — Platzhalter unsichtbar und das ＋ wird zum leeren Abhak-Kaestchen in
-   exakt der Geometrie von .cb (16 px, Radius 4, 1,5 px Rand; in getoenter Kachel wie dort der
-   volle Ton ueber --cbs). Die Klasse draftactive setzt das Bauprinzip bei Fokus/Blur.
-   Die folgende Stapel-Zeile behaelt ＋ + Platzhalter — sie ist die einzige "Neu"-Markierung.
-   Das ＋-Zeichen bleibt im Kasten (nur transparent): die Geraet-Ausrichtung (Block 2) misst
-   unveraendert die Glyphe, der Kasten erbt ihre sub-px-Feinlage wie das ＋. */
-li.draft.draftactive>span.draftplus{border:1.5px solid var(--cbs,#d6d3d1);border-radius:4px;color:transparent}
+/* RUNDE 138 + RUNDE 148 (Nutzer, Keep-Vorbild: „der leere Task ist schon ein Kästchen, da
+   steht nichts drin“): die Entwurfszeile sieht IMMER aus wie eine echte Zeile — das leere
+   Abhak-Kaestchen in exakt der Geometrie von .cb (16 px, Radius 4, 1,5 px Rand; in getoenter
+   Kachel wie dort der volle Ton ueber --cbs) statt des nackten ＋; die AKTIVE Zeile blendet
+   zusaetzlich den Platzhalter aus. Das ＋-Zeichen bleibt im Kasten (nur transparent): die
+   Geraet-Ausrichtung (Block 2) misst unveraendert die Glyphe, der Kasten erbt ihre
+   sub-px-Feinlage wie das ＋. Ausnahme: die Zutaten-Entwurfszeile (ingdraft, kein Schreibfeld,
+   oeffnet den Popper) behaelt ihr nacktes ＋. */
+li.draft:not(.ingdraft)>span.draftplus{border:1.5px solid var(--cbs,#d6d3d1);border-radius:4px;color:transparent}
 li.draft.draftactive input.draftinput::placeholder{color:transparent}
 /* (Runde 39: der eigene "off"-Zustand des ✓ ist entfallen — ohne erledigte Eintraege ist das Feld unsichtbar) */
 /* Controls rechts (Runde 50): gleiche Abstaende wie links — 10px Text->Chip (li-gap), 10px Chip->✕, ~10px ✕->Kartenrand */
@@ -634,8 +634,6 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
    Einblenden, Motion-Token, kein Overshoot, keine Raus-Animation, reduzierte Bewegung aus).
    Die Animation sitzt am Zeilenkasten — die Subpixel-Feinlage des ＋ (Align-Block 2) am inneren
    Span bleibt davon unberuehrt; der Ausrichtungs-Nachzug laeuft nach der Animation nach. */
-li.draft.draftstack{animation:popin var(--ms-s) var(--ez)}
-@media (prefers-reduced-motion:reduce){li.draft.draftstack{animation:none}}
 /* RUNDE 82: kurzer Statushinweis unten mittig (z.B. „Tag existiert schon", „nichts rückgängig")
    — Blatt-Optik wie die Popper, selbstverschwindend, Klick-durchlässig */
 .fstatus{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:70;
@@ -1822,24 +1820,17 @@ document.addEventListener('pointerdown',function(e){
   const box=(u.el.closest&&u.el.closest('.pmenu,.calpop,.swatches,.dpop'))||u.el;
   if(box.contains(e.target)){ABORT=null;return;} // innerhalb der aktiven UI: ganz normal
   // RUNDE 141 (Nutzer: „Tastatur geht immer noch weg“): trifft der DRUCK eine Entwurfszeile oder
-  // -karte und ist das aktive Feld selbst ein Entwurfsfeld, ist das KEIN Abbruch. RUNDE 147
-  // (Nutzer-Handy: „beim ersten Abtippen verschwindet die Tastatur sofort“): auf Android feuern
-  // mousedown/click ERST nach dem Loslassen — der Fokus ueber den Zeilen-mousedown-Handler kam
-  // dort zu spaet, die Tastatur wurde beim Aufsetzen des Fingers eingezogen (und kam mit der
-  // Chrome-Autofill-Leiste zurueck). Jetzt setzt DIESE Stelle den Fokus selbst — synchron am
-  // pointerdown. Der Rausfokus des alten Feldes legt wie üblich an; für alles andere (Kartenköpfe,
-  // Popper, andere Kacheln, Rausklick ins Leere) gilt der Abbruch-Wächter unverändert (R82).
+  // -karte und ist das aktive Feld selbst ein Entwurfsfeld, ist das KEIN Abbruch. RUNDE 148
+  // (Nutzer-Handy: „erster Tipp tut nichts, zweiter nötig“): der 147-Eingriff (preventDefault +
+  // programmatisches Fokussetzen am pointerdown) quittiert Android mit „Tastatur bleibt zu“ —
+  // ersatzlos zurückgebaut. Das Feld füllt ohnehin die ganze Textfläche der Zeile: der Tipp
+  // trifft es NATIV (wie in anderen Apps), der Rausfokus des alten Feldes legt wie üblich an.
+  // Für alles andere (Kartenköpfe, Popper, andere Kacheln, Rausklick ins Leere) gilt der
+  // Abbruch-Wächter unverändert (R82).
   if(u.kind==='field'&&u.el.classList&&u.el.classList.contains('draftinput')&&
      e.target.closest&&e.target.closest('li.draft,.info.listdraft,.info.boarddraft,.info.irowdraft')){
-    const dEl=e.target.closest('li.draft,.info.listdraft,.info.boarddraft,.info.irowdraft');
     FOCDRAFT=Date.now();          // Kette: der Nachfokus des Nachbaus ist gewollt (refocusAllowed)
-    ABORT=null;
-    const di=dEl.querySelector('input.draftinput');
-    if(di&&di!==document.activeElement){
-      e.preventDefault();                      // keine Auswahl/kein Blinken, kein zweiter Fokus-Pfad
-      try{di.focus({preventScroll:true});}catch(err){}   // der Dritte-Satz (revealField) ist der einzige Scroll
-    }
-    return;
+    ABORT=null;return;
   }
   ABORT={kind:u.kind,el:u.el,box:box,t:Date.now()};
   // RUNDE 83: der Abdruck selbst soll GAR nichts auslösen — preventDefault am pointerdown
@@ -2360,43 +2351,25 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
   li.append(sp,pl,inp);
   // Reinklicken irgendwo in die Zeile = Fokus ins Feld (Placeholder verschwindet beim ersten Tippzeichen)
   li.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus({preventScroll:true});}}); // RUNDE 140
-  // RUNDE 136 (Nutzer: „darunter auch schon wieder das neue Feld, sonst blockiert der letzte
-  // Eintrag"): im aktiven Entwurfsfeld erscheint SOFORT darunter eine zweite leere Entwurfs-
-  // zeile — nach dem Speichern (Enter wie Rausklick) ist das nächste Feld schon da bzw. der
-  // Nachfokus trifft es. Nie DB-Schrieb (leer), kein Drop-Ziel (draft-Regel), keine Realtime-
-  // Sperre (leere Entwürfe sperren nicht), pro Anlage bleibt ein Undo-Schritt.
-  let stack=null;
-  function dropStack(){if(stack){stack.remove();stack=null;}}
-  inp.addEventListener('focus',function(){
-    li.classList.add('draftactive'); // RUNDE 138: aktive Zeile = Kasten-Look, Platzhalter aus
-    if(stack||li.classList.contains('draftstack'))return; // Zusatzzeile selbst stappelt nicht weiter
-    const s=buildDraftRow(ul,rowClass,placeholder,onCommit);
-    s.classList.add('draftstack');
-    stack=s;
-    li.parentNode.insertBefore(s,li.nextSibling); // buildDraftRow haengt unten an — direkt hinter die aktive Zeile
-    // RUNDE 140: die Zeile gleitet ein (CSS popin) — das Geraet-Nachmessen (alignInkCenters misst
-    // Bildschirm-Kaesten) wuerde mitten in der Bewegung falsche Subpixel sehen, also nachziehen,
-    // sobald die Animation durch ist (Dauer = Motion-Token + Luft).
-    setTimeout(function(){alignSoon(s);},MS_S+140);
-  });
-  function commit(){
+  // RUNDE 138: aktive Zeile = Kasten-Look, Platzhalter aus.
+  inp.addEventListener('focus',function(){li.classList.add('draftactive');});
+  // RUNDE 148 (Nutzer: „zwei leere Tasks uebereinander — Keep macht das besser"): die zweite
+  // Entwurfs-Zusatzzeile aus Runde 136 entfaellt. Enter legt an und das FELD BLEIBT: die neue
+  // Zeile wird direkt ueber die Entwurfszeile eingebettet, das Feld geleert und bleibt fokussiert
+  // (onCommit mit stay=1 baut nicht neu — Tastatur schliesst nie, kein Nachfokus-Programm-Fokus,
+  // keine zwei leeren Zeilen). Nur der Blur-Commit (Rausklik) fahrt weiter den normalen
+  // Nachbau-Weg. Nie DB-Schrieb (leer), kein Drop-Ziel (draft-Regel), pro Anlage ein Undo-Schritt.
+  function commit(viaEnter){
     const v=inp.value.trim();
-    if(!v){ // leer: nie DB-Schrieb; Zusatzzeile bleibt, wenn der Nutzer schon in ihr tippt
-      // RUNDE 138: blur feuert VOR dem neuen Fokus — die Entscheidung um einen Tick verschieben,
-      // sonst verschwindet ausgerechnet die Folgezeile, die der Nutzer gerade antippen wollte
-      const s=stack;
-      setTimeout(function(){if(stack===s&&!(s&&s.contains(document.activeElement)))dropStack();},0);
-      return;
-    }
-    dropStack(); // die eigentliche Entwurfszeile kommt beim Nachbau zurück (bzw. wird fokussiert)
+    if(!v)return;                       // leer: nie DB-Schrieb, kein Nachbau, kein Schritt
     inp.value='';
-    onCommit(v);
+    onCommit(v,viaEnter===true?1:0,li);
   }
   inp.addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();FOCDRAFT=Date.now();commit();} // RUNDE 140: Enter = „weiter tippen" — der Nachfokus des Nachbaus ist gewollt (die Abbruch-Bremse aus Runde 83 wuerde ihn sonst schlucken)
+    if(e.key==='Enter'){e.preventDefault();FOCDRAFT=Date.now();commit(true);} // RUNDE 148: Enter = „weiter tippen" im selben Feld
     else if(e.key==='Escape'){inp.value='';}
   });
-  inp.addEventListener('blur',function(){li.classList.remove('draftactive');commit();}); // RUNDE 138: ＋/Platzhalter zurueck
+  inp.addEventListener('blur',function(){li.classList.remove('draftactive');commit(false);});
   ul.appendChild(li);alignSoon(li); // RUNDE 115: ＋-Mittellinie gegen Platzhaltertext (Geraet)
   return li;
 }
@@ -3535,7 +3508,7 @@ function renderTasks(){
       .sort(function(a,b){return a.ord-b.ord;});
     offen.forEach(function(t){t.past=past;ul.appendChild(taskRow(t,false));});
     // Standige Entwurfszeile direkt nach den offenen Tasks (vor dem Erledigt-Block)
-    const dft=buildDraftRow(ul,'task','Neuer Task',function(label){
+    const dft=buildDraftRow(ul,'task','Neuer Task',function(label,stay,li){
       let maxord=0;TASKS.forEach(function(x){if(x.day_key===key&&x.ord>maxord)maxord=x.ord;});
       const tk={id:newId('tk'),day_key:key,label:label,done:false,who:'D',ord:maxord+1,hidden:false,past:past};
       // optimistisch: Zeile sofort da, naechste leere Zeile fokussiert; DB-Schreibvorgang laeuft im Hintergrund
@@ -3543,7 +3516,12 @@ function renderTasks(){
       mineAdd(tk.id); // RUNDE 123c: eigene Anlage — dieser Geraet sieht dafuer nie den Neu-Ring
       setUndo({kind:'create',table:'tasks',id:tk.id,
         row:{id:tk.id,day_key:key,label:label,done:false,who:'D',ord:tk.ord,hidden:false},label:'Task „'+label.slice(0,40)+'" anlegen'});
-      PENDINGFOCUS=key;renderTasks();
+      if(stay&&li&&li.parentNode){
+        // RUNDE 148 (Keep-Weg bei Enter): kein Nachbau — die neue Zeile wandert direkt vor die
+        // Entwurfszeile, das Feld bleibt fokussiert (Tastatur schliesst nie, kein Programm-Fokus).
+        const re=taskRow(tk,false);ul.insertBefore(re,li);alignSoon(re);
+        const dbtn=head.querySelector('button.del');if(dbtn)dbtn.title=dayDelTitle(key);
+      }else{PENDINGFOCUS=key;renderTasks();}
       sbUpsert('tasks',{id:tk.id,day_key:key,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
         .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderTasks();});
     });
@@ -3902,7 +3880,7 @@ function boardCard(b){
   const offen=TASKS.filter(function(t){return t.day_key===b.id&&!t.hidden&&!t.done;})
     .sort(function(a,b2){return a.ord-b2.ord;});
   offen.forEach(function(t){t.past=false;ul.appendChild(taskRow(t,false,true));}); // R132: board-Kontext (undo-Bereich + Ablage)
-  const dft=buildDraftRow(ul,'task','Neuer Task',function(label){
+  const dft=buildDraftRow(ul,'task','Neuer Task',function(label,stay,li){
     let maxord=0;TASKS.forEach(function(x){if(x.day_key===b.id&&x.ord>maxord)maxord=x.ord;});
     const tk={id:newId('tk'),day_key:b.id,label:label,done:false,who:'D',ord:maxord+1,hidden:false,past:false};
     // optimistisch: Zeile sofort da, nächste leere Zeile fokussiert; DB-Schrieb im Hintergrund
@@ -3910,7 +3888,10 @@ function boardCard(b){
     mineAdd(tk.id); // R123c: eigene Anlage — dieser Gerät sieht nie den Neu-Ring
     setUndo({kind:'create',table:'tasks',area:'boards',id:tk.id,
       row:{id:tk.id,day_key:b.id,label:label,done:false,who:'D',ord:tk.ord,hidden:false},label:'Task „'+label.slice(0,40)+'" anlegen'});
-    PENDINGFOCUS=b.id;renderBoards();
+    if(stay&&li&&li.parentNode){
+      // RUNDE 148 (Keep-Weg bei Enter): einbetten statt Nachbau — Feld bleibt fokussiert.
+      const re=taskRow(tk,false,true);ul.insertBefore(re,li);alignSoon(re);
+    }else{PENDINGFOCUS=b.id;renderBoards();}
     sbUpsert('tasks',{id:tk.id,day_key:b.id,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
       .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderBoards();});
   });
@@ -4133,7 +4114,9 @@ function longPressCardDrag(card,sel,apply,sepSel){
     let liveSrc=null,liveSwap=null,homeNext=null; // RUNDE 104 (ESSEN): Live-Tausch-Vorschau
     let dwellTimer=null,dwellDay=null;           // RUNDE 135c: Verweil-Timer fuer den Lebenstausch
     const wrap=card.closest('.packlist,.infolist,.meallist')||card.parentNode; /* Raster-Container (Runde 72: Packkarten liegen in .packcol-Spalten; RUNDE 94: ESSEN in .meallist) */
-    const flipSel=sepSel?sel+','+sepSel+',.mealdraft,.dragph':sel+',.dragph'; // FLIP folgt dem Fluss (RUNDE 94 inkl. Trenner/Entwürfe)
+    const flipSel=sepSel?sel+','+sepSel+',.mealdraft,.dragph':sel+',.dragph'; // FLIP folgt dem Fluss (RUNDE 94 inkl. Trenner/Entwürfe).
+    // RUNDE 148: Die Tageskoepfe bleiben zwar drin (damit das Falt-Umbauen beim Greifen weich bleibt) —
+    // waehrend des Zugs bewegen sie sich dank der Zonen-Anker (pinUpdate) nie, ihre FLIP-Differenz ist 0.
     // RUNDE 93 (Nutzer-Rueckmeldung auf 92): der Geist folgt WIEDER dem Finger — greifpunktgenau
     // unter dem Zeiger (gx/gy, in den gefalteten Geistkasten geklemmt wie in RUNDE 83). Die
     // Anker-Variante aus 92 (Geist an der gefalteten Heim-Position, nur relatives Delta) war
@@ -4324,8 +4307,16 @@ function longPressCardDrag(card,sel,apply,sepSel){
         for(let k=s;k<e;k++){
           const el=kids[k];
           if(el===ph||el===card)continue;
-          if(el.classList.contains('mealdraft')||(el.classList.contains('info')&&el.dataset.meal))
-            el.style.display=hasPh?'none':'';
+          if(el.classList.contains('mealdraft')||(el.classList.contains('info')&&el.dataset.meal)){
+            const want=hasPh?'none':'';
+            // RUNDE 148 (Nutzer: „die Getauschten gleiten nicht mehr hin, die springen da
+            // hin und es hakelt"): wer ausgeblendet wird, merkt sich seine letzte sichtbare
+            // Stelle (dokumentfest — Rand-Auto-Scroll verschiebt nur Viewport-Werte). Beim Tausch
+            // startet die FLIP-Gleitung von dort: der Verdraengte wandert sichtbar an die
+            // Heimstelle statt hinzuenspringen.
+            if(want==='none'&&el.style.display!=='none')el._lpRect={l:rectOf(el).l,t:rectOf(el).t};
+            el.style.display=want;
+          }
         }
         // Aktuelle Spannweite der Zone (Layout-Box, transform-frei; die gezogene fixed-Kachel
         // traegt nicht bei). RUNDE 146 Fix: der eigene (alt gesetzte) Ausgleich steckt IN der
@@ -4452,7 +4443,13 @@ function longPressCardDrag(card,sel,apply,sepSel){
     function flipCapture(){
       flipOld=new Map();
       wrap.querySelectorAll(flipSel).forEach(function(el){
-        if(el.style&&el.style.display==='none')return; // RUNDE 146: ausgeblendete Zone-Slots messen 0 — nicht erfassen
+        if(el.style&&el.style.display==='none'){
+          // RUNDE 148: ausgeblendete Zone-Slots messen 0 — aber ihre gemerkte letzte sichtbare
+          // Stelle (_lpRect aus pinUpdate) zaehlt als Vorher-Position: der Tausch-Verdraengte
+          // gleitet von seiner alten Stelle los statt hinzuenspringen.
+          if(el._lpRect)flipOld.set(el,{x:el._lpRect.l-window.scrollX,y:el._lpRect.t-window.scrollY});
+          return;
+        }
         const r=el.getBoundingClientRect();flipOld.set(el,{x:r.left,y:r.top});
       });
     }
@@ -4608,14 +4605,17 @@ function packCard(l){
     .sort(function(a,b){return (a.ord||0)-(b.ord||0);}); // RUNDE 103 Fix: nach ord rendern, nicht Array-Reihenfolge
   its.forEach(function(it){ul.appendChild(itemRow(it,false));});
   // Standige Entwurfszeile direkt nach den offenen Punkten (vor dem Erledigt-Block)
-  const dft=buildDraftRow(ul,'it','Neuer Punkt',function(label){
+  const dft=buildDraftRow(ul,'it','Neuer Punkt',function(label,stay,li){
     let maxord=0;PL_ITEMS.forEach(function(i){if(i.list_id===l.id&&i.ord>maxord)maxord=i.ord;});
     const id=newId('i');
     const zeile={id:id,list_id:l.id,label:label,qty:1,ord:maxord+1,done:false,hidden:false};
     // optimistisch: Zeile sofort da, naechste leere Zeile fokussiert; DB-Schreibvorgang laeuft im Hintergrund
     PL_ITEMS.push(zeile);
     setUndo({kind:'create',table:'items',id:id,row:zeile,label:'Punkt „'+label.slice(0,40)+'" anlegen'});
-    PENDINGFOCUS=l.id;renderPack();
+    if(stay&&li&&li.parentNode){
+      // RUNDE 148 (Keep-Weg bei Enter): einbetten statt Nachbau — Feld bleibt fokussiert.
+      const re=itemRow(zeile,false);ul.insertBefore(re,li);alignSoon(re);
+    }else{PENDINGFOCUS=l.id;renderPack();}
     sbUpsert('items',{id:id,list_id:l.id,label:label,qty:1,ord:maxord+1,done:false,hidden:false})
       .catch(function(){
         PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==id;});
