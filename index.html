@@ -465,6 +465,15 @@ body.show-past .day.past.hiddenday:not(.aged){display:block}
 .lbtn.cbtn[data-tone="mint"]{background:linear-gradient(90deg,var(--smint) 0 50%,var(--cmint) 50% 100%)}
 .lbtn.cbtn[data-tone="sky"]{background:linear-gradient(90deg,var(--ssky) 0 50%,var(--csky) 50% 100%)}
 .lbtn.cbtn[data-tone="violet"]{background:linear-gradient(90deg,var(--sviolet) 0 50%,var(--cviolet) 50% 100%)}
+/* RUNDE 157 (Nutzer-Wunsch): in getoenten Kacheln bekommen auch das Klapp-Caret-Kaestchen und das
+   Kopf-✕-Kaestchen Hintergrund UND Rand im vollen Ton der Kachel (--cbs — dieselbe Variable, die
+   schon den Rand des Farb-Wehl-Kaestchens (R125) und der offenen Abhak-Kaestchen (R61) steuert).
+   Die drei Kopf-Kaestchen stehen damit einheitlich im Ton. Ohne Farbton bleibt alles wie bisher
+   (Off-White-Flaeche, Rand #8d8478). Die inneren Zeichen (Chevron, ✕) bleiben dunkel; Hover dunkelt
+   den Rand wie bisher (deshalb die eigene :hover-Regel — die Ton-Regel ist spezifischer). */
+.day[data-color] .dayhead .caret,.day[data-color] .dayhead button.del,
+.info[data-color] .packhead .caret,.info[data-color] .packhead button.del{background:var(--cbs);border-color:var(--cbs)}
+.day[data-color] .dayhead button.del:hover,.info[data-color] .packhead button.del:hover{border-color:var(--ink)}
 /* Fusszeilen-✓ (Runde 39, dezenter Ton Runde 42): festes 17x17-Feld, das in jedem Fall stehen bleibt —
    die Karte springt nie und der Abstand nach unten bleibt gleich.
    Ohne erledigte Eintraege: kein Zeichen, kein Rand (das Feld ist schlicht unsichtbar).
