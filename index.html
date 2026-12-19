@@ -115,10 +115,11 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
    unterscheidbar): dezentes "SPIEL"-Schildchen am rechten Ende der Aktions-Reihe — entsteht NUR
    im Spielmodus (?spiel=1), auf der echten Seite existiert es nicht. Look wie die unausgewaehlten
    Tabs/Buttons (Off-White-Flaeche, 2px-Ring, 1px-Aussenlinie, Radius --radius), Text in --muted */
-.playtag{height:32px;display:inline-flex;align-items:center;padding:0 10px;background:var(--card);
+.playtag,.animtag{height:32px;display:inline-flex;align-items:center;padding:0 10px;background:var(--card);
 color:var(--muted);border:2px solid var(--card);border-radius:var(--radius);
 box-shadow:0 0 0 1px rgba(43,40,35,.45);font-size:.62rem;letter-spacing:.14em;
 text-transform:uppercase;font-weight:650;cursor:default}
+.animtag{font-size:.56rem;letter-spacing:.08em;text-transform:none} // RUNDE 179: Mess-Chip (&anim=1) — gleiche Optik, kleiner
 @media (max-width:640px){.playtag{margin-left:auto}}
 @media (min-width:641px){.playtag{order:6}} // Desktop-Icon-Reihenfolge (R71) per flex-order: das Schild bleibt am rechten Ende
 /* Aktions-Buttons wie die unausgewaehlten Tabs (Runde 34): Aussenlinie + Off-White-Ring + Off-White-Flaeche */
@@ -842,6 +843,29 @@ if(PLAY){
       st.removeItem=function(k){return rm(P+k);};
     });
   })();
+}
+// ===== RUNDE 179 (Nutzer 19.12.: die Undo-Choreografie scheint auf dem Handy nie zu starten):
+// Diagnose-Chip am Adressanhang &anim=1 — REINES ANZEICHEN, kein Einfluss auf Modell, DB oder
+// Animationen. In der Leiste sitzt ein Schildchen mit Build-Marker + Geräteeinstellung; nach
+// jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
+// warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
+const ANIMDBG=/[?&]anim=1/.test(location.search);
+const BUILD_TAG='B179';
+let _animGrp='';
+function animState(){return BUILD_TAG+' · Gerät '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+MS_S+'/'+CENTER_MS+'ms';}
+function animNote(txt){
+  if(!ANIMDBG||!animTagEl)return;
+  animTagEl.textContent=BUILD_TAG+' · '+(txt||'');
+  animTagEl.title=animState();
+  clearTimeout(animTagEl._t);
+  animTagEl._t=setTimeout(function(){animTagEl.textContent=animState();},8000);
+}
+let animTagEl=null;
+if(ANIMDBG){
+  animTagEl=document.createElement('span');
+  animTagEl.className='animtag';
+  const bi=document.querySelector('.baricons');
+  if(bi)bi.appendChild(animTagEl);else animTagEl=null;
 }
 // ===== Grundlagen =====
 const pastBtn = document.getElementById('toggle-past');
@@ -1825,17 +1849,19 @@ function fstatus(msg){
 // wahrnehmbarer Ruck. Eigene Konstante: nachjustieren = nur diese Zeile.
 const CENTER_MS=280;
 function centerRowSmooth(el){
-  if(!el||!el.offsetParent)return;
+  const grp=_animGrp;_animGrp='';               // Gruppe beim Aufruf abfangen (der Roll-Abschluss läuft später)
+  if(!el||!el.offsetParent){if(ANIMDBG)animNote((grp||'zentrieren')+': Zeile nicht sichtbar');return;}
   const r=el.getBoundingClientRect();
   const delta=Math.round(r.top+r.height/2-innerHeight/2);
-  if(Math.abs(delta)<8)return;                       // liegt schon mittig — keine Bewegung
+  if(Math.abs(delta)<8){if(ANIMDBG)animNote((grp||'zentrieren')+' · kein Rollen (schon mittig)');return;}
   const y0=window.scrollY,y1=Math.max(0,y0+delta);
-  if(REDUCED_MOTION.matches){window.scrollTo(0,y1);return;}
+  if(REDUCED_MOTION.matches){window.scrollTo(0,y1);if(ANIMDBG)animNote((grp||'zentrieren')+' · rollen '+(y1-y0)+'px (sofort)');return;}
   const t0=performance.now();
   requestAnimationFrame(function step(now){
     const p=Math.min((now-t0)/CENTER_MS,1),e=1-Math.pow(1-p,3);   // ease-out cubic (Muster R87)
     window.scrollTo(0,Math.round(y0+(y1-y0)*e));
     if(p<1)requestAnimationFrame(step);
+    else if(ANIMDBG)animNote((grp||'zentrieren')+' · rollen '+(y1-y0)+'px/'+Math.round(now-t0)+'ms');
   });
 }
 function flashRow(el){
@@ -2089,13 +2115,14 @@ function doStep(redo,area){
       renderUndo();
     });
   };
-  if(!el0){run();return;}
+  if(!el0){if(ANIMDBG)animNote((REDUCED_MOTION.matches?'Gerät reduziert — Choreo aus':'ohne Choreo: Anker fehlt')+' · '+(u.kind||'?'));run();return;}
   const f=flowOpen(flowArea(area||TAB)); // R127: Realtime-Nachzug/Lader halten sich heraus
   APPLYING=true;                         // Choreografie = ein laufender Schritt (R117-Queue)
   if(out){
     // Entfernen: erst sanft zentrieren (R178: volle CENTER_MS abwarten — der Sprung soll als
     // eigene Bewegung sichtbar sein), dann an Ort und Stelle ausblenden (delarm/delgo),
     // Nachbarn gleiten in die Lücke; der sichtbare Umbau folgt nach dem Fade
+    if(ANIMDBG)_animGrp='entfernen';
     delNodes=[el0];
     centerRowSmooth(el0);
     setTimeout(function(){
@@ -2117,9 +2144,10 @@ function doStep(redo,area){
     // Stelle festgehalten; zuerst rollt die Seite sanft zur betroffenen Stelle (CENTER_MS —
     // man sieht, WO etwas passiert), dann öffnet eine Bewegung die Lücke, zuletzt fadet das
     // Neue ein. Liegt die Stelle schon mittig, entfällt die Wartezeit.
+    if(ANIMDBG)_animGrp='einsetzen';
     run(function(){
       const el=PERSON?personRowEl(u):undoEl(u);
-      if(!el||!el.parentNode){flowClose(f);return;}
+      if(!el||!el.parentNode){if(ANIMDBG){animNote('einsetzen: Zeile/Kachel nicht gefunden');_animGrp='';}flowClose(f);return;}
       inFadeStart(el,cards?'card':(PERSON?'menu':'row'));     // von Anfang an unsichtbar
       const r=el.getBoundingClientRect();
       const delta=Math.round(r.top+r.height/2-innerHeight/2);
@@ -2140,6 +2168,7 @@ function doStep(redo,area){
     // Verschieben: kein Blink — die beteiligte Zeile/Karte gleitet von der alten zur neuen
     // Stelle (↶ = alte Stelle, ↷ = neue Stelle). R177b: Zentrieren NUR wenn das Ziel beim
     // Blatt liegt — sonst bleibt es bei der EINEN Bewegung (weniger Gleichzeitigkeit).
+    if(ANIMDBG)_animGrp='verschieben';
     run(function(){
       if(snapC)slideCards(sel,snapC);else slideHosts(snapH);
       setTimeout(function(){
@@ -2152,6 +2181,7 @@ function doStep(redo,area){
     return;
   }
   // Text: Zentrieren + kurzer Akzent-Blink, kein Gleiten
+  if(ANIMDBG){_animGrp='text';animNote('text · Zentrieren + Blink');}
   run(function(){
     const el=PERSON?personRowEl(u):undoEl(u);
     if(el&&el.parentNode){centerRowSmooth(el);flashRow(el);}
@@ -6240,6 +6270,7 @@ loadMeals(); // RUNDE 94: Essensplanung
 loadDishes(); // RUNDE 106: Gerichtsbibliothek (Selection-Popper am leeren Tag)
 loadIngredients(); // RUNDE 124: Zutaten-Vorrat (Selection-Popper an der Zutaten-Entwurfszeile)
 loadBoards(); // RUNDE 132: Themen-Kacheln des TASKS-Tabs
+if(ANIMDBG&&animTagEl){animTagEl.textContent=animState();window.__animdbg={note:animNote};} // RUNDE 179: Starttext des Mess-Chips (erst nach REDUCED_MOTION/MS_S-Deklaration sicher)
 
 // ===== Live-Sync (Runde 64): Supabase Realtime per handgeschriebenem WebSocket — kein CDN, kein Fremdcode.
 // Aenderungen anderer Geraete ziehen den betroffenen Bereich nach (300 ms gedampft, pro Tabelle gefuehrt).
