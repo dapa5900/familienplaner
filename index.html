@@ -2467,6 +2467,14 @@ function initDrag(li,handle,kind){
     // die Geister-Box haengt waehrend des Drags am Blatt (body), damit kein Falten sie versteckt.
     let folded=false,candEl=null,openCard=null,dwellTimer=null;
     let gx=0,gy=0,ghostX=0,lx=sx,ly=sy,justOn=false;
+    // RUNDE 166 (Nutzer): wie bei den Kacheln hebt sich die Zeile schon beim HALTEN des Griffs
+    // (LP_MS = dieselben 400 ms wie dort) — ein Zug ist nicht mehr noetig. Zug vorher loest den
+    // Drag weiterhin sofort aus (move()); Loslassen ohne Bewegung = Drop an Ort und Stelle,
+    // seqSame sorgt dafuer, dass dabei kein Undo-Schritt entsteht.
+    let holdTimer=setTimeout(function(){
+      holdTimer=null;
+      if(!active){activate();justOn=true;}  // Aufnehmen ohne Zug — erste Bewegung sortiert nicht ein
+    },LP_MS);
     function rectOf(el){ // Layout-Kasten (offset-Aufstieg): ignoriert FLIP-Transforms, dokumentrelativ
       let x=0,y=0,n=el;
       while(n){x+=n.offsetLeft;y+=n.offsetTop;n=n.offsetParent;}
@@ -2660,6 +2668,7 @@ function initDrag(li,handle,kind){
       lx=ev.clientX;ly=ev.clientY;
       if(!active){
         if(Math.abs(lx-sx)<8&&Math.abs(ly-sy)<8)return;
+        if(holdTimer){clearTimeout(holdTimer);holdTimer=null;} // RUNDE 166: Zug vor der Haltezeit = sofortiger Drag
         activate();justOn=true;
       }
       if(justOn){justOn=false;return;} // beim Aufnehmen wird nicht einsortiert (Muster R61)
@@ -2673,6 +2682,7 @@ function initDrag(li,handle,kind){
     }
     function up(ev){
       if(ev.pointerId!==id)return;
+      if(holdTimer){clearTimeout(holdTimer);holdTimer=null;} // RUNDE 166: kurzes Tippen auf den Griff hebt nie an
       window.removeEventListener('pointermove',move);
       window.removeEventListener('pointerup',up);
       window.removeEventListener('pointercancel',up);
