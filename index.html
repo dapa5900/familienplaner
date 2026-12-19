@@ -3915,10 +3915,6 @@ function longPressCardDrag(card,sel,apply,sepSel){
     let lastMove=null,lastSide=null; // Anti-Pendel-Sperre (LP_GUARD)
     let autoScroll=null;             // RUNDE 82 (82c): Scroll-Impuls auch bei stehendem Finger
     let liveSrc=null,liveSwap=null,homeNext=null; // RUNDE 104 (ESSEN): Live-Tausch-Vorschau
-    // RUNDE 154 (Nutzer-Wunsch): Verweil-Schutz — Zone + Timer der noch nicht gezuendeten
-    // Tausch-Vorschau; schnelles Durchziehen ueber belegte Tage flaeckert nie.
-    let pendDay=null,pendTimer=null;
-    const SWAP_DWELL_MS=350;
     const wrap=card.closest('.packlist,.infolist,.meallist')||card.parentNode; /* Raster-Container (Runde 72: Packkarten liegen in .packcol-Spalten; RUNDE 94: ESSEN in .meallist) */
     const flipSel=sepSel?sel+','+sepSel+',.mealdraft,.dragph':sel+',.dragph'; // FLIP folgt dem Fluss (RUNDE 94 inkl. Trenner/Entwürfe)
     // RUNDE 93 (Nutzer-Rueckmeldung auf 92): der Geist folgt WIEDER dem Finger — greifpunktgenau
@@ -4077,34 +4073,10 @@ function longPressCardDrag(card,sel,apply,sepSel){
       return d;
     }
     function revertSwap(){
-      clearPend();
       if(!liveSwap)return;
       const v=liveSwap.victimEl,vn=liveSwap.victimNext;
       if(vn&&vn.parentNode===wrap)wrap.insertBefore(v,vn);else wrap.appendChild(v);
       liveSwap=null;
-    }
-    // RUNDE 154: Helfer des Verweil-Schutzes — Merker/Timer loeschen, Opfer einer Zone finden,
-    // Tausch ausfuehren (eigene Vorher-Messung, damit die Gleit-Bewegung auch ausserhalb von
-    // place() weich ist)
-    function clearPend(){if(pendTimer){clearTimeout(pendTimer);pendTimer=null;}pendDay=null;}
-    function findVictim(pday){
-      let vic=null,cur=null;
-      for(const el of wrap.children){
-        if(el.classList.contains('mealday')){cur=el.dataset.day;continue;}
-        if(el===ph||el===card)continue;
-        if(cur===pday&&el.classList.contains('info')&&el.dataset.meal){vic=el;break;}
-      }
-      return vic;
-    }
-    function doSwap(pday){
-      const vic=findVictim(pday);
-      if(!vic)return false;
-      flipCapture();
-      let vn=vic.nextElementSibling;if(vn===ph)vn=ph.nextElementSibling;
-      liveSwap={victimEl:vic,victimNext:vn,day:pday};
-      if(homeNext&&homeNext.parentNode===wrap)wrap.insertBefore(vic,homeNext);
-      else wrap.appendChild(vic);
-      return true;
     }
     // x,y = Dokumentkoordinaten der Geist-Mitte (RUNDE 92/93 — die sichtbare Position der
     // gezogenen Kachel, nicht der nackte Zeiger); entschieden wird ausschliesslich gegen den Cache
@@ -4128,27 +4100,25 @@ function longPressCardDrag(card,sel,apply,sepSel){
       if(pprev&&(pprev.classList.contains('mealdraft')||pprev.classList.contains('listdraft')))
         pprev.parentNode.insertBefore(ph,pprev);
       // RUNDE 104 (ESSEN): Live-Tausch — Tag der Einfuegestelle bestimmen, Tausch anpassen.
-      // RUNDE 154 (Nutzer: „wenn man sehr schnell zieht, soll das Tauschen ausgesetzt sein“):
-      // Verweil-Schutz — die Vorschau zaendet erst, wenn die Einfuegestelle SWAP_DWELL_MS in
-      // derselben Zone bleibt; schnelles Durchziehen ueber belegte Tage bewegt die Verdraengten
-      // nie (Merker + Timer ersatzlos weg), kein Flackern. Loslassen in einer Zone tauscht wie
-      // bisher ueber das R101-Sicherheitsnetz im Commit. Bewusst KEIN 135c-Apparat: kein
-      // Nachzug beim Loslassen, keine Ausgleichsstuecke, keine Zonen-Festhalter.
+      // Bewegt wird NACH der Platzhalter-Einsortierung, aber VOR flipPlay() — alles gleitet
+      // in derselben weichen Bewegung (der FLIP-Cache wird in flipPlay auf die Endlagen gestellt)
       if(sepSel&&liveSrc){
         const pday=swapDayOfPh();
         if(liveSwap&&(!pday||pday!==liveSwap.day))revertSwap();
         if(pday&&pday!==liveSrc&&(!liveSwap||liveSwap.day!==pday)){
-          if(pendDay!==pday){                     // neue Zone: Merker umhaengen, Timer neu stellen
-            clearPend();pendDay=pday;
-            pendTimer=setTimeout(function(){
-              pendTimer=null;
-              if(!active||!ph||!pendDay)return;
-              if(swapDayOfPh()!==pendDay){pendDay=null;return;}  // Zone laengst wieder verlassen
-              if(doSwap(pendDay))flipPlay();       // eigene sanfte Gleit-Bewegung (doSwap misst vorher)
-              pendDay=null;
-            },SWAP_DWELL_MS);
+          let vic=null,cur=null;
+          for(const el of wrap.children){
+            if(el.classList.contains('mealday')){cur=el.dataset.day;continue;}
+            if(el===ph||el===card)continue;
+            if(cur===pday&&el.classList.contains('info')&&el.dataset.meal){vic=el;break;}
           }
-        }else if(!pday||pday===liveSrc)clearPend();
+          if(vic){
+            let vn=vic.nextElementSibling;if(vn===ph)vn=ph.nextElementSibling;
+            liveSwap={victimEl:vic,victimNext:vn,day:pday};
+            if(homeNext&&homeNext.parentNode===wrap)wrap.insertBefore(vic,homeNext);
+            else wrap.appendChild(vic);
+          }
+        }
       }
       lastMove={el:ref.el,x:x,y:y};lastSide=before;
       flipPlay();
@@ -4218,7 +4188,6 @@ function longPressCardDrag(card,sel,apply,sepSel){
     }
     function cleanup(){
       clearTimeout(timer);
-      clearPend();                                // RUNDE 154: nicht gezuendeten Tausch-Timer entsorgen
       if(autoScroll){clearInterval(autoScroll);autoScroll=null;}
       card.style.touchAction='';
       card.style.transition='';              // RUNDE 83: weicher Aufzieh-Uebergang auslaufen lassen
