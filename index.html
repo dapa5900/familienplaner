@@ -850,7 +850,7 @@ if(PLAY){
 // jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
 // warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
 const ANIMDBG=/[?&]anim=1/.test(location.search);
-const BUILD_TAG='B181';
+const BUILD_TAG='B182';
 let _animGrp='';
 function animState(){return BUILD_TAG+' · Gerät '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+MS_S+'/'+CENTER_MS+'ms';}
 function animNote(txt){
@@ -1852,7 +1852,7 @@ function fstatus(msg){
 // öffnen, Ein-/Aus-Blenden, Nachbereitungs-Abstände) laufen über CHOREO_MS=240 statt über das
 // allgemeine Motion-Token — die normalen Seiten-Abläufe (Abhaken, Lösch-Fade, Popper) bleiben
 // beim alten Tempo. Blink (landflash) 1,2→1,8 s.
-const CENTER_MS=400;
+const CENTER_MS=550; // RUNDE 182 (Nutzer 19.12.: „Scrollen noch bisschen langsamer") — 400→550 ms
 const CHOREO_MS=240;
 function centerRowSmooth(el){
   const grp=_animGrp;_animGrp='';               // Gruppe beim Aufruf abfangen (der Roll-Abschluss läuft später)
