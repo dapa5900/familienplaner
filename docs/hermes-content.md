@@ -57,6 +57,11 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
 6. **Wochentage verifizieren** vor jeder Datums-Aussage (Silvester 2026 = Donnerstag).
 7. **Inhalte ohne Emoji, ohne `✓`** (UI-Symbole sind CSS); Mengen im Text (`8x T-Shirts`), nicht
    in `qty`.
+8. **TASKS-Tab (RUNDE 132):** ein Task mit festem Datum gehört auf die Tageskarte
+   (`tasks.day_key` = ISO-Datum). Aufgaben **ohne festen Tag** (Offene-Liste-Kram: Behördengänge,
+   Werkzeug, Restposten) gehören in den TASKS-Tab an eine Themen-Kachel
+   (`tasks.day_key` = `boards.id`; bestehende Themen per GET lesen, neues Thema `b<Zeitstempel>`
+   nur wenn keins passt). Nie eine Vergangenheits-Tageskarte für datumlose Aufgaben anlegen.
 
 ## Verteil-Logik (wer bekommt einen Task)
 
