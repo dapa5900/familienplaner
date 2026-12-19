@@ -1675,14 +1675,25 @@ function doStep(redo,area){
     return;
   }
   const u=stack[stack.length-1];
+  // RUNDE 172 (Nutzer, LISTEN: „man sieht überhaupt nicht, wo etwas eingefügt oder weggenommen
+  // wird“): Schritte, die eine Zeile betreffen, zeigen ihre Wirkung —
+  // ENTFERNEN (↶ einer Anlage, ↷ eines Löschens): erst Zentrierung + Blink AUF der noch
+  // sichtbaren Zeile, kurz warten, dann verschwindet sie.
+  // EINSETZEN (↶ eines Löschens, ↷ einer Anlage): danach Zentrierung + Blink auf der
+  // erschienenen Zeile. Reine Ansicht — kein Schritt, kein DB-Schrieb.
+  const rowId=u.id||(u.row&&u.row.id)||null;
+  const removesRow=(u.kind==='create'&&!redo)||(u.kind==='delete'&&redo);
+  const addsRow=(u.kind==='delete'&&!redo)||(u.kind==='create'&&redo);
+  const run=function(){
   APPLYING=true;
   applyStep(u,redo?'redo':'undo').then(function(){
     stack.pop();(redo?s.u:s.r).push(u);
     APPLYING=false;renderUndo();saveUndo(); // R78: auch die Wanderung zwischen den Stapeln sichern
     // RUNDE 170b (Nutzer): Verschiebe-Schritte (task-move/row-move) zeigen, wohin sie greifen —
     // die beteiligte Zeile wird zentriert und blinkt kurz (↶ = alte Stelle, ↷ = neue Stelle)
-    if(u.kind==='task-move'||u.kind==='row-move'){
-      const el=document.querySelector('li[data-id="'+u.id+'"]');
+    const show=u.kind==='task-move'||u.kind==='row-move'||(addsRow&&rowId);
+    if(show&&rowId){
+      const el=document.querySelector('li[data-id="'+rowId+'"]');
       if(el){centerRowSmooth(el);flashRow(el);}
     }
   }).catch(function(err){
@@ -1692,6 +1703,16 @@ function doStep(redo,area){
       :(redo?'Wiederholen':'Rückgängig')+' fehlgeschlagen — bitte erneut versuchen.';
     renderUndo();
   });
+  };
+  if(removesRow&&rowId&&!REDUCED_MOTION.matches){
+    const el=document.querySelector('li[data-id="'+rowId+'"]');
+    if(el&&el.offsetParent){            // Zeile erst zeigen, dann entfernen
+      centerRowSmooth(el);flashRow(el);
+      setTimeout(run,600);
+      return;
+    }
+  }
+  run();
 }
 let _nidc=0;
 function newId(prefix){return prefix+Date.now()+'_'+(++_nidc);} /* RUNDE 107-Fix: Datum allein kollidierte
