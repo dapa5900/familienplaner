@@ -27,9 +27,11 @@
 /* je Ton zwei Stufen: --c.. heller Kachelton, --s.. kraeftigere Variante fuer Picker-Kreise und ◐ */
 --crose:#f9f0ec;--camber:#faf3e1;--clime:#f3f7e8;--cmint:#edf4ef;--csky:#edf2f9;--cviolet:#f5f1fa;
 --srose:#d6a392;--samber:#cfae63;--slime:#a9bd7d;--smint:#87bda1;--ssky:#8cb0d4;--sviolet:#ab93c8;
-}
-/* RUNDE 137: die vier Kopftitel-Toene (--h1sky/--h1rose/--h1violet/--h1mint, Runde 63) sind
-   entfallen — der Seitenkopf mit dem bunten Titel existiert seit Runde 70 nicht mehr. */
+/* Kopftitel-Toene (Runde 63): die vier Logo-Toene (himmel/rosen/violett/mint) ueber die Buchstaben
+   verteilt. Die Palette selbst erreicht auf dem Graphitband (--band #6e6c69) nur 1,9-2,6:1 — zu schwach
+   fuer die 24px-Schrift. Fuer den Titel deshalb mit Weiss angehoben: 66% Ton + 34% Weiss, violett 55/45
+   (es ist der dunkelste Ton). Alle vier gemessen >= 3,1:1. Die Kachel-/Persontoene bleiben unveraendert. */
+--h1sky:#b3cbe3;--h1rose:#e4c2b7;--h1violet:#d1c4e1;--h1mint:#b0d3c1;}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 /* RUNDE 83: Tipp-Feedback abgeschafft — auf Mobilgeräten blinkt jedes getippte Element kurz
    (Tap-Highlight).global transparent. Beim Abbruch-Klick (Rausklicken aus einer offenen UI)
@@ -277,14 +279,6 @@ i.who{cursor:pointer}
    Gericht-Kacheln sind .info (looken/getönt wie die Pack-/Info-Kacheln), Zutaten erben die Basis-li-Regel.
    Die Kopfzeile "MO…SO" sitzt wie ein Kachelkopf (Versalien, 1,1rem) — ohne Kasten, ohne Pflege. */
 .meallist{display:block}
-/* RUNDE 135 (Nutzer): die Wochentags-Koepfe waren als sichtbare Zeilen entfallen — der Trenner
-   blieb als unsichtbare Strukturmarke im Fluss, der Tag lebte als Prefix (.wdtag) im Kachelkopf.
-   RUNDE 144 (Nutzer: „lass uns die Tage doch wieder aus den Kacheln nehmen, das hat besser
-   geklappt"): die Koepfe Mo–So sind zurueck — linksbündige Trennzeile im alten Look vor 135
-   (Versalien 1,1rem wie die Kachelkoepfe, ohne Kasten, nicht pflegbar); dataset.day bleibt
-   Zonen-Grenze fuer Drag/Tausch, commitMealOrder und die Live-Vorschau lesen den Tag aus ihm.
-   Der Prefix (.wdtag) entfaellt — Gerichtnamen starten wieder direkt nach Caret/Farb-Kasten auf
-   einheitlicher Textkante, die Live-Umbeschriftung beim Drag entfaellt ersatzlos. */
 .mealday{font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px;padding-left:3px}
 .meallist>.mealday:first-child{margin-top:0}
 .meallist .info h4{font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
@@ -605,13 +599,16 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
 @keyframes newflash{from{box-shadow:0 0 0 2px var(--accent)}to{box-shadow:0 0 0 2px rgba(74,68,60,0)}}
 .day.newflash{animation:newflash 1.2s var(--ez)}
 /* RUNDE 82 (82a): Wisch-Feedback — das neue Panel gleitet von der Seite herein, aus der
-   gewischt wurde; während des Wischens folgt das aktive Panel gedämpft dem Finger (JS).
-   RUNDE 134b (Nutzer: „Der Fade gefällt mir nicht"): der Deckkraft-Durchgang beim Einlauf
-   ist entfallen — reines Gleiten. */
-@keyframes tabinr{from{transform:translateX(36px)}to{transform:none}}
-@keyframes tabinl{from{transform:translateX(-36px)}to{transform:none}}
+   gewischt wurde; während des Wischens folgt das aktive Panel gedämpft dem Finger (JS). */
+@keyframes tabinr{from{transform:translateX(36px);opacity:.35}to{transform:none;opacity:1}}
+@keyframes tabinl{from{transform:translateX(-36px);opacity:.35}to{transform:none;opacity:1}}
 .tabpanel.tin-r{animation:tabinr var(--ms-s) var(--ez)}
 .tabpanel.tin-l{animation:tabinl var(--ms-s) var(--ez)}
+/* RUNDE 134: der alte Panel gleitet beim Wisch in Wischrichtung aus (JS setzt Transform/Opacity
+   als Transition), statt in einem Frame von Follow-Position auf 0 zurueckzuspringen. Er haelt
+   fuer 160 ms seine Bildschirm-Position (fixed, linke/obere Kante + Breite setzt das JS auf die
+  Rect-Flucht), loest sich also aus dem Fluss — der neue Panel nimmt ihn im Fluss ein. */
+.tabpanel.tin-out{display:block;position:fixed;z-index:25;pointer-events:none;margin:0}
 /* RUNDE 129 (Nutzer): Popper-Reinanimation — ganz kurzer Slide von unten (16 px) plus
    Einblenden, als reiner Kommt-gerade-indikator; nur beim Oeffnen (die Popper werden je
    Oeffnung neu gebaut, die Basis-Regel truiggert die Animation automatisch), kein Overshoot,
@@ -840,10 +837,6 @@ pastBtn.onclick = () => {
 };
 applyPast();
 
-// RUNDE 149 (Nutzer-Rückbau, Handy: „irgendwas hat es komplett verschossen“): der komplette
-// Tastatur-Helfer-Apparat der Runden 140–145 ist entfallen — Einrollen des Entwurfsfelds ins
-// obere Drittel, Blatt-Luft am Ende, Horchen auf die Tastaturhöhe. Der Browser rollt bei der
-// Fokussetzung wieder selbst ein (Stand vor Runde 136, auf dem es für den Nutzer gut funktionierte).
 
 // ===== Leiste: Tabs links, Aktionen rechts — Tab pro Geraet gemerkt, Scroll nach oben beim Wechsel =====
 // "Infos" (Panel-ID tab-extras) ist der Sammelort fuer alle zusaetzlichen Info-Bereiche (Unterkuenfte, Informationen, ...)
@@ -896,8 +889,6 @@ document.addEventListener('touchstart',function(e){
   // mitlaufen (das gedämpfte Panel-Follow ließ auf dem Handy „die ganze Seite" wackeln)
   const tg=e.target;
   if(tg&&tg.closest&&tg.closest('.handle')){swp=null;return;}
-  // RUNDE 149 (Rückbau von 143, Nutzerwunsch „Stand wie früher“): bei aktivem Schreibfeld
-  // startet kein Wisch — erst Rausklick (der legt wie üblich an), dann wischen.
   const el=document.activeElement;
   if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'||el.isContentEditable)){swp=null;return;}
   if(document.querySelector('.swatches,.pmenu,.calpop,.dpop')){swp=null;return;}
@@ -939,16 +930,22 @@ document.addEventListener('touchend',function(e){
   if(Math.abs(dx)<SWIPE_DX||Math.abs(dx)<SWIPE_RATIO*Math.abs(dy)){panelRelease(p);return;}
   const i=TABS.indexOf(TAB)+(dx<0?1:-1);
   if(i<0||i>=TABS.length){panelRelease(p);return;}                   // an den Enden: nichts
-  /* RUNDE 134b (Nutzer: „Der Fade gefällt mir nicht“): kein Auslauf und kein Ausblenden am
-   alten Panel — der Wechsel ist hart, aber OHNE den R134-Ruck: der Follow-Versatz wird erst
-   geloescht, nachdem applyTab den alten Panel bereits ausgeblendet hat (display:none), also
-   sieht kein Frame das Zurueckspringen. Der neue Panel gleitet rein (tin-r/tin-l, ohne Fade).
-   RUNDE 149: der R143-Rausfokus-Vorbehalt entfällt wieder (Wisch startet bei aktiver Eingabe
-   gar nicht mehr, s. touchstart). */
+  /* RUNDE 134 (Punkt 3): saubere Uebergabe — der alte Panel federte bisher NICHT zurueck, er
+   sprang mit bis zu ±64 px Follow-Versatz in einem Frame auf 0 und verschwand (der sichtbare
+   Ruck). Jetzt gleitet er in Wischrichtung aus und blendet aus; fuer die Uebergabezeit loest
+   er sich aus dem Fluss (fixed auf seiner Bildschirm-Position, CSS .tin-out), damit der neue
+   Panel ihn im Fluss ablöst ohne Stapel-Sprung. Kurve/Dauer wie Inhalt-Bewegungen (--ez/--ms-s). */
+  if(p){
+    const r0=p.getBoundingClientRect();
+    p.classList.add('tin-out');
+    p.style.left=r0.left+'px';p.style.top=r0.top+'px';p.style.width=r0.width+'px';
+    p.style.transition='transform .16s var(--ez),opacity .16s var(--ez)';
+    p.style.transform='translateX('+(dx<0?-96:96)+'px)';p.style.opacity='0';
+    const gone=p;
+    setTimeout(function(){gone.classList.remove('tin-out');gone.style.cssText='';},200);
+  }
   TAB=TABS[i];localStorage.setItem('familienplaner-tab',TAB);
-  applyTab();
-  if(p)p.style.cssText='';
-  if(window.scrollY>0)window.scrollTo(0,0); /* RUNDE 84: nur bei echtem Scrollstand hochspringen —
+  applyTab();if(window.scrollY>0)window.scrollTo(0,0); /* RUNDE 84: nur bei echtem Scrollstand hochspringen —
    ein grundloses scrollTo(0,0) bei jedem Wisch lohnt nicht und klappt im Browser die Adressleiste zurueck */
   const inn=document.getElementById('tab-'+TAB);
   if(inn){inn.classList.remove('tin-l','tin-r');void inn.offsetWidth;
@@ -1102,7 +1099,7 @@ function areaOf(u){
   if(!u)return 'days';
   if(u.area&&STACKS[u.area])return u.area; // RUNDE 132: expliziter Bereich (board-Schritte tragen 'boards') — schlägt jede Tabellen-Heuristik
   const k=u.kind||'',t=u.table||'';
-  if(k==='who'||k.indexOf('person-')===0||k==='day-hide')return 'days'; // RUNDE 137: task-prio-Zweig entfallen (Runde-119-Schritte sind laengst verfallen)
+  if(k==='who'||k.indexOf('person-')===0||k==='task-prio'||k==='day-hide')return 'days';
   if(t==='boards')return 'boards'; // RUNDE 132: board-Schritte ohne area-Feld (Migration/Reserve)
   if(t==='daynotes'||t==='tasks')return 'days';
   if(t==='meals'||t==='mealitems'||k==='meal-swap'||k==='meal-reorder'||k==='dish-del'||k==='dish-rename'||k==='ing-del'||k==='ing-rename')return 'meals';
@@ -1351,6 +1348,13 @@ function applyStep(u,dir){
       else if(u.table==='mealitems'){const m=MEAL_ITEMS.find(function(x){return x.id===u.id;});if(m)m.done=val;} /* RUNDE 94 */
       else{const i=PL_ITEMS.find(function(x){return x.id===u.id;});if(i)i.done=val;}
       renderFor(u.table);
+    });
+  }else if(u.kind==='task-prio'){ // RUNDE 122: Prio-UI entfallen — der Zweig bleibt nur noch fuer
+    // Geraete, deren 7-Tage-Stapel Runde-119-Schritte enthalten (neue Schritte entstehen nie)
+    const val=redo?u.now:u.was;
+    return sbUpsert('tasks',{id:u.id,prio:val}).then(function(){
+      const t=TASKS.find(function(x){return x.id===u.id;});if(t)t.prio=val;
+      renderTasks();
     });
   }else if(u.kind==='color'){
     const val=redo?u.now:u.was;
@@ -1651,7 +1655,7 @@ let ABORT=null;
 // Commit-Flaesche der Entwurfszeilen wuerde sonst sofort die naechste leere Zeile anwaehlen
 // (Schreibmarke + Tastatur bleiben auf dem Handy stehen) — refocusAllowed() laesst genau
 // diesen einen Nachzug aus. Normales Anlegen per Enter/Rausklick-NUR-ins-Feld bleibt wie bisher.
-let NOFOCUS=0; // RUNDE 149: FOCDRAFT (Runden 136–148) entfallen — kein Nachfokus-Programm nach Abbruch-Tipps auf Entwurfszeilen
+let NOFOCUS=0;
 function refocusAllowed(){
   if(NOFOCUS&&Date.now()-NOFOCUS<1200){NOFOCUS=0;return false;}
   return true;
@@ -1769,8 +1773,8 @@ function colorButton(card,table,idGetter,cur,pick,extraGetter){
 let PEOPLE=[{id:'D',name:'Daniel',initial:'D',color:null,ord:1,hidden:false},
             {id:'T',name:'Tina',initial:'T',color:null,ord:2,hidden:false}];
 function personById(id){return PEOPLE.find(function(p){return p.id===id;})||null;}
-function initialOf(p){const i=(p.initial||'').trim();return i||autoInitial(p.name);} // RUNDE 137: exceptId entfallen (Kollisions-Regel seit Runde 97 tot)
-function autoInitial(name){
+function initialOf(p){const i=(p.initial||'').trim();return i||autoInitial(p.name,p.id);}
+function autoInitial(name,exceptId){
   const n=(name||'').trim();if(!n)return '?';
   // RUNDE 97: immer genau der erste Buchstabe. Die alte Kollisions-Regel („zwei Buchstaben,
   // wenn der erste schon vergeben ist") erzeugte „TE" fuer „Test" — der Nutzer will das nicht;
@@ -2058,7 +2062,7 @@ function personMenu(anchor,onPick){
   function commit(){
     const v=inp.value.trim();inp.value='';if(!v)return;
     const ord=PEOPLE.reduce(function(m,p){return Math.max(m,p.ord||0);},0)+1;
-    const p={id:newId('p'),name:v,initial:autoInitial(v),color:null,ord:ord,hidden:false};
+    const p={id:newId('p'),name:v,initial:autoInitial(v,null),color:null,ord:ord,hidden:false};
     PEOPLE.push(p);
     setUndo({kind:'person-add',id:p.id,row:p,label:'Person „'+v+'" anlegen'});
     sbUpsert('people',{id:p.id,name:p.name,initial:p.initial,color:null,ord:ord,hidden:false})
@@ -2144,7 +2148,7 @@ function personRow(p,onPick){
       const v=nm.textContent.trim();nm.contentEditable='false';
       if(!v||v===p.name){nm.textContent=p.name;return;}
       const before={id:p.id,name:p.name,initial:p.initial,color:p.color,ord:p.ord||0,hidden:false};
-      const ni=autoInitial(v);
+      const ni=autoInitial(v,p.id);
       p.name=v;p.initial=ni;nm.textContent=v;
       setUndo({kind:'person-mod',row:before,
         rowAfter:{id:p.id,name:v,initial:ni,color:p.color,ord:p.ord||0,hidden:false},label:'Person umbenannt'});
@@ -2191,18 +2195,12 @@ function loadPeople(){ /* Runde 64: benannt, damit der Live-Sync nachziehen kann
 loadPeople();
 
 // Standige Entwurfszeile (Keep-Stil): tippen + Enter oder Rausklicken = anlegen, darunter entsteht sofort die naechste leere Zeile
-// RUNDE 149 (Nutzer-Rückbau): exakt der Stand vor Runde 136 zurück — genau EINE Entwurfszeile pro
-// Karte mit nacktem ＋ (kein Kasten-Look, keine gestapelte Folgezeile, kein „einbetten statt nachbauen“).
-// Enter legt an, die Liste wird neu aufgebaut und die neue leere Zeile wie gewohnt nachfokussiert
-// (PENDINGFOCUS); Rausklicken speichert und die Tastatur schließt. Einzig behalten: die zwei reinen
-// Feld-Attribute (Autofill-Aus + „Weiter“-Tastaturknopf) gegen die Chrome-Schlüssel/PIN-Leiste.
 let PENDINGFOCUS=null;
 function buildDraftRow(ul,rowClass,placeholder,onCommit){
   const li=document.createElement('li');li.className=rowClass+' draft';
   const sp=document.createElement('span');sp.className='spacer';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder=placeholder;
-  inp.setAttribute('enterkeyhint','next');inp.setAttribute('autocomplete','off'); // RUNDE 145 (bleibt, Nutzerentscheid 149): Autofill-Aus — Chrome blendet bei autofill-faehigen Feldern die Schluessel/PIN-Leiste ueber der Tastatur ein (in anderen Apps nicht, weil die dasselbe tun). RUNDE 140 (bleibt): Handy-Tastatur zeigt „Weiter“
   li.append(sp,pl,inp);
   // Reinklicken irgendwo in die Zeile = Fokus ins Feld (Placeholder verschwindet beim ersten Tippzeichen)
   li.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
@@ -3523,14 +3521,6 @@ function renderPack(){
   const cards=PL_LISTS.filter(function(l){return !l.hidden;}).map(function(l){return packCard(l);});
   cards.concat([newListDraft()]).forEach(function(el,i){cols[i%n].appendChild(el);}); // round-robin = links→rechts
   // Fokus erst nach dem Einhaengen setzen (vorher wirkt focus() nicht)
-  // RUNDE 136 (Nebenbei gefixt, bleibt): Nachfokus auf die Entwurfszeile der gerade befuellten Packliste.
-  // Die Pruefung sass bisher in packCard VOR card.appendChild — Fokus in einem abgehaengten
-  // Knotel wirkt nicht, die Enter-Kette fiel hier still aus. Jetzt hier, nachdem das Raster steht.
-  if(PENDINGFOCUS&&PL_LISTS.some(function(l){return l.id===PENDINGFOCUS;})){
-    const pd=plWrap.querySelector('.info[data-list="'+PENDINGFOCUS+'"] li.draft input');
-    if(pd&&refocusAllowed())pd.focus();
-    PENDINGFOCUS=null;
-  }
   if(PENDINGFOCUS==='__newlist'){if(refocusAllowed())plWrap.querySelector('.listdraft input').focus();PENDINGFOCUS=null;} // RUNDE 83
   applyCollapsed();
   alignSoon(plWrap); // RUNDE 115: ＋/Icon/Platzhalter der LISTEN-Entwurfskarte ausmessen
@@ -3555,7 +3545,6 @@ function newListDraft(){
     +'<circle cx="2.5" cy="12.5" r="1.3" fill="currentColor" stroke="none"/><rect x="5.3" y="11.55" width="8.3" height="1.9" rx="0.95" fill="currentColor" stroke="none"/>'
     +'</svg>';
   const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neue Liste';
-  inp.setAttribute('enterkeyhint','next');inp.setAttribute('autocomplete','off'); // RUNDE 145: Autofill-Aus — Chrome blendet bei autofill-faehigen Feldern die Schluessel/PIN-Leiste ueber der Tastatur ein (in anderen Apps nicht, weil die dasselbe tun). Reine Anzeige, keine Funktionsaenderung. // RUNDE 140
   card.append(pl,ic,inp);
   card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
   function commit(){
@@ -3734,8 +3723,7 @@ function boardCard(b){
     sbUpsert('tasks',{id:tk.id,day_key:b.id,label:label,done:false,who:'D',ord:tk.ord,hidden:false})
       .catch(function(){TASKS=TASKS.filter(function(x){return x.id!==tk.id;});renderBoards();});
   });
-  // RUNDE 136: Nachfokus dieser Liste wurde an das Ende von renderBoards verlegt (nach
-  // appendChild — Fokus im abgehaengten Knotel wirkt nicht); PENDINGFOCUS bleibt stehen.
+  if(PENDINGFOCUS===b.id){if(refocusAllowed())dft.querySelector('input').focus();PENDINGFOCUS=null;} // R83
   card.appendChild(ul);
   // erledigte Tasks — Umschaltzeile am Ende, Block klappt darunter auf (Muster Tageskarte)
   const erledigt=TASKS.filter(function(t){return t.day_key===b.id&&!t.hidden&&t.done;})
@@ -3772,7 +3760,6 @@ function newBoardDraft(){
     +'<circle cx="2.5" cy="12.5" r="1.3" fill="currentColor" stroke="none"/><rect x="5.3" y="11.55" width="8.3" height="1.9" rx="0.95" fill="currentColor" stroke="none"/>'
     +'</svg>';
   const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neues Thema';
-  inp.setAttribute('enterkeyhint','next');inp.setAttribute('autocomplete','off'); // RUNDE 145: Autofill-Aus — Chrome blendet bei autofill-faehigen Feldern die Schluessel/PIN-Leiste ueber der Tastatur ein (in anderen Apps nicht, weil die dasselbe tun). Reine Anzeige, keine Funktionsaenderung. // RUNDE 140
   card.append(pl,ic,inp);
   card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
   function commit(){
@@ -3804,13 +3791,6 @@ function renderBoards(){
   const cards=BOARDS.filter(function(b){return !b.hidden;}).map(function(b){return boardCard(b);});
   cards.concat([newBoardDraft()]).forEach(function(el,i){cols[i%n].appendChild(el);});
   if(PENDINGFOCUS==='__newboard'){if(refocusAllowed())boardWrap.querySelector('.boarddraft input').focus();PENDINGFOCUS=null;}
-  // RUNDE 136 (Nebenbei gefixt, bleibt, Muster Packliste): Enter-Kette der Task-Zeilen — Nachfokus erst
-  // nach dem Einhaengen der Karten (zuvor in boardCard vor appendChild — wirkungslos).
-  if(PENDINGFOCUS&&BOARDS.some(function(b){return b.id===PENDINGFOCUS;})){
-    const bd=boardWrap.querySelector('.info[data-board="'+PENDINGFOCUS+'"] li.draft input');
-    if(bd&&refocusAllowed())bd.focus();
-    PENDINGFOCUS=null;
-  }
   applyCollapsed();
   alignSoon(boardWrap); // R115: ＋/Icon/Platzhalter der Entwurfskarte gerätegenau ausmessen
 }
@@ -3897,9 +3877,6 @@ const LP_MS=400,LP_SLOP=8; /* Runde 60: 300→350 ms · Runde 71: 350→400 ms (
 // LP_GUARD = Zeigerweg, der nach einem Umbruch noetig ist, bevor derselbe Nachbar auf der
 // anderen Seite erneut einsortiert wird (A/B/A-Ping-Pong).
 const LP_SNAP=240,LP_HYST=14,LP_GUARD=24;
-// RUNDE 149 (Nutzer-Rückbau): SWAP_DWELL_MS (Verweil-Timer des Gerichtstauschs, Runden 135c/139/145)
-// entfallen — der Live-Tausch zündet wieder SOFORT, wenn die Einfügestelle in eine besetzte
-// Tageszone wandert, und wird beim Rausziehen sofort zurückgenommen (Modell der Runden 101–104).
 // RUNDE 123g (Nutzer: „das wäre doch über alles hinweg eine gemeinsame Funktion"): der
 // Entscheidungs-Kern ist jetzt GEMEINSAM — Zeilen-Drag (initDrag) und Kachel-Drag
 // (longPressCardDrag) rufen dieselbe Einordnung auf: Ziel-Referenz aus dem Geometrie-Cache,
@@ -3950,7 +3927,7 @@ function longPressCardDrag(card,sel,apply,sepSel){
     let autoScroll=null;             // RUNDE 82 (82c): Scroll-Impuls auch bei stehendem Finger
     let liveSrc=null,liveSwap=null,homeNext=null; // RUNDE 104 (ESSEN): Live-Tausch-Vorschau
     const wrap=card.closest('.packlist,.infolist,.meallist')||card.parentNode; /* Raster-Container (Runde 72: Packkarten liegen in .packcol-Spalten; RUNDE 94: ESSEN in .meallist) */
-    const flipSel=sepSel?sel+','+sepSel+',.mealdraft,.dragph':sel+',.dragph'; // FLIP folgt dem Fluss (RUNDE 94 inkl. Trenner/Entwürfe). RUNDE 149: die Tageskoepfe fliessen wieder weich mit (Zonen-Anker aus 146 entfallen).
+    const flipSel=sepSel?sel+','+sepSel+',.mealdraft,.dragph':sel+',.dragph'; // FLIP folgt dem Fluss (RUNDE 94 inkl. Trenner/Entwürfe)
     // RUNDE 93 (Nutzer-Rueckmeldung auf 92): der Geist folgt WIEDER dem Finger — greifpunktgenau
     // unter dem Zeiger (gx/gy, in den gefalteten Geistkasten geklemmt wie in RUNDE 83). Die
     // Anker-Variante aus 92 (Geist an der gefalteten Heim-Position, nur relatives Delta) war
@@ -4013,10 +3990,7 @@ function longPressCardDrag(card,sel,apply,sepSel){
       // RUNDE 114 (Nebenbei): wurde die Kachel während der 400 ms Haltezeit neu aufgebaut
       // (Realtime-Nachzug oder ein Commit), ist sie abgehängt — Aktivierung dann sauber
       // abbrechen statt mit insertBefore-Fehler im Halbzustand zu stranden.
-      // RUNDE 136 (Nebenbei): isConnected statt parentNode — nach Raster-Neubau (innerHTML='')
-      // hängt die Karte samt ihreralten Spalte ab; parentNode ist dann noch gesetzt (Fragment),
-      // flowHost aber ein frisches Kind → insertBefore-Fehler. isConnected erkennt das sicher.
-      if(!card.isConnected){cancelled=true;return;}
+      if(!card.parentNode){cancelled=true;return;}
       active=true;
       // RUNDE 82 (82c): Touch-Drags in den PACKLISTEN starben still, sobald der Browser nach
       // der Faltung/Umspaltung (3 Spalten -> 1 Spalte, Karte wird umgehängt) die Geste als
@@ -4109,14 +4083,8 @@ function longPressCardDrag(card,sel,apply,sepSel){
       if(!liveSwap)return;
       const v=liveSwap.victimEl,vn=liveSwap.victimNext;
       if(vn&&vn.parentNode===wrap)wrap.insertBefore(v,vn);else wrap.appendChild(v);
-      // RUNDE 135b (Nutzer: „beim Draggen über mehrere Tage kommt Durcheinander"): der
-      // Zurueckgestellte bekam seinen Zonen-Tag nie zurueck — er stand mit geliehenem Tag in
-      // seiner alten Zone. RUNDE 144: der Tag ist wieder die Kopfzeile der Zone — zurueck an die
-      // Heim-Stelle genuügt; liveSwap.day bleibt als Stamm-Tag der Markierung.
       liveSwap=null;
     }
-    // RUNDE 149 (Nutzer-Rückbau): findVictim/doSwap samt Verweil-Timer (135c) entfallen —
-    // der Live-Tausch sitzt wieder direkt in place() und zündet sofort (Modell Runden 101–104).
     // x,y = Dokumentkoordinaten der Geist-Mitte (RUNDE 92/93 — die sichtbare Position der
     // gezogenen Kachel, nicht der nackte Zeiger); entschieden wird ausschliesslich gegen den Cache
     function place(x,y){
@@ -4140,9 +4108,7 @@ function longPressCardDrag(card,sel,apply,sepSel){
         pprev.parentNode.insertBefore(ph,pprev);
       // RUNDE 104 (ESSEN): Live-Tausch — Tag der Einfuegestelle bestimmen, Tausch anpassen.
       // Bewegt wird NACH der Platzhalter-Einsortierung, aber VOR flipPlay() — alles gleitet
-      // in derselben weichen Bewegung (der FLIP-Cache wird in flipPlay auf die Endlagen gestellt).
-      // RUNDE 149 (Nutzer-Rückbau): wieder SOFORT beim Einwandern in eine besetzte Zone
-      // (Modell der Runden 101–104), kein Verweil-Timer.
+      // in derselben weichen Bewegung (der FLIP-Cache wird in flipPlay auf die Endlagen gestellt)
       if(sepSel&&liveSrc){
         const pday=swapDayOfPh();
         if(liveSwap&&(!pday||pday!==liveSwap.day))revertSwap();
@@ -4319,8 +4285,7 @@ function packCard(l){
         renderPack();
       });
   });
-  // RUNDE 136: der Nachfokus dieser Liste wurde an das Ende von renderPack verlegt
-  // (nach appendChild — Fokus im abgehaengten Knotel wirkt nicht); PENDINGFOCUS bleibt stehen.
+  if(PENDINGFOCUS===l.id){if(refocusAllowed())dft.querySelector('input').focus();PENDINGFOCUS=null;} // RUNDE 83
   card.appendChild(ul);
   // erledigte Punkte — Umschaltzeile am Ende der Liste, der Block klappt darunter auf (Runde 43)
   erledigte=PL_ITEMS.filter(function(i){return i.list_id===l.id&&!i.hidden&&i.done;})
@@ -4441,7 +4406,7 @@ function attachItemLabel(lbl,it){
 // unter ihrem Tageskopf; Zutat-Zeilen (mealitems) wie Punkte in den Packlisten (Abhaken, ✕, ⠿-Griff,
 // Entwurfszeile, Erledigt-Umschaltung). Gezogen wird die Kachel per Langdruck wie in LISTEN/INFOS —
 // die Tagesköpfe sind Trenner im Falt-Fluss: das Gericht gehört zum Tag, dessen KOPF ÜBER ihm liegt.
-let MEALS=[],MEAL_ITEMS=[]; // RUNDE 137: MEALFOCUS entfallen (seit Runde 124 nie mehr gesetzt)
+let MEALS=[],MEAL_ITEMS=[],MEALFOCUS=null;
 const MEAL_DAYS=['1','2','3','4','5','6','7'];
 const MEAL_WDAY={1:'Mo',2:'Di',3:'Mi',4:'Do',5:'Fr',6:'Sa',7:'So'};
 function loadMeals(){
@@ -4866,10 +4831,7 @@ function renderMeals(){
   if(!wrap)return;
   wrap.innerHTML='';
   MEAL_DAYS.forEach(function(d){
-    // RUNDE 144: Kopf mit Text — sichtbare linksbündige Tages-Trennzeile (dataset.day bleibt
-    // Grundlage fuer Drag, Tausch-Vorschau und Commit)
-    const h=document.createElement('div');h.className='mealday';h.dataset.day=d;
-    h.textContent=MEAL_WDAY[d];
+    const h=document.createElement('div');h.className='mealday';h.dataset.day=d;h.textContent=MEAL_WDAY[d];
     wrap.appendChild(h);
     MEALS.filter(function(m){return m.day_key===d&&!m.hidden;})
       .sort(function(a,b){return (a.ord||0)-(b.ord||0);})
@@ -4880,6 +4842,7 @@ function renderMeals(){
   });
   // RUNDE 124: die Zutat-Entwurfszeile hat kein Schreibfeld mehr — die alte Nachfokus-Kette
   // (Gericht anlegen → Zutat-Feld) entfällt; der Vorrats-Popper ist der neue Weg.
+  if(MEALFOCUS)MEALFOCUS=null;
   applyCollapsed();
   alignSoon(wrap); // RUNDE 115: ＋/Besteck-Icon/Platzhalter der ESSEN-Entwurfskarte + Zutat-Entwurfszeilen
 }
@@ -4888,7 +4851,6 @@ function mealCard(m){
   if(m.color)card.dataset.color=m.color;
   const head=document.createElement('div');head.className='packhead';
   const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
-  // RUNDE 144: kein Wochentags-Prefix mehr im Kopf — der Tag steht wieder als Kopfzeile ueber der Zone
   const h4=document.createElement('h4');h4.textContent=m.title;h4.title='Klicken zum Umbenennen';
   const del=mealDelButton(m);
   const cbtn=colorButton(card,'meals',function(){return m.id;},function(){return m.color||null;},function(c){m.color=c;},
@@ -5081,7 +5043,7 @@ function mealDraftCard(d){
       +'<rect x="7.4" y="6.1" width="1.2" height="7.4" rx="0.6" fill="currentColor" stroke="none"/></g>'
     +'</svg>';
   const lb=document.createElement('span');lb.className='draftlabel';lb.textContent='Neues Gericht';
-  card.append(pl,ic,lb); // RUNDE 144: kein Tages-Prefix mehr — der Tag steht als Kopfzeile ueber der Zone
+  card.append(pl,ic,lb);
   card.addEventListener('click',function(e){e.stopPropagation();openDishPop(card,d);}); // stopPropagation: der Doc-Fallback wuerde den frisch offenen Popper sonst sofort wieder schliessen
   return card;
 }
@@ -5557,7 +5519,6 @@ function infoDraftCard(){
   const card=document.createElement('div');card.className='info irowdraft';
   const pl=document.createElement('span');pl.className='draftplus';pl.textContent='＋';
   const inp=document.createElement('input');inp.type='text';inp.className='draftinput';inp.placeholder='Neue Kachel';
-  inp.setAttribute('enterkeyhint','next');inp.setAttribute('autocomplete','off'); // RUNDE 145: Autofill-Aus — Chrome blendet bei autofill-faehigen Feldern die Schluessel/PIN-Leiste ueber der Tastatur ein (in anderen Apps nicht, weil die dasselbe tun). Reine Anzeige, keine Funktionsaenderung. // RUNDE 140
   card.append(pl,inp);
   card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
   function commit(){
@@ -5587,7 +5548,7 @@ function renderInfos(){
     .forEach(function(c){wrap.appendChild(infoCard(c));});
   const dft=infoDraftCard();
   wrap.appendChild(dft);
-  if(INFOFOCUS==='new'){if(refocusAllowed())dft.querySelector('input').focus({preventScroll:true});INFOFOCUS=null;} // RUNDE 83
+  if(INFOFOCUS==='new'){if(refocusAllowed())dft.querySelector('input').focus();INFOFOCUS=null;} // RUNDE 83
   applyCollapsed();
   alignSoon(wrap); // RUNDE 125 (16a): auch die INFOS-Koepfe (Caret/Farb-Kasten/✕) neu ausmessen
 }
