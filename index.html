@@ -3503,13 +3503,15 @@ loadTasks();
 const plWrap=document.getElementById('packlist');
 const plStatus=document.getElementById('packlist-status');
 let PL_LISTS=[],PL_ITEMS=[],SHOWDONEL={};
-// ===== Runde 72: Packraster zeilenweise (links→rechts) — R73-Hoehenbalance zurueckgebaut =====
-// Drei Flex-Spalten (.packcol); die logische Reihenfolge (lists.ord) wird round-robin
-// verteilt: Position 1,2,3 sitzen in Reihe 1 (Spalten 1–3), 4,5,6 in Reihe 2 usw.
-// Spaltenzahl wie gewohnt: ab 641 px = 3, 431–640 px = 2, bis 430 px = 1.
+// ===== RUNDE 162 (Nutzer-Wunsch, Mobil-Optimierung): Raster immer EINSPLALTIG =====
+// fruher (Runden 12/54/72): 3 Spalten ab 641 px, 2 ab 431 px — beim Ziehen folgte die
+// Empfaenger-Liste der logischen Reihenfolge, die im Mehrspaltenraster seitlich lag
+// (unintuitiv: weit scrollen, um die links stehende Liste zu erreichen). Mit 1 Spalte
+// faellt die Round-Robin-Verteilung auf einfache lineare Folge zurueck: logische Folge
+// (lists.ord / packSeq) = sichtbare Folge. DB-Reihenfolgen, Zieh-Mechanik, Geist,
+// Platzhalter, Ziel-Ring und Rueckgaengig bleiben unveraendert. rueckbaubar: diese Funktion.
 function packColsCount(){
-  if(window.matchMedia('(min-width:641px)').matches)return 3;
-  return window.matchMedia('(min-width:431px)').matches?2:1;
+  return 1; // RUNDE 162: TAGE/ESSEN/INFOS waren schon einspaltig/quer — jetzt alle Tabs einheitlich
 }
 function packColDivs(wrap){return [].slice.call(wrap.querySelectorAll(':scope > .packcol'));}
 // logische Sequenz aus den Spalten rekonstruieren (zeilenweise verzahnen) — für Commit + Drag
