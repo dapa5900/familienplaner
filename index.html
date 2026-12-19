@@ -1912,6 +1912,58 @@ function slideHosts(h){
   });
 }
 function shiftHosts(h,d){if(!h||!d)return;h.forEach(function(e){shiftSnap(e.map,d);});}
+// ===== RUNDE 177b (Nutzer-Feedback 19.12.: „zu viel gleichzeitig — verwirrend, wo was
+// hinspringt"): Nachbarn koennen VOR dem Loslassen an ihrer alten Stelle festgehalten werden
+// (Arm/Freigabe statt Arm+Loslassen in einem). EINPLAN-Plan berechnen (Diff wie slideRows/
+// slideCards), armNodes haelt die Liste einen Frame, releaseNodes laesst sie gleiten. =====
+function slidePlanHosts(h){
+  if(!h||REDUCED_MOTION.matches)return [];
+  const plan=[];
+  h.forEach(function(e){
+    const host=e.sel?document.querySelector(e.sel):(PMENU&&PMENU.parentNode?PMENU:null);
+    if(!host)return;
+    host.querySelectorAll(e.sel?'ul > li':'.prow').forEach(function(li){
+      const r0=e.map.get(rowKey(li));if(!r0)return;
+      const r1=li.getBoundingClientRect();
+      const dx=r0.left-r1.left,dy=r0.top-r1.top;
+      if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+      plan.push({el:li,dx:dx,dy:dy});
+    });
+  });
+  return plan;
+}
+function slidePlanCards(sel,map){
+  if(!map||REDUCED_MOTION.matches)return [];
+  const plan=[];
+  document.querySelectorAll(sel).forEach(function(el){
+    const r0=map.get(el.dataset.list||el.dataset.card||el.dataset.meal||el.dataset.date||el.className);
+    if(!r0)return;
+    const r1=el.getBoundingClientRect();
+    const dx=r0.left-r1.left,dy=r0.top-r1.top;
+    if(Math.abs(dx)<1&&Math.abs(dy)<1)return;
+    plan.push({el:el,dx:dx,dy:dy});
+  });
+  return plan;
+}
+function armNodes(plan){
+  const held=[];
+  plan.forEach(function(n){
+    const el=n.el;if(!el.parentNode)return;
+    el.style.transition='none';
+    el.style.transform='translate('+n.dx+'px,'+n.dy+'px)';
+    void el.offsetHeight;
+    held.push(el);
+  });
+  return held;
+}
+function releaseNodes(held){
+  held.forEach(function(el){
+    if(!el.parentNode)return;
+    el.style.transition='transform '+MS_S+'ms var(--ez)';
+    el.style.transform='';
+    setTimeout(function(){el.style.transition='';el.style.transform='';},MS_S+140);
+  });
+}
 function undoHostSel(u,area){
   const T=u.table;
   if(T==='tasks')return area==='boards'?'#boardlist .info':'#tab-days .day';
@@ -2017,31 +2069,36 @@ function doStep(redo,area){
     return;
   }
   if(add){
-    // Einsetzen: Umbau, dann auf der erschienenen Zeile/Karte zentrieren; sie fadet ein,
-    // die Nachbarn gleiten aus der Lücke (Snap um die Zentrier-Rollung berichtigt)
+    // Einsetzen (R177b ENTAZERT — eine Bewegung nach der anderen): zuerst OFFNET die Luecke,
+    // die Nachbarn gleiten von ihren alten Positionen zur Seite (neue Zeile/Karte noch unsichtbar,
+    // nichts springt), DANACH fadet das Neue in die fertige Luecke ein. Kein paralleles Fade+Gleit.
     run(function(){
       const el=PERSON?personRowEl(u):undoEl(u);
       if(!el||!el.parentNode){flowClose(f);return;}
-      inFadeStart(el,cards?'card':(PERSON?'menu':'row'));
+      inFadeStart(el,cards?'card':(PERSON?'menu':'row'));     // von Anfang an unsichtbar
       const r=el.getBoundingClientRect();
       const delta=Math.round(r.top+r.height/2-innerHeight/2);
       centerRowSmooth(el);
+      if(Math.abs(delta)>=8){const d=y0-Math.max(0,y0+delta);if(snapC)shiftSnap(snapC,d);else shiftHosts(snapH,d);}
+      const held=armNodes(cards?slidePlanCards(sel,snapC):slidePlanHosts(snapH)); // Nachbarn halten die alte Stelle
+      nextFrame(function(){releaseNodes(held);});                                 // Bewegung 1: Luecke offnet sich
       setTimeout(function(){
-        if(Math.abs(delta)>=8){const d=y0-Math.max(0,y0+delta);if(snapC)shiftSnap(snapC,d);else shiftHosts(snapH,d);}
-        if(snapC)slideCards(sel,snapC);else slideHosts(snapH);
-        inFadeGo(el);
+        inFadeGo(el);                                                             // Bewegung 2: das Neue fadet ein
         flowClose(f);
-      },MS_S);
+      },MS_S*2);
     });
     return;
   }
   if(move){
     // Verschieben: kein Blink — die beteiligte Zeile/Karte gleitet von der alten zur neuen
-    // Stelle, danach sanftes Zentrieren (↶ = alte Stelle, ↷ = neue Stelle)
+    // Stelle (↶ = alte Stelle, ↷ = neue Stelle). R177b: Zentrieren NUR wenn das Ziel beim
+    // Blatt liegt — sonst bleibt es bei der EINEN Bewegung (weniger Gleichzeitigkeit).
     run(function(){
       if(snapC)slideCards(sel,snapC);else slideHosts(snapH);
       setTimeout(function(){
-        const el=movedEl(u);if(el)centerRowSmooth(el);
+        const el=movedEl(u);
+        if(el){const q=el.getBoundingClientRect();
+          if(q.top<72||q.bottom>window.innerHeight-72)centerRowSmooth(el);}
         flowClose(f);
       },MS_S);
     });
