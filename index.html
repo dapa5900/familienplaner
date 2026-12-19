@@ -118,10 +118,15 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 .playtag,.animtag{height:32px;display:inline-flex;align-items:center;padding:0 10px;background:var(--card);
 color:var(--muted);border:2px solid var(--card);border-radius:var(--radius);
 box-shadow:0 0 0 1px rgba(43,40,35,.45);font-size:.62rem;letter-spacing:.14em;
-text-transform:uppercase;font-weight:650;cursor:default}
-.animtag{font-size:.56rem;letter-spacing:.08em;text-transform:none} // RUNDE 179: Mess-Chip (&anim=1) — gleiche Optik, kleiner
-@media (max-width:640px){.playtag{margin-left:auto}}
-@media (min-width:641px){.playtag{order:6}} // Desktop-Icon-Reihenfolge (R71) per flex-order: das Schild bleibt am rechten Ende
+text-transform:uppercase;font-weight:650;cursor:default;white-space:nowrap}
+/* RUNDE 185: AKTUNG — in diesem Block nur /*-Kommentare: die alten //-Kommentare hatten
+   die jeweiligen Folgezeilen (Media-Queries, .bbtn) als ungültige Selektoren verschluckt. */
+.animtag{display:inline-block;line-height:28px;font-size:.56rem;letter-spacing:.08em;text-transform:none;
+width:150px;max-width:150px;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto} /* Mess-Chip: feste Breite — die Icons wandern nie, kurzer Text wird nur nicht gefüllt */
+@media (max-width:640px){.playtag,.animtag{margin-left:auto}.playtag+.animtag{margin-left:0}
+.animtag{width:auto;min-width:0;flex:0 1 auto}} /* Mobile: linksbündige Icons unverrückbar, der Chip darf schrumpfen */
+@media (min-width:641px){.playtag{order:6}.animtag{order:7}} /* Desktop: Schildchen am rechten Ende der Aktions-Reihe */
+.baricons .bbtn{flex:none} /* die Aktions-Icons werden durch Schildchen nie gequetscht — schrumpfen darf nur der Chip-Text */
 /* Aktions-Buttons wie die unausgewaehlten Tabs (Runde 34): Aussenlinie + Off-White-Ring + Off-White-Flaeche */
 .bbtn{width:32px;height:32px;padding:0;background:var(--card);color:var(--muted);
 border:2px solid var(--card);border-radius:var(--radius);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
@@ -850,9 +855,9 @@ if(PLAY){
 // jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
 // warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
 const ANIMDBG=/[?&]anim=1/.test(location.search);
-const BUILD_TAG='B183';
+const BUILD_TAG='B185'; // RUNDE 185: Leisten-Layout gegen Mess-Chip gehärtet (Icons unverrückbar, Chip kurzhaltbar)
 let _animGrp='';
-function animState(){return BUILD_TAG+' · Gerät '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+MS_S+'/'+CENTER_MS+'ms';}
+function animState(){return BUILD_TAG+' · '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+CENTER_MS;} // R185: Kurzform (Tooltip zeigt die Vollform)
 function animNote(txt){
   if(!ANIMDBG||!animTagEl)return;
   animTagEl.textContent=BUILD_TAG+' · '+(txt||'');
@@ -1860,7 +1865,7 @@ function centerRowSmooth(el){
   if(!el||!el.offsetParent){if(ANIMDBG)animNote((grp||'zentrieren')+': Zeile nicht sichtbar');return;}
   const r=el.getBoundingClientRect();
   const delta=Math.round(r.top+r.height/2-innerHeight/2);
-  if(Math.abs(delta)<8){if(ANIMDBG)animNote((grp||'zentrieren')+' · kein Rollen (schon mittig)');return;}
+  if(Math.abs(delta)<8){if(ANIMDBG)animNote((grp||'zentrieren')+' · kein Rollen (mittig)');return;}
   const y0=window.scrollY,y1=Math.max(0,y0+delta);
   if(REDUCED_MOTION.matches){window.scrollTo(0,y1);if(ANIMDBG)animNote((grp||'zentrieren')+' · rollen '+(y1-y0)+'px (sofort)');return;}
   const t0=performance.now();
@@ -2144,7 +2149,7 @@ function doStep(redo,area){
       renderUndo();
     });
   };
-  if(!el0){if(ANIMDBG)animNote((REDUCED_MOTION.matches?'Gerät reduziert — Choreo aus':'ohne Choreo: Anker fehlt')+' · '+(u.kind||'?'));run();return;}
+  if(!el0){if(ANIMDBG)animNote((REDUCED_MOTION.matches?'reduziert — keine Choreo':'ohne Choreo (Anker)')+' · '+(u.kind||'?'));run();return;}
   const f=flowOpen(flowArea(area||TAB)); // R127: Realtime-Nachzug/Lader halten sich heraus
   APPLYING=true;                         // Choreografie = ein laufender Schritt (R117-Queue)
   if(out){
