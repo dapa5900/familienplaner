@@ -407,6 +407,20 @@ Vorgeschlagene Reihenfolge (klein → groß): **3 → 1 → 8 → 4 → 5 → 2 
     einbinden; Handy-Leiste bei sechs Tabs nachmessen; ~48 Workflow-Läufe/Tag liegen unter dem Free-Budget;
     der Herzschlag-Commit hält den neuen Cron mit wach.
 
+### Nachtrag aus dem Nutzer-Chat 19.12. (21)
+
+21. DRAG-Feinsortierung im selben Griff (nach der vereinfachten Basis aus 174/175):
+    Status: **offen — Nutzer 19.12. („das machen wir ein andermal, schreib dir das für die Zukunft hin")**.
+    Heute endet der Karten-Wechsel-Drag am Ende der anvisierten Liste und die Feinsortierung
+    braucht einen zweiten Griff. Gewuenscht: nachdem die Empfaenger-Karte beim Drop aufgeklappt
+    hat (175), soll das Item **direkt im selben Griff** an die Innen-Position weiterschiebbar
+    sein. Anknuepfungspunkt: die verworfene Verweil-Aufklapp-Mechanik (165–173, Revert `ee9acb5`)
+    hat genau das gezeigt und gilt als zu komplex; die robuste Basis (alles gefaltet, Ziel-Ring,
+    Drop ans Ende, Karte oeffnet) bleibt, dafuer evtl. als Zwischenzustand: nach dem automatischen
+    Aufklappen die Einfuegeluecke innerhalb dieser Karte folgen lassen (Restlaufzeit-Muster aus 170
+    waere wiederverwertbar). Nur angehen, wenn die jetzige Basis sich im Alltag bewehrt hat und
+    der Nutzer das Thema wieder aufmacht.
+
 ## In Arbeit / als Nächstes
 
 - **175 (19.12., direkt main, Nutzer, Handy: „war die Zielliste zugeklappt, klappt sie beim Drop nicht auf — man sieht nicht, wo es landet“):** landet eine Zeile per Zeilen-Drag in einer ANDEREN Karte, die im echten Klapp-Zustand (`familienplaner-collapsed`) zu war, öffnet diese Empfänger-Karte **dauerhaft** (Helfer `openLandedCard` am Karten-Wechsel-Zweig in `up()` — derselbe Weg wie ein Kopf-Klick: Schlüssel raus, speichern, nachziehen; gerufen VOR Zentrieren/Lande-Blink, damit die Landung sichtbar ist). Alle anderen Karten fallen unverändert in ihre alten Klapp-Zustände; reine Ansicht — kein Undo-Schritt, kein DB-Schrieb; gilt für TAGE/TASKS/LISTEN/ESSEN gleich. Nachweis (Schmal-Viewport): Zielliste tina vorher zu ⇒ nach Drop offen, frische Zeile sichtbar und am Ende, Blink, `↶` Modell zurück und Karte bleibt offen, andere zugeklappte Liste (daniel) bleibt zu, localStorage ohne tina-Schlüssel; TAGE Ziel-Tag zu ⇒ offen + sichtbare Task + `↶` DB-deckend; ESSEN Zielgericht zu ⇒ offen + sichtbare Zutat + `↶`; Syntax ok, Konsole leer. **Rückbau: `openLandedCard` + der eine Aufruf in `up()`, ein Commit.**
