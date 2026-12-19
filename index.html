@@ -857,7 +857,7 @@ if(PLAY){
 // jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
 // warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
 const ANIMDBG=/[?&]anim=1/.test(location.search);
-const BUILD_TAG='B187'; // RUNDE 187: Akzent-Ringe 1 px, Zeilen-Radius 6 px
+const BUILD_TAG='B188'; // RUNDE 188: Kanten-Zentrierung, Lande-Ring bei Verschiebe-Schritten, ENTFERNEN-Fallback ohne Geist
 let _animGrp='';
 function animState(){return BUILD_TAG+' · '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+CENTER_MS;} // R185: Kurzform (Tooltip zeigt die Vollform)
 function animNote(txt){
@@ -1866,7 +1866,18 @@ function centerRowSmooth(el){
   const grp=_animGrp;_animGrp='';               // Gruppe beim Aufruf abfangen (der Roll-Abschluss läuft später)
   if(!el||!el.offsetParent){if(ANIMDBG)animNote((grp||'zentrieren')+': Zeile nicht sichtbar');return;}
   const r=el.getBoundingClientRect();
-  const delta=Math.round(r.top+r.height/2-innerHeight/2);
+  // RUNDE 188 (Nutzer-Befund „bei den Tagen fokussiert undo nicht“ + Beschluss Kanten-Strategie):
+  // Ziele, die höher sind als das freie Blickfeld (72-px-Band oben/unten), werden NICHT mittig
+  // angesteuert — bei mehr als bildschirmhohen Tageskarten bewegt eine Mitten-Rollung fast nichts.
+  // Stattdessen: nur rollen, wenn die Oberkante über dem Band liegt, dann Oberkante ans Band
+  // bündig. Kurze Zeilen bleiben wie bisher mittig. Scroll-Grenze oben/unten bleibt physikalisch.
+  let delta;
+  if(r.height>innerHeight-144){
+    if(r.top>=72){if(ANIMDBG)animNote((grp||'zentrieren')+' · kein Rollen (hoch, sichtbar)');return;}
+    delta=Math.round(r.top-72);
+  }else{
+    delta=Math.round(r.top+r.height/2-innerHeight/2);
+  }
   if(Math.abs(delta)<8){if(ANIMDBG)animNote((grp||'zentrieren')+' · kein Rollen (mittig)');return;}
   const y0=window.scrollY,y1=Math.max(0,y0+delta);
   if(REDUCED_MOTION.matches){window.scrollTo(0,y1);if(ANIMDBG)animNote((grp||'zentrieren')+' · rollen '+(y1-y0)+'px (sofort)');return;}
@@ -2048,7 +2059,9 @@ function releaseNodes(held){
   });
 }
 function undoHostSel(u,area){
-  const T=u.table;
+  // RUNDE 188: Alt-Schritte in den Geräte-Stapeln (7 Tage haltbar) tragen kein table-Feld —
+  // nach Kind ersetzen (task-move = tasks; meal-reorder hat eigene Karten-Selektoren).
+  const T=u.table||(u.kind==='task-move'?'tasks':null);
   if(T==='tasks')return area==='boards'?'#boardlist .info':'#tab-days .day';
   if(T==='items')return '#packlist .info';
   if(T==='mealitems')return '.meallist .info';
@@ -2104,11 +2117,15 @@ function doStep(redo,area){
   const move=(u.kind==='task-move'||u.kind==='row-move'||u.kind==='reorder'||u.kind==='meal-reorder');
   const text=(u.kind==='text'||u.kind==='person-mod');
   // Ziel und Vorher-Snap der Choreografie — choreografiert wird nur, wenn greifbar
-  let el0=null,sel=null,cards=false,hostSel=null;
+  let el0=null,sel=null,cards=false,hostSel=null,ghostMissing=false;
   if(!REDUCED_MOTION.matches){
     if(move)el0=movedEl(u);
     else if(text)el0=PERSON?personRowEl(u):undoEl(u);
-    else if(out)el0=PERSON?personRowEl(u):undoEl(u);
+    else if(out){el0=PERSON?personRowEl(u):undoEl(u);
+      // RUNDE 188: ENTFERNEN ohne greifbares Ziel (z. B. ↷ eines Tages-/Listen-Löschens, wo die
+      // Kachel gerade nicht im DOM steht) — Fallback-Anker: Gastgeber/Kachel-Liste. Der Anker
+      // selbst wird NICHT ausgefadet (ghostMissing), es läuft Rollen + Lücken-Gleiten der Nachbarn.
+      if(!el0&&!PERSON){el0=modelHostEl(u)||addAnchorEl(u);if(el0)ghostMissing=true;}}
     else if(add)el0=PERSON?(PMENU&&PMENU.parentNode?PMENU:null):addAnchorEl(u);
     // RUNDE 180 (Nutzer-Handy-Befund ueber den Mess-Chip: "ohne Choreo: Anker fehlt · done"):
     // die uebrigen Schritte (Abhaken done, Zuweisung who, Farbton, day-hide …) bekamen bisher
@@ -2159,9 +2176,18 @@ function doStep(redo,area){
     // eigene Bewegung sichtbar sein), dann an Ort und Stelle ausblenden (delarm/delgo),
     // Nachbarn gleiten in die Lücke; der sichtbare Umbau folgt nach dem Fade
     if(ANIMDBG)_animGrp='entfernen';
-    delNodes=[el0];
+    delNodes=ghostMissing?null:[el0]; // R188: ohne Geist nichts ausfaden — nur rollen und Lücke schließen
     centerRowSmooth(el0);
     setTimeout(function(){
+      if(!delNodes){
+        const snapCO=cards?snapCards(sel):null;
+        const snapHO=cards?null:snapHosts(hostSel);
+        run(function(){
+          if(snapCO)slideCards(sel,snapCO);else slideHosts(snapHO);
+          flowClose(f);
+        });
+        return;
+      }
       delNodes.forEach(function(el){el.style.setProperty('--ms-s',CHOREO_MS+'ms');el.classList.add('delarm');});void delNodes[0].offsetHeight;
       nextFrame(function(){delNodes.forEach(function(el){if(el.parentNode)el.classList.add('delgo');});});
       setTimeout(function(){
@@ -2210,7 +2236,10 @@ function doStep(redo,area){
       if(snapC)slideCards(sel,snapC);else slideHosts(snapH);
       setTimeout(function(){
         const el=movedEl(u);
-        if(el){const q=el.getBoundingClientRect();
+        if(el){ // RUNDE 188 (Nutzer: „Task verschoben, undo fokussiert nicht“): Akzent-Ring an der
+                // gelandeten Zeile/Karte — auch ohne Rollen klar, WELCHE gewandert ist.
+          flashRow(el);
+          const q=el.getBoundingClientRect();
           if(q.top<72||q.bottom>window.innerHeight-72)centerRowSmooth(el);}
         flowClose(f);
       },CHOREO_MS);
@@ -3442,8 +3471,8 @@ function applyDrop(li,kind,target){
     const dayWas=[...new Set([src,key].filter(Boolean))].filter(function(k){return /^\d{4}-\d{2}-\d{2}$/.test(k);}).map(function(k){return {day_key:k,hidden:!!DAYHIDDEN[k]};});
     if(tk){autoHideDayIfDone(key);if(crossDay)autoHideDayIfDone(src);}
     if(!seqSame(before,after)) // RUNDE 121: unveränderter Drop -> kein Schritt
-      setUndo({kind:'task-move',area:onBoard?'boards':undefined,id:id,label:'Task „'+(tk&&tk.label?tk.label.slice(0,40):id)+'" verschoben',
-        before:before,after:after,days:dayWas});
+      setUndo({kind:'task-move',table:'tasks',area:onBoard?'boards':undefined,id:id,label:'Task „'+(tk&&tk.label?tk.label.slice(0,40):id)+'" verschoben',
+        before:before,after:after,days:dayWas}); // RUNDE 188: table-Feld — ohne ihm lief der Verschiebe-Anker ins Leere (Choreo aus)
     renderTasks();
   } else if(kind==='mealitem'){ /* RUNDE 94: Zutat sortieren oder in anderes Gericht verschieben */
     const mealId=target.container.dataset.meal;
