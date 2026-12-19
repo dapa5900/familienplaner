@@ -562,8 +562,8 @@ li.task,li.it,li.donetog{gap:10px} /* Runde 50: einheitlicher Spaltenabstand (Gr
    Platzhalter, wandert mit der Einfügestelle mit, die Nachbarn gleiten per FLIP). Die Drop-Linie
    (li.dropline) ist entfallen — die bewegte Zeile selbst ist die Vorschau. Hintergrund des Geists
    setzt das JS auf den Ton der Karte, damit er auf getönten Kacheln nicht ausbricht. */
-li.dragging{opacity:.95;box-shadow:0 0 0 2px var(--accent),0 6px 16px rgba(0,0,0,.16);
-  border-bottom-color:transparent;cursor:grabbing;border-radius:8px} /* RUNDE 186 (Nutzer): Akzent-Ring des Zeilen-Geists abgerundet (8 px, unter das Kartenradius 10 — Zeilen sind nur 32 px hoch) */
+li.dragging{opacity:.95;box-shadow:0 0 0 1px var(--accent),0 6px 16px rgba(0,0,0,.16);
+  border-bottom-color:transparent;cursor:grabbing;border-radius:6px} /* RUNDE 186/187 (Nutzer): Ring 1 px statt 2 px, Radius 6 px (Zeilen sind nur 32 px hoch) */
 li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0}
 /* RUNDE 164 (Nutzer-Wunsch): beim Zeilen-Ziehen falten alle anderen Karten des Bereichs zu
    (nur Kopf), sobald die Einfuegestelle die Start-Karte verlaesst; die gerade getroffene
@@ -572,11 +572,11 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
    (up() nimmt es überall raus) und ist nie gespeichert. */
 .day.rowfold ul.tasks,.day.rowfold .dayagenda{display:none}
 .info.rowfold ul,.info.rowfold .dayagenda,.info.rowfold .infotext{display:none}
-.info.dragging{opacity:.95;transform:scale(1.02);box-shadow:0 0 0 2px var(--accent),0 8px 20px rgba(0,0,0,.18);cursor:grabbing}
+.info.dragging{opacity:.95;transform:scale(1.02);box-shadow:0 0 0 1px var(--accent),0 8px 20px rgba(0,0,0,.18);cursor:grabbing} /* RUNDE 187 (Nutzer): Akzent-Ring der gezogenen Kachel 1 px */
 .dragph{border:none;background:transparent;pointer-events:none}
 /* RUNDE 123j: Empfänger-Karte während des Zeilen-Drags — dezenter Akzent-Ring (das Ziel wird
    in packSeq-Folge erwandert; reine Anzeige, kein Klickziel, kein Undo-Schritt, kein DB-Schrieb) */
-.day.droptarget,.info.droptarget{box-shadow:0 0 0 1.5px var(--accent)}
+.day.droptarget,.info.droptarget{box-shadow:0 0 0 1px var(--accent)} /* RUNDE 187: Ziel-Ring beim Ziehen 1 px (vorher 1,5) */
 /* Runde 46: während des Langdrucks keine Textauswahl (Kacheln ziehen wie bei Google Keep) */
 .info.lpdrag{user-select:none;-webkit-user-select:none}
 /* .dropline-v entfallen (Runde 60): Kachel-Drag zeigt die Live-Position der Kachel selbst, kein Marker */
@@ -647,13 +647,13 @@ li.rowph{border-bottom:none;background:transparent;pointer-events:none;padding:0
 .calf button{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);padding:2px 10px;border-radius:6px}
 .calf button:hover{color:var(--ink);background:var(--bg)}
 /* Runde 72: kurz Akzent-Ring auf einer frisch angelegten/angesprungenen Tageskarte */
-@keyframes newflash{from{box-shadow:0 0 0 2px var(--accent)}to{box-shadow:0 0 0 2px rgba(74,68,60,0)}}
+@keyframes newflash{from{box-shadow:0 0 0 1px var(--accent)}to{box-shadow:0 0 0 1px rgba(74,68,60,0)}} /* RUNDE 187 (Nutzer): Hervorhebungs-Ring 1 px statt 2 px */
 .day.newflash{animation:newflash 1.2s var(--ez)}
 /* RUNDE 168 (Nutzer): Lande-Blink an der eingefuegten Zeile nach einem Karten-Wechsel — derselbe
    Akzent-Ring wie die neue Tageskarte; reine Anzeige, kein Klickziel/Undo/DB-Schrieb */
 li.landflash,.day.landflash,.info.landflash{animation:newflash 1.8s var(--ez)} /* RUNDE 181: 1,2→1,8 s + Karten-Anker (Rolle ohne sichtbare Zeile) */
-li.landflash{border-radius:8px} /* RUNDE 186 (Nutzer): Lande-Ring an Zeilen abgerundet — radiusloser Ring war eckig; Radius 8 wie der Zeilen-Geist */
-li.newflash{border-radius:8px} /* RUNDE 186: derselbe Ring an frisch angelegten Zeilen */
+li.landflash{border-radius:6px} /* RUNDE 186/187: Lande-Ring an Zeilen abgerundet — Radius 6 wie der Zeilen-Geist */
+li.newflash{border-radius:6px} /* RUNDE 186/187: derselbe Ring an frisch angelegten Zeilen */
 /* RUNDE 82 (82a): Wisch-Feedback — das neue Panel gleitet von der Seite herein, aus der
    gewischt wurde; während des Wischens folgt das aktive Panel gedämpft dem Finger (JS).
    RUNDE 134b (Nutzer: „Der Fade gefällt mir nicht“; RUNDE 152 wiederhergestellt): der
@@ -857,7 +857,7 @@ if(PLAY){
 // jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
 // warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
 const ANIMDBG=/[?&]anim=1/.test(location.search);
-const BUILD_TAG='B186'; // RUNDE 186: Akzent-Ringe an Zeilen abgerundet (Geist + Lande-/Neu-Ring, 8 px)
+const BUILD_TAG='B187'; // RUNDE 187: Akzent-Ringe 1 px, Zeilen-Radius 6 px
 let _animGrp='';
 function animState(){return BUILD_TAG+' · '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+CENTER_MS;} // R185: Kurzform (Tooltip zeigt die Vollform)
 function animNote(txt){
