@@ -1054,6 +1054,18 @@ function toggleCollapsed(key){
   if(i>=0)COLLAPSED.splice(i,1);else COLLAPSED.push(key);
   saveCollapsed();
 }
+// RUNDE 175 (Nutzer, Handy: „war die Zielliste zugeklappt, sieht man nicht, wo es landet“):
+// landet eine Zeile per Zeilen-Drag in einer ANDEREN Karte, die im echten Klapp-Zustand zu war,
+// öffnet diese Karte dauerhaft (derselbe Weg wie ein Kopf-Klick — localStorage-Schrieb). Die
+// übrigen Karten fallen in ihre alten Klapp-Zustände zurück (unverändert); reine Ansicht, kein
+// Undo-Schritt, kein DB-Schrieb. Vor dem Zentrieren/Blink gerufen, damit die Landung sichtbar ist.
+function openLandedCard(card){
+  if(!card)return;
+  const key=card.dataset.date||card.dataset.list||card.dataset.meal||card.dataset.board;
+  if(!key)return;
+  const i=COLLAPSED.indexOf(key);
+  if(i>=0){COLLAPSED.splice(i,1);saveCollapsed();}
+}
 document.getElementById('collapse-all').onclick=function(){
   const alle=allCardKeys(); // nur die sichtbaren Karten des aktiven Tabs
   // RUNDE 159 (Nutzer-Regel): erster Klick klappt IMMER alles zu (auch aus gemischtem Zustand);
@@ -2779,6 +2791,7 @@ function initDrag(li,handle,kind){
         // RUNDE 168: Karten-Wechsel (oder Zeile aus dem Bild geraten) => sanft zentrieren +
         // Lande-Blink; Commit (Modell/DB/Umbau) erst nach der Einlauf-Animation (Realtime zu)
         const cross=!!srcCardEl&&target.container!==srcCardEl;
+        if(cross)openLandedCard(target.container); // RUNDE 175: Empfaenger-Karte oeffnet, damit die Landung sichtbar wird
         const rr=li.getBoundingClientRect();
         const offView=rr.top<70||rr.bottom>window.innerHeight-70;
         if((cross||offView)&&!REDUCED_MOTION.matches){
