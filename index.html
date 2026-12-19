@@ -2462,6 +2462,10 @@ function initDrag(li,handle,kind){
     const rowSel=kind==='task'?'ul.tasks > li.task':kind==='mealitem'?'ul > li':'ul > li.it';
     let active=false,ph=null,seqCards=null,byEl=null,flipOld=null,lastMove=null,lastSide=null,autoScroll=null;
     let targetCard=null,lastJumpY=null; // RUNDE 123j: Karten-Wanderung (Ziel-Ring + Ein-Schritt-Kadenz)
+    // RUNDE 165 (Nutzer): Navigationsphase — nach dem Verlassen der Start-Karte falten alle,
+    // die ueberfahrene Karte traegt nur den Ring und oeffnet erst nach ROW_OPEN_MS Verweilen;
+    // die Geister-Box haengt waehrend des Drags am Blatt (body), damit kein Falten sie versteckt.
+    let folded=false,candEl=null,openCard=null,dwellTimer=null;
     let gx=0,gy=0,ghostX=0,lx=sx,ly=sy,justOn=false;
     function rectOf(el){ // Layout-Kasten (offset-Aufstieg): ignoriert FLIP-Transforms, dokumentrelativ
       let x=0,y=0,n=el;
@@ -2480,14 +2484,16 @@ function initDrag(li,handle,kind){
       seqCards=[];byEl=new Map();
       cardOrder().forEach(function(cardEl){
         if(!cardEl.offsetParent)return;
-        const rows=[];
+        const rows=[];let n=0; // RUNDE 165: n = Kandidaten-Zeilen IGNORIEREN die Faltung (Zeilen gefalteter Karten haben keinen Offset-Kasten, die Karte ist aber nicht leer)
         cardEl.querySelectorAll(rowSel).forEach(function(row){
           if(row===li||row.classList.contains('rowph')||row.classList.contains('draft')||
              row.classList.contains('donetog')||row.classList.contains('done'))return;
+          n++;
+          if(!row.offsetParent)return; // RUNDE 165: Zeilen gefalteter Karten sind keine Einfuegestellen
           const q=rectOf(row);rows.push(q);byEl.set(row,q);
         });
         const cb=rectOf(cardEl);
-        seqCards.push({el:cardEl,t:cb.t,b:cb.b,rows:rows});
+        seqCards.push({el:cardEl,t:cb.t,b:cb.b,rows:rows,n:n});
       });
     }
     function posGhost(soft){
@@ -2534,6 +2540,20 @@ function initDrag(li,handle,kind){
     function foldTo(el){ // RUNDE 164: alle Karten des Bereichs falten (nur Kopf), nur el bleibt offen
       seqCards.forEach(function(c){c.el.classList.toggle('rowfold',c.el!==el);});
     }
+    function openCandidate(el){ // RUNDE 165: Verweilen abgelaufen — Zielkarte entfalten, Rest zu
+      if(!active)return;
+      dwellTimer=null;
+      foldTo(el);openCard=el;
+      buildSeq(); // Faltung/Oeffnen verschiebt die Geometrie — Cache neu aufbauen (Muster R92)
+      const c=seqCards.find(function(cc){return cc.el===el;});
+      if(!c||!c.rows.length){openCard=null;return;}
+      lastMove=null;lastSide=null;
+      const gcy=ghostCy();
+      const step=insertStep(c.rows,ghostCx(),gcy,ph,null,null,'y');
+      if(step){insertPh(step.ref,step.before);
+        lastMove={el:step.ref.el,x:ghostCx(),y:gcy};lastSide=step.before;}
+      else insertPh(c.rows[c.rows.length-1],false);
+    }
     function insertPh(ref,before){
       flipCapture();
       if(before)ref.el.parentNode.insertBefore(ph,ref.el);
@@ -2547,20 +2567,21 @@ function initDrag(li,handle,kind){
       posGhost();
     }
     function place(){
-      // RUNDE 123j (Nutzer: LISTEN bleiben stehen, Bewegung nur senkrecht): die Einfügestelle
-      // wandert ENTLANG DER LOGISCHEN KARTEN-FOLGE. Innerhalb der aktuellen Karte entscheidet
-      // der gemeinsame Kern (insertStep, Achse y) gegen deren Zeilen; unter-/oberhalb der
-      // Karten-Band rückt das Ziel um EINE Karte in packSeq-Folge (Kadenz: LP_HYST Ausstiegs-
-      // rand + LP_GUARD Zeigerweg — anti-pendel, ein Schritt pro bewusster Bewegung).Leer-Karten
-      // werden übersprungen. Auf dem Handy (alle Karten untereinander) entspricht das exakt
-      // dem bisherigen Verhalten.
+      // RUNDE 165 (Nutzer): erst UEBERSICHT, dann das Ziel — innerhalb der offenen Start-Karte
+      // wird wie bisher einsortiert (Kern insertStep, Achse y). Verlaesst der Geist ihr Band,
+      // falten alle Karten des Bereichs (die Geister-Box haengt am Blatt — bleibt sichtbar).
+      // Die ueberfahrene Karte bekommt nur den Ziel-Ring und oeffnet erst nach ROW_OPEN_MS
+      // Verweilen; dann sind ihre offenen Zeilen die Einfuegestellen. Wechsel zur naechsten =
+      // Verweilen startet dort neu (die geoeffnete Karte faltet beim Oeffnen der neuen zu).
       const gcy=ghostCy();
       const host=ph.parentNode.closest(sel);
       let ci=-1;seqCards.forEach(function(c,i){if(c.el===host)ci=i;});
       if(ci<0)return;
       const c=seqCards[ci];
-      markTarget(c.el);
-      if(gcy>=c.t&&gcy<=c.b){
+      if(!folded&&!c.el.classList.contains('rowfold')&&gcy>=c.t&&gcy<=c.b){
+        // RUNDE 123j: innerhalb der (noch offenen) aktuellen Karte
+        markTarget(c.el);
+        if(candEl===c.el&&dwellTimer){clearTimeout(dwellTimer);dwellTimer=null;}
         if(!c.rows.length)return;
         const step=insertStep(c.rows,ghostCx(),gcy,ph,lastMove,lastSide,'y');
         if(!step)return;
@@ -2568,23 +2589,30 @@ function initDrag(li,handle,kind){
         lastMove={el:step.ref.el,x:ghostCx(),y:gcy};lastSide=step.before;
         return;
       }
-      const dir=gcy>c.b?1:-1;
-      if(dir>0?gcy<=c.b+LP_HYST:gcy>=c.t-LP_HYST)return;   // Band noch nicht deutlich verlassen
-      if(lastJumpY!==null&&Math.abs(gcy-lastJumpY.y)<LP_GUARD)return; // Ein-Schritt-Kadenz
-      let j=ci;
-      for(;;){j+=dir;if(j<0||j>=seqCards.length)return;if(seqCards[j].rows.length)break;}
-      const nc=seqCards[j];
-      // RUNDE 164 (Nutzer): Ziel-Wechsel = Faltung — alle anderen Karten des Bereichs zu, die
-      // Zielliste offen (reine Ansicht, Klapp-Zustaende bleiben). Die Faltung verschiebt die
-      // Geometrie des Blatts -> Sequenz-Cache NEU aufbauen und die Zielkarte darin neu suchen.
-      foldTo(nc.el);
-      buildSeq();
-      const nc2=seqCards.find(function(c){return c.el===nc.el;});
-      if(!nc2||!nc2.rows.length)return;
-      if(dir>0)insertPh(nc2.rows[0],true);
-      else insertPh(nc2.rows[nc2.rows.length-1],false);
-      markTarget(nc2.el);   // Ring zeigt auf die Karte, in der der Platzhalter JETZT liegt
-      lastMove=null;lastSide=null;lastJumpY={y:gcy,dir:dir};
+      if(!folded){ // erstes Verlassen der Start-Karte = Uebersichts-Faltung (R164) — Geometrie neu
+        folded=true;openCard=null;
+        document.querySelectorAll(sel).forEach(function(el){if(el.offsetParent)el.classList.add('rowfold');});
+        buildSeq();
+        return;
+      }
+      let hv=null;
+      seqCards.forEach(function(cc){if(gcy>=cc.t&&gcy<=cc.b)hv=cc;});
+      if(!hv){ // Luecke/Zwischenraum: naechste Karte bis LP_SNAP (Muster Kachel-Drag)
+        let bd=LP_SNAP;
+        seqCards.forEach(function(cc){const d=gcy<cc.t?cc.t-gcy:gcy-cc.b;if(d<bd){bd=d;hv=cc;}});
+      }
+      if(!hv||!hv.n)return; // RUNDE 165: Leer-Karten (nach Zeilen-Zahl, nicht nach Sichtbarkeit) sind keine Ziele
+      if(hv.el!==candEl){
+        candEl=hv.el;markTarget(hv.el); // RUNDE 165: erst nur der Ring — Oeffnen nach Verweilen
+        if(dwellTimer)clearTimeout(dwellTimer);
+        dwellTimer=setTimeout(openCandidate,ROW_OPEN_MS,hv.el);
+      }
+      if(openCard===hv.el){ // Ziel ist offen — Einfuegestelle zwischen seinen offenen Zeilen
+        const step=insertStep(hv.rows,ghostCx(),gcy,ph,lastMove,lastSide,'y');
+        if(!step)return;
+        insertPh(step.ref,step.before);
+        lastMove={el:step.ref.el,x:ghostCx(),y:gcy};lastSide=step.before;
+      }
     }
     function activate(){
       active=true;
@@ -2610,6 +2638,7 @@ function initDrag(li,handle,kind){
       li.style.boxSizing='border-box';li.style.position='fixed';
       li.style.width=gW+'px';li.style.height=gH+'px';
       li.style.margin='0';li.style.zIndex='60';
+      document.body.appendChild(li); // RUNDE 165: Geist ans Blatt — keine Karten-Faltung kann ihn verstecken (up() setzt ihn zurueck)
       gx=lx-rPre.left;gy=ly-rPre.top;
       ghostX=gLeft;                    // RUNDE 123g: Achse für ALLE Zonen fest — der Finger kann
       li.style.left=rPre.left+'px';li.style.top=rPre.top+'px';   // sie nie mehr überschreiben
@@ -2648,9 +2677,16 @@ function initDrag(li,handle,kind){
       window.removeEventListener('pointerup',up);
       window.removeEventListener('pointercancel',up);
       if(autoScroll){clearInterval(autoScroll);autoScroll=null;}
+      if(dwellTimer){clearTimeout(dwellTimer);dwellTimer=null;} // RUNDE 165: laufendes Verweilen endet mit dem Drag
       // RUNDE 164: Faltung endet mit dem Drag — die echten Klapp-Zustaende waren unberuehrt
       // (vor dem flipCapture raus, damit das Nachher-Rastern die entfaltete Folge misst)
       document.querySelectorAll('.rowfold').forEach(function(x){x.classList.remove('rowfold');});
+      // RUNDE 165 (Nutzer): Drop mitten in der Navigation (Karte nur per Ring anvisiert, nie
+      // geoeffnet) = Einfuegen am ENDE der anvisierten Liste — absehbare Regel statt Fehlwurf
+      if(active&&ph&&ph.parentNode&&openCard!==candEl&&candEl&&ph.parentNode.closest(sel)!==candEl){
+        const ul=candEl.querySelector('ul');
+        if(ul)ul.insertBefore(ph,ul.querySelector('li.draft')||null);
+      }
       const wasActive=active;
       let target=null;
       if(wasActive&&ph&&ph.parentNode){
@@ -3926,6 +3962,7 @@ const LP_MS=400,LP_SLOP=8; /* Runde 60: 300→350 ms · Runde 71: 350→400 ms (
 // LP_GUARD = Zeigerweg, der nach einem Umbruch noetig ist, bevor derselbe Nachbar auf der
 // anderen Seite erneut einsortiert wird (A/B/A-Ping-Pong).
 const LP_SNAP=240,LP_HYST=14,LP_GUARD=24;
+const ROW_OPEN_MS=350; // RUNDE 165 (Nutzer): Zielliste oeffnet erst nach diesem Verweilen (Navigationsphase先看 Rueckbau: Wert erhoeern/verringern)
 // RUNDE 123g (Nutzer: „das wäre doch über alles hinweg eine gemeinsame Funktion"): der
 // Entscheidungs-Kern ist jetzt GEMEINSAM — Zeilen-Drag (initDrag) und Kachel-Drag
 // (longPressCardDrag) rufen dieselbe Einordnung auf: Ziel-Referenz aus dem Geometrie-Cache,
