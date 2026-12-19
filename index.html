@@ -2519,7 +2519,19 @@ function initDrag(li,handle,kind){
     // die ueberfahrene Karte traegt nur den Ring und oeffnet erst nach ROW_OPEN_MS Verweilen;
     // die Geister-Box haengt waehrend des Drags am Blatt (body), damit kein Falten sie versteckt.
     let folded=false,candEl=null,openCard=null,dwellTimer=null;
-    let openMoved=false; // RUNDE 171: erst innerlich in der geoeffneten Karte ziehen bewegt die Luecke
+    let openMoved=false,openAx=0,openAy=0; // RUNDE 171/173: erst ein BEWUSSTER Zug (>=30px vom Oeffnungs-Anker) in der geoeffneten Karte bewegt die Luecke — Zittern auf dem Kopf laesst sie am Ende stehen
+    // RUNDE 173 (Nutzer, Handy: „die 3. Liste geht nicht, die anderen schon“): beim Zufallen der
+    // gerade geoeffneten Karte springen alle Karten darunter HOCH — der Geist-Kern sitzt dadurch
+    // ploetzlich wieder ueber genau der Karte, die man gerade verlassen hatte, und sie wird
+    // sofort erneut Kandidat (oeffnet sich wieder — Kreislauf; auf dem Handy mit den hohen Listen
+    // hat das die naechste Liste blockiert). Die soeben zugefallene Karte oeffnet daher erst nach
+    // einem BEWUSSTEN Zug (netto >= 30 px seit dem Zufallen).
+    let refoldEl=null,refoldAx=0,refoldAy=0;
+    // RUNDE 173 (Nutzer, Handy: „die 3. Liste geht nicht“): beim Kandidaten-Wechsel pausiert das
+    // Rollen fuer 500 ms — die Welt bleibt kurz stehen, damit der Verweil-Zaehler auf der Karte
+    // unter dem Geist ABLAUFEN kann (vorher schob der Auto-Scroll bei schnellem Daumen-Halten
+    // die Karten im 400-ms-Takt durch, kein Zaehler fertig wurde).
+    let scrollPauseUntil=0;
     // RUNDE 170 (Nutzer-Fund auf dem Handy): Restlaufzeit des Verweil-Zaehlers. Der Kandidat
     // wechselt auf dem Handy auch ohne bewussten Zug (Auto-Scroll verschiebt die Banden unter
     // dem Geist; Finger-Drift/Zittern jenseits der toten Zone) — dadurch begann der 800-ms-
@@ -2613,12 +2625,28 @@ function initDrag(li,handle,kind){
     }
     function openCandidate(el){ // RUNDE 165: Verweilen abgelaufen — Zielkarte entfalten, Rest zu
       if(!active)return;
+      // RUNDE 173 (Nutzer, Handy: „die 3. Liste geht nicht, die anderen schon“): beim Rand-Auto-
+      // Scroll wandern die Karten-Baender unter dem stehenden Geist — die abgelaufene Zielkarte
+      // kann bis zum Zeitpunkt des Feuerns weitergewandert sein. Dann NICHT die alte Karte
+      // oeffnen (die faellt beim naechsten Scroll-Takt sofort wieder zu — Kreislauf), sondern
+      // das Verweilen auf der Karte neu starten, die JETZT unter dem Geist-Kern liegt.
+      const gcy=ly+window.scrollY; // RUNDE 173: Navigations-Entscheidung gegen den Fingerpunkt
+      let cur=null;
+      seqCards.forEach(function(cc){if(gcy>=cc.t&&gcy<=cc.b)cur=cc;});
+      if(cur&&cur.el!==el){
+        candEl=cur.el;markTarget(cur.el);
+        if(dwellTimer)clearTimeout(dwellTimer);
+        const rem=Math.max(120,(dwellDue>Date.now()?dwellDue-Date.now():ROW_OPEN_MS));
+        dwellDue=Date.now()+rem;
+        dwellTimer=setTimeout(openCandidate,rem,cur.el);
+        return;
+      }
       dwellTimer=null;dwellDue=0; // RUNDE 170: Laufzeit verbraucht
       foldTo(el);openCard=el;
       buildSeq(); // Faltung/Oeffnen verschiebt die Geometrie — Cache neu aufbauen (Muster R92)
       const c=seqCards.find(function(cc){return cc.el===el;});
       if(!c||!c.rows.length){openCard=null;return;}
-      lastMove=null;lastSide=null;openMoved=false; // RUNDE 171: Luecke startet am ENDE der Liste
+      lastMove=null;lastSide=null;openMoved=false;openAx=lx;openAy=ly; // RUNDE 171: Luecke startet am ENDE der Liste — RUNDE 173: Anker fuer die 30-px-Schwelle
       // RUNDE 171 (Nutzer: „wenn ich sie nicht an eine spezifische Stelle ziehe, wird sie
       // standardmäßig ganz unten angefügt“): die Einfuegestelle sitzt beim Oeffnen am Ende der
       // offenen Punkte — nicht dort, wo der Finger zufaellig die Karte getroffen hat. Sie wandert
@@ -2672,10 +2700,33 @@ function initDrag(li,handle,kind){
         return;
       }
       let hv=null;
-      seqCards.forEach(function(cc){if(gcy>=cc.t&&gcy<=cc.b)hv=cc;});
+      // RUNDE 173 (Nutzer, Handy: „die 3. Liste oeffnet nicht beim Verweilen, die anderen schon“):
+      // die NAVIGATION (welche Karte ist Kandidat / tote Zone / Zufallen) entscheidet gegen den
+      // FINGERPUNKT, nicht gegen die Geister-Boxmitte. Die Boxmitte haengt vom Greifpunkt ab
+      // (Griff = linker Zeilenanfang: Mitte lag ~10 px ueber dem Daumen) und traf beim Zielen
+      // auf eine Kopfzeile oft exakt den SPALT zwischen zwei Karten — Finger-Zittern (6–8 px)
+      // liess den Kandidaten bei jedem Takt zwischen den Nachbarn flackern, das Verweilen
+      // feuerte auf der falschen Karte (Trace: Quell-Karte statt Zielliste). Der Fingerpunkt
+      // ist genau das, was der Nutzer anvisiert. Einfuegung ZWISCHEN Zeilen einer offenen
+      // Karte bleibt bei der Boxmitte (bewaehrtes R121/R171-Verhalten).
+      const ncy=ly+window.scrollY;
+      seqCards.forEach(function(cc){if(ncy>=cc.t&&ncy<=cc.b)hv=cc;});
       if(!hv){ // Luecke/Zwischenraum: naechste Karte bis LP_SNAP (Muster Kachel-Drag)
         let bd=LP_SNAP;
-        seqCards.forEach(function(cc){const d=gcy<cc.t?cc.t-gcy:gcy-cc.b;if(d<bd){bd=d;hv=cc;}});
+        seqCards.forEach(function(cc){const d=ncy<cc.t?cc.t-ncy:ncy-cc.b;if(d<bd){bd=d;hv=cc;}});
+        // RUNDE 173 (Nutzer, Handy: „die 3. Liste oeffnet nicht beim Verweilen, die anderen
+        // schon“): der Geist-Kern sitzt beim Zielen auf eine Liste sehr oft exakt im SPALT
+        // zwischen zwei gefalteten Karten (Kartenabstand ~10 px). Das naehste Nachbar wird dann
+        // bei jedem Takt ein anderer — der Kandidat flackert, das Verweilen feuert auf der
+        // falschen Karte (im Trace: die Quell-Karte selbst). Waehrend der Kern in der toten
+        // Zone (+/-LP_HYST) des bisherigen Kandidaten steht, bleibt dieser Kandidat — ein
+        // Wechsel zaehlt erst, wenn der Kern wirklich in die andere Band einlaeuft. (Anders
+        // als die verworfene 169-Rueckholung: die galt auch bei echtem Band-Kern der anderen
+        // Karte; hier gilt sie nur im Spalt.)
+        if(hv&&candEl&&hv.el!==candEl){
+          const c0=seqCards.find(function(c2){return c2.el===candEl;});
+          if(c0&&c0.n&&ncy>=c0.t-LP_HYST&&ncy<=c0.b+LP_HYST)hv=c0;
+        }
       }
       if(!hv||!hv.n)return; // RUNDE 165: Leer-Karten (nach Zeilen-Zahl, nicht nach Sichtbarkeit) sind keine Ziele
       // RUNDE 171 (Nutzer, Handy: „bei manchen Listen klappt das Ausklappen nicht“): die
@@ -2691,16 +2742,27 @@ function initDrag(li,handle,kind){
       // sichtbare Anordnung). Die Platzhalter-Stelle uebernimmt beim Drop die Navigations-Regel.
       if(openCard&&openCard!==hv.el){
         const oc=seqCards.find(function(c2){return c2.el===openCard;});
-        if(oc&&gcy>=oc.t-LP_HYST&&gcy<=oc.b+LP_HYST)return; // noch in der toten Zone — bleibt offen
+        if(oc&&ncy>=oc.t-LP_HYST&&ncy<=oc.b+LP_HYST)return; // noch in der toten Zone — bleibt offen
+        refoldEl=openCard;refoldAx=lx;refoldAy=ly; // RUNDE 173: Zufall-Anker (siehe oben)
         openCard.classList.add('rowfold');openCard=null;openMoved=false;
         buildSeq();                       // Bander der gefalteten Folge — Ausgangspunkt fuer alles Weitere
-        hv=null;seqCards.forEach(function(cc){if(gcy>=cc.t&&gcy<=cc.b)hv=cc;});
+        hv=null;seqCards.forEach(function(cc){if(ncy>=cc.t&&ncy<=cc.b)hv=cc;});
         if(!hv){let bd=LP_SNAP;
-          seqCards.forEach(function(cc){const d=gcy<cc.t?cc.t-gcy:gcy-cc.b;if(d<bd){bd=d;hv=cc;}});}
+          seqCards.forEach(function(cc){const d=ncy<cc.t?cc.t-ncy:ncy-cc.b;if(d<bd){bd=d;hv=cc;}});}
         if(!hv||!hv.n)return;
+      }
+      // RUNDE 173: die SOEBEN zugefallene Karte wird erst Kandidat, wenn der Finger seit dem
+      // Zufallen bewusst gezogen hat (netto >= 30 px) — sonst fängt der Geist-Kern nach dem
+      // Hochspringen der Karten genau sie wieder ein und sie oeffnet sich erneut (Kreislauf).
+      if(hv.el===refoldEl&&Math.abs(lx-refoldAx)+Math.abs(ly-refoldAy)<30){
+        if(dwellTimer){clearTimeout(dwellTimer);dwellTimer=null;}
+        return;
       }
       if(hv.el!==candEl){
         candEl=hv.el;markTarget(hv.el); // RUNDE 165: erst nur der Ring — Oeffnen nach Verweilen
+        // RUNDE 173: neuer Kandidat UNTER dem stehenden Geist (Auto-Scroll) — Welt 500 ms
+        // anhalten, damit dessen Verweil-Zaehler in Ruhe ablaufen kann.
+        if(openCard===null&&(ly<70||ly>window.innerHeight-70))scrollPauseUntil=Date.now()+500;
         // RUNDE 170 (Nutzer, Handy): Kandidat-Wechsel OHNE bewussten Zug (Auto-Scroll-Drift,
         // Zittern jenseits der toten Zone) uebernimmt die RESTLAUFzeit — der Zaehler faellt nie
         // um. Nur ein echter Zug (Finger netto >= 30 px vom Verweil-Anker entfernt) startet das
@@ -2758,9 +2820,18 @@ function initDrag(li,handle,kind){
       // Rand-Auto-Scroll mit Eigen-Takt (Muster R82c) — bei stehendem Finger am Rand
       autoScroll=setInterval(function(){
         if(!active)return;
+        // RUNDE 173 (Nutzer, Handy): der Auto-Scroll laeuft auch, wenn eine Karte geoeffnet ist —
+        // ist die offene Liste hoeher als der Bildschirm, muss sie am Geist vorbeigrollen koennen,
+        // damit die naechste Karte Kandidat wird (die Zufall-Regel aus 171 schliesst sie ab, sobald
+        // der Geist-Kern ihre Bandende verlaesst). damit das rollen faster: 22 px pro Takt.
+        // RUNDE 173: in den letzten 400 ms eines laufenden Verweil-Zaehlers rollt nichts mehr —
+        // sonst wandert die anvisierte Karte im entscheidenden Moment unter dem Geist weg.
+        if(dwellTimer&&dwellDue-Date.now()<400)return;
+        if(Date.now()<scrollPauseUntil)return; // RUNDE 173: Kurzpause nach einem Kandidaten-Wechsel
         const y0=window.scrollY;
-        if(ly<70)window.scrollBy(0,-14);
-        else if(ly>window.innerHeight-70)window.scrollBy(0,14);
+        const step=openCard?22:14;
+        if(ly<70)window.scrollBy(0,-step);
+        else if(ly>window.innerHeight-70)window.scrollBy(0,step);
         if(window.scrollY!==y0){posGhost();place();}
       },120);
     }
@@ -2773,13 +2844,20 @@ function initDrag(li,handle,kind){
         activate();justOn=true;
       }
       if(justOn){justOn=false;return;} // beim Aufnehmen wird nicht einsortiert (Muster R61)
-      if(openCard)openMoved=true;    // RUNDE 171: ein echter Fingerzug in der offenen Karte bewegt die Luecke
+      // RUNDE 173 (Nutzer, Handy: „wartet bis die Kachel aufklappt und lasse auf dem Kopf los —
+      // landet trotzdem oben“): die Luecke folgt dem Geist erst ab einem BEWUSSTEN Zug — netto
+      // >= 30 px vom Oeffnungs-Anker (dieselbe Schwelle wie der Verweil-Anker aus 170). Finger-
+      // Zittern auf der Kopfzone laesst die Luecke am Listenende stehen (Regel aus 171).
+      if(openCard&&!openMoved&&Math.abs(lx-openAx)+Math.abs(ly-openAy)>=30)openMoved=true;
       // RUNDE 123g: keine seitliche Mitfolge mehr — ghostX bleibt auf der beim Aufnehmen
       // gemessenen Bahn sitzen (vorher: Sonderfall „item" in LISTEN)
       posGhost();
       place();
-      if(ly<70)window.scrollBy(0,-14);
-      else if(ly>window.innerHeight-70)window.scrollBy(0,14);
+      if(!dwellTimer||dwellDue-Date.now()>=400){ // RUNDE 173: letzte 400 ms des Zaehlers = Welt still
+        const step=openCard?22:14;                    // RUNDE 173: offene Liste hoeher als der
+        if(ly<70)window.scrollBy(0,-step);            // Bildschirm -> schneller vorbeirollen
+        else if(ly>window.innerHeight-70)window.scrollBy(0,step);
+      }
       posGhost();
     }
     // RUNDE 168 (Nutzer): Lande-Flow nach einem Drop — die eingefuegte Zeile wird sanft in der
