@@ -2617,6 +2617,15 @@ function initDrag(li,handle,kind){
         seqCards.forEach(function(cc){const d=gcy<cc.t?cc.t-gcy:gcy-cc.b;if(d<bd){bd=d;hv=cc;}});
       }
       if(!hv||!hv.n)return; // RUNDE 165: Leer-Karten (nach Zeilen-Zahl, nicht nach Sichtbarkeit) sind keine Ziele
+      // RUNDE 169 (Nutzer: „der Zaehler soll nur neu starten, wenn man auf eine ANDERE Kachel
+      // zieht“): pendelt der Geist-Kern nur innerhalb der toten Zone (LP_HYST) ueber der Grenze,
+      // bleibt die bisher anvisierte Kachel Kandidat — der Verweil-Zaehler laeuft weiter und
+      // veraellt nicht beim Finger-Zittern an einer Kartengrenze. Nur ein deutliches Ueber-
+      // die-Grense-Gehen (ueber LP_HYST hinaus) waehlt die neue Kachel und startet neu.
+      if(hv.el!==candEl&&candEl){
+        const cc0=seqCards.find(function(c2){return c2.el===candEl;});
+        if(cc0&&cc0.n&&gcy>=cc0.t-LP_HYST&&gcy<=cc0.b+LP_HYST)hv=cc0;
+      }
       if(hv.el!==candEl){
         candEl=hv.el;markTarget(hv.el); // RUNDE 165: erst nur der Ring — Oeffnen nach Verweilen
         if(dwellTimer)clearTimeout(dwellTimer);
