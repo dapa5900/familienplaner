@@ -1014,10 +1014,13 @@ function applyCollapsed(){
   const b=document.getElementById('collapse-all');
   if(b){
     const alle=allCardKeys(),zu=alle.filter(function(k){return COLLAPSED.indexOf(k)>=0;}).length;
-    // Pfeil zeigt den aktuellen Zustand (wie die Karten-Carets): alles offen = Chevron ab, irgendwo zu = Chevron rechts; Tooltip nennt die Aktion
+    // RUNDE 159 (Nutzer-Regel): der Knopf schwenkt erst auf „alle ausklappen" (Chevron rechts),
+    // wenn WIRKLICH alle Karten des sichtbaren Tabs zu sind — ist auch nur eine offen, steht er
+    // auf „alle einklappen" (Chevron ab). Pfeil = nächstes Ergebnis, Tooltip nennt die Aktion.
+    const allesZu=alle.length>0&&zu===alle.length;
     const car=b.querySelector('.car path')||b;
-    car.setAttribute('d',zu?'M9 5.5 15.5 12 9 18.5':'M5.5 9 12 15.5 18.5 9');
-    b.title=zu?'Alle Karten ausklappen':'Alle Karten einklappen';
+    car.setAttribute('d',allesZu?'M9 5.5 15.5 12 9 18.5':'M5.5 9 12 15.5 18.5 9');
+    b.title=allesZu?'Alle Karten ausklappen':'Alle Karten einklappen';
   }
 }
 function saveCollapsed(){localStorage.setItem('familienplaner-collapsed',JSON.stringify(COLLAPSED));applyCollapsed();}
@@ -1028,10 +1031,12 @@ function toggleCollapsed(key){
 }
 document.getElementById('collapse-all').onclick=function(){
   const alle=allCardKeys(); // nur die sichtbaren Karten des aktiven Tabs
-  const zu=alle.filter(function(k){return COLLAPSED.indexOf(k)>=0;});
+  // RUNDE 159 (Nutzer-Regel): erster Klick klappt IMMER alles zu (auch aus gemischtem Zustand);
+  // „alle ausklappen" ist die Aktion erst, wenn bereits alle Karten des Tabs zu sind.
   // Zustnde anderer Tabs bleiben erhalten: nur die sichtbaren Karten zu- bzw. aufklappen
+  const zu=alle.filter(function(k){return COLLAPSED.indexOf(k)>=0;});
   const ohne=COLLAPSED.filter(function(k){return alle.indexOf(k)<0;});
-  COLLAPSED=zu.length?ohne:ohne.concat(alle);
+  COLLAPSED=(alle.length&&zu.length===alle.length)?ohne:ohne.concat(alle);
   saveCollapsed();
 };
 
