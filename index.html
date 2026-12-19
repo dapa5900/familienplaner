@@ -111,6 +111,16 @@ box-shadow:0 0 0 1px rgba(43,40,35,.45)}
 @media (min-width:641px){#people{order:1}#toggle-past{order:2}#undo{order:3}#redo{order:4}#collapse-all{order:5}}
 /* Runde 70: auf Mobile zweizeilig — Tabs oben, Aktions-Icons eigene Zeile, linksbuendig */
 @media (max-width:640px){.baricons{margin-left:0;flex-basis:100%}}
+/* RUNDE 177c (Nutzer 19.12.: Spielmodus in der installierten App nicht von der echten Seite
+   unterscheidbar): dezentes "SPIEL"-Schildchen am rechten Ende der Aktions-Reihe — entsteht NUR
+   im Spielmodus (?spiel=1), auf der echten Seite existiert es nicht. Look wie die unausgewaehlten
+   Tabs/Buttons (Off-White-Flaeche, 2px-Ring, 1px-Aussenlinie, Radius --radius), Text in --muted */
+.playtag{height:32px;display:inline-flex;align-items:center;padding:0 10px;background:var(--card);
+color:var(--muted);border:2px solid var(--card);border-radius:var(--radius);
+box-shadow:0 0 0 1px rgba(43,40,35,.45);font-size:.62rem;letter-spacing:.14em;
+text-transform:uppercase;font-weight:650;cursor:default}
+@media (max-width:640px){.playtag{margin-left:auto}}
+@media (min-width:641px){.playtag{order:6}} // Desktop-Icon-Reihenfolge (R71) per flex-order: das Schild bleibt am rechten Ende
 /* Aktions-Buttons wie die unausgewaehlten Tabs (Runde 34): Aussenlinie + Off-White-Ring + Off-White-Flaeche */
 .bbtn{width:32px;height:32px;padding:0;background:var(--card);color:var(--muted);
 border:2px solid var(--card);border-radius:var(--radius);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
@@ -814,6 +824,14 @@ li.draft.ingdraft:hover .draftlabel,li.draft.ingdraft:hover .draftplus{color:var
 // Runden (Rueckbau waere ein einzelner Commit).
 const PLAY=/[?&]spiel=1/.test(location.search);
 if(PLAY){
+  (function(){ // RUNDE 177c: "SPIEL"-Schildchen in der Leiste — damit klar ist, dass diese
+    // App-Sitzung Dummy-Daten zeigt und NICHT die echte Seite (Gruppen-Link = gleiche Adresse)
+    const tag=document.createElement('span');
+    tag.className='playtag';tag.textContent='Spiel';
+    tag.title='Testmodus — gefuellte Beispiel-Daten, die echte Datenbank wird nicht beruehrt';
+    const bi=document.querySelector('.baricons');
+    if(bi)bi.appendChild(tag);
+  })();
   (function(){ // localStorage + sessionStorage in einen eigenen Namensraum umhaengen
     const P='spiel-';
     ['localStorage','sessionStorage'].forEach(function(name){
