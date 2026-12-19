@@ -850,7 +850,7 @@ if(PLAY){
 // jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
 // warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
 const ANIMDBG=/[?&]anim=1/.test(location.search);
-const BUILD_TAG='B182';
+const BUILD_TAG='B183';
 let _animGrp='';
 function animState(){return BUILD_TAG+' · Gerät '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+MS_S+'/'+CENTER_MS+'ms';}
 function animNote(txt){
@@ -1853,7 +1853,8 @@ function fstatus(msg){
 // allgemeine Motion-Token — die normalen Seiten-Abläufe (Abhaken, Lösch-Fade, Popper) bleiben
 // beim alten Tempo. Blink (landflash) 1,2→1,8 s.
 const CENTER_MS=550; // RUNDE 182 (Nutzer 19.12.: „Scrollen noch bisschen langsamer") — 400→550 ms
-const CHOREO_MS=240;
+// RUNDE 183 (Nutzer: Ein-/Ausfaden „ein Ticken länger" und Einheiten vereinheitlichen): 240→300 ms
+const CHOREO_MS=300;
 function centerRowSmooth(el){
   const grp=_animGrp;_animGrp='';               // Gruppe beim Aufruf abfangen (der Roll-Abschluss läuft später)
   if(!el||!el.offsetParent){if(ANIMDBG)animNote((grp||'zentrieren')+': Zeile nicht sichtbar');return;}
@@ -2123,7 +2124,7 @@ function doStep(redo,area){
   // Zentrierung direkt vor dem Umbau (Muster delRun R126 — sonst wandert die Rollung in den
   // Gleitweg). Karten: snapCards; Zeilen: kartenweise snapHosts.
   const snapC=(el0&&cards&&(add||move))?snapCards(sel):null;
-  const snapH=(el0&&!cards&&(add||move))?snapHosts(hostSel):null;
+  const snapH=(el0&&!cards&&(add||move||u.kind==='done'))?snapHosts(hostSel):null; // R183: done-Schritte brauchen die Vorher-Rechtecke fuer Ein-/Aus-Blend-Choreo
   const y0=window.scrollY;
   let delNodes=null;
   const finish=function(){
@@ -2186,6 +2187,7 @@ function doStep(redo,area){
         nextFrame(function(){releaseNodes(held);});                             // Bewegung 2: Lücke öffnet sich
         setTimeout(function(){
           inFadeGo(el);                                                         // Bewegung 3: das Neue fadet ein
+          flashRow(el); // RUNDE 183: Akzent-Ring macht klar: DAS ist das Wiederhergestellte
           flowClose(f);
         },CHOREO_MS*2);
       },wait);
@@ -2208,7 +2210,56 @@ function doStep(redo,area){
     });
     return;
   }
-  // Fallzweig (R176): Text + uebrige Schritte (done/who/color/day-hide, R180) — Zentrieren +
+  if(u.kind==='done'&&(el0||hostSel)){
+    // RUNDE 183 (Nutzer: „bei Undo/Redo muss klar sein, was passiert ist — erst da und dann
+    // weg, oder erst weg und dann da"): Abhak-Schritte bekommen dasselbe Bild wie eine normale
+    // Bedienung, nur mit Choreo-Rollen vorher. Richtung ABHAKEN (Item verschwindet): rollen →
+    // Durchstreichung an der Stelle (checkFlow-Muster) → Aus-Gleiten → Umbau, Nachbarn gleiten.
+    // Richtung WIEDER OFFEN (Item taucht auf): Umbau, Nachbarn halten, rollen, Luecke,
+    // Ein-Faden + Akzent-Ring (EINSETZEN-Muster).
+    const openAfter=redo?u.now:u.was;                 // der Zustand der Zeile NACH dem Schritt
+    const liBefore=(el0&&el0.tagName==='LI')?el0:null; // offene Zeile VOR dem Umbau greifbar?
+    if(!openAfter){
+      if(ANIMDBG)_animGrp='einsetzen';
+      run(function(){
+        const el=undoEl(u);
+        if(!el||!el.parentNode){if(ANIMDBG){animNote('einsetzen: Zeile nicht gefunden');_animGrp='';}flowClose(f);return;}
+        inFadeStart(el,'row');
+        const held=armNodes(slidePlanHosts(snapH));   // Nachbarn halten die alte Stelle
+        const r=el.getBoundingClientRect();
+        const wait=Math.abs(Math.round(r.top+r.height/2-innerHeight/2))>=8?CENTER_MS:0;
+        centerRowSmooth(el);                          // Bewegung 1: rollen zur Stelle
+        setTimeout(function(){
+          nextFrame(function(){releaseNodes(held);}); // Bewegung 2: Luecke
+          setTimeout(function(){
+            inFadeGo(el);flashRow(el);                // Bewegung 3: die Zeile taucht auf + Ring
+            flowClose(f);
+          },CHOREO_MS*2);
+        },wait);
+      });
+    } else if(liBefore){
+      const el0b=liBefore;
+      if(ANIMDBG)_animGrp='abhaken';
+      centerRowSmooth(el0b);                          // Bewegung 1: rollen zur offenen Zeile
+      setTimeout(function(){
+        if(!el0b.parentNode){run(function(){flowClose(f);});return;}
+        const struck=startStrike(el0b);               // Bewegung 2: Strich zeichnet sich an der Stelle
+        el0b.classList.add('done');                   // Haken sofort (Muster R127)
+        setTimeout(function(){
+          if(!el0b.parentNode){run(function(){flowClose(f);});return;}
+          const snapH2=snapHosts(hostSel);
+          el0b.style.setProperty('--ms-s',CHOREO_MS+'ms');
+          el0b.classList.add('checkarm');void el0b.offsetHeight;
+          nextFrame(function(){if(el0b.parentNode)el0b.classList.add('checkout');}); // Bewegung 3: Aus-Gleiten
+          setTimeout(function(){
+            run(function(){slideHosts(snapH2);flowClose(f);});
+          },CHOREO_MS);
+        },struck?CHOREO_MS:0);
+      },CENTER_MS);
+    } else return void run(function(){flowClose(f);}); // Zeile nirgends greifbar — wie bisher ohne Choreo
+    return;
+  }
+  // Fallzweig (R176): Text + uebrige Schritte (who/color/day-hide, R180) — Zentrieren +
   // kurzer Akzent-Blink, kein Gleiten
   if(ANIMDBG){_animGrp=text?'text':(u.kind||'sonst');animNote(_animGrp+' · Zentrieren + Blink');}
   run(function(){
@@ -3298,7 +3349,7 @@ function initDrag(li,handle,kind){
             if(!li.isConnected)return;         // zwischenzeitlich umgebaut — kein Doppel-Commit
             applyDrop(li,kind,target);
             setTimeout(flashLanded,160);       // Blink ueber den Modell-Umbau hinweg weiterlaufen lassen
-          },MS_S+160);
+          },CENTER_MS+160); // RUNDE 183: Commit erst, wenn die (550-ms-)Rollen-Bewegung durch ist — vereinheitlicht
         } else applyDrop(li,kind,target);
       }
     }
