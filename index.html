@@ -374,6 +374,10 @@ li.delgo{transform:translateY(6px);opacity:0}
 .info.delgo,.day.delgo{transform:scale(.98);opacity:0}
 .drow.delgo,.prow.delgo{transform:translateX(6px);opacity:0}
 li.delarm,.info.delarm,.day.delarm,.drow.delarm,.prow.delarm{transition:transform var(--ms-s) var(--ez),opacity var(--ms-s) var(--ez)} /* RUNDE 127: An-Rahmen einen Frame vor delgo */
+/* RUNDE 176: Undo/Redo Einblend-Fade (Einsetzen einer Zeile/Karte) — der Start-Zustand sitzt
+   als Inline-Stil am frisch gebauten Element, der Uebergang in eigener An-Klasse (Muster
+   delarm/delgo); der Raus-Weg bleibt delgo */
+li.inarm,.info.inarm,.day.inarm,.prow.inarm{transition:transform var(--ms-s) var(--ez),opacity var(--ms-s) var(--ez)}
 li.donetog .hsp{width:16px;height:16px;flex:none;margin:3px 0 0 0} /* Runde 50: neue Griffe-Spalte */
 /* Runde 45: Ruhzustand (zugeklappt) = nur Kontur, aufgeklappt (.on) = gefüllt — Zustände getauscht */
 li.donetog .cb{position:relative;cursor:pointer;background:none;border-color:var(--faint)}
@@ -1679,6 +1683,145 @@ function flashRow(el){
   el.classList.remove('landflash');void el.offsetWidth;el.classList.add('landflash');
   setTimeout(function(){el.classList.remove('landflash');},1400);
 }
+// ===== RUNDE 176 (Nutzer-Plan 19.12., abgenommen): Undo/Redo choreografieren =====
+// Jeder Schritt zeigt seine Wirkung an der betroffenen Stelle — ZUERST sanft zentrieren,
+// DANN das Getroffene dort ein-/ausblenden, während die Nachbarn weichen bzw. gleiten.
+// Gruppen (alte R170b/172-Blink-Logik ist damit ersetzt, NUR beim Text-Schritt bleibt der
+// Akzent-Blink):
+//  ENTFERNEN (↶ einer Anlage, ↷ eines Löschens — Zeile ODER ganze Karte): Zentrieren, dann
+//    Fade aus (delarm/delgo wie beim harten ✕, R126), Nachbarn gleiten in die Lücke; der
+//    sichtbare Umbau läuft erst nach dem Fade (Modell-/DB-Zeitpunkt wie bisher in R172).
+//  EINSETZEN (↶ eines Löschens, ↷ einer Anlage): Umbau, Zentrieren, die neue Zeile/Karte
+//    fadet ein (inarm), die Nachbarn gleiten aus der Lücke (Vorher-Rechtecke um die
+//    Zentrier-Rollung berichtigt — shiftSnap).
+//  VERSCHIEBEN (task-move/row-move/reorder/meal-reorder): KEIN Blink mehr — die beteiligte
+//    Zeile/Karte gleitet von der alten zur neuen Stelle (FLIP wie beim Sortieren), danach
+//    sanftes Zentrieren (↶ = alte Stelle, ↷ = neue Stelle).
+//  TEXT (text, person-mod): Zentrieren + kurzer Akzent-Blink, kein Gleiten.
+// Grenzen: „Bewegung reduzieren“ ⇒ alles sofort wie bisher; keine neuen Schrittarten; die
+// Choreografie hält APPLYING (R117-Queue) und registriert einen Flow (R127), damit kein
+// Realtime-/Lader-Nachzug mitten in der Bewegung umbaut. Personen-Schritte wirken ins
+// offene Nutzer-Menü hinein (.prow), Karten-Schritte über die ganzen Kacheln.
+function flowArea(tab){return {days:'days',lists:'pack',meals:'meals',extras:'infos',boards:'boards'}[tab]||tab;}
+function isCardTable(T){return T==='daynotes'||T==='lists'||T==='boards'||T==='cards'||T==='meals';}
+function undoCardsSel(u){
+  const T=u.table;
+  if(T==='daynotes')return '#tab-days .day';
+  if(T==='lists')return '#packlist .info';
+  if(T==='boards')return '#boardlist .info';
+  if(T==='cards')return '#infolist .info';
+  if(T==='meals')return '.meallist .info';
+  return null;
+}
+// das betroffene sichtbare Element eines create/delete-Schritts (Zeile oder ganze Kachel)
+function undoEl(u){
+  const T=u.table,id=u.row?u.row.id:u.id;
+  if(T==='tasks'||T==='items'||T==='mealitems')return document.querySelector('li[data-id="'+id+'"]');
+  if(T==='daynotes')return document.querySelector('.day[data-date="'+(u.row?u.row.day_key:u.id)+'"]');
+  if(T==='lists')return document.querySelector('#packlist .info[data-list="'+id+'"]');
+  if(T==='boards')return document.querySelector('#boardlist .info[data-board="'+id+'"]');
+  if(T==='cards')return document.querySelector('#infolist .info[data-card="'+id+'"]');
+  if(T==='meals')return document.querySelector('.meallist .info[data-meal="'+id+'"]');
+  return null;
+}
+// Personen-Schritte wirken nur, wenn das Nutzer-Menü offen ist (Zeile .prow[data-pid])
+function personRowEl(u){
+  if(!PMENU||!PMENU.parentNode)return null;
+  const k=u.kind;
+  if(k!=='person-add'&&k!=='person-del'&&k!=='person-del-used'&&k!=='person-mod')return null;
+  const id=(u.row&&u.row.id)||u.id;
+  return PMENU.querySelector('.prow[data-pid="'+id+'"]');
+}
+// Anker für EINSETZEN: die Zeile/Kachel existiert noch nicht — gemerkt wird ihr Gastgeber
+function addAnchorEl(u){
+  const T=u.table;
+  if(T==='tasks'){const k=(u.row||{}).day_key||u.id;
+    return document.querySelector('.day[data-date="'+k+'"]')||document.querySelector('#boardlist .info[data-board="'+k+'"]');}
+  if(T==='items')return document.querySelector('#packlist .info[data-list="'+((u.row||{}).list_id||'')+'"]');
+  if(T==='mealitems')return document.querySelector('.meallist .info[data-meal="'+((u.row||{}).meal_id||'')+'"]');
+  const cs=undoCardsSel(u);
+  return cs?document.querySelector(cs):null;
+}
+// die tatsächlich gezogene Zeile/Karte eines Verschiebe-Schritts: im before/after-Paar ist
+// sie die einzige, die denbehälter wechselt (Tag/Liste/Gericht/Kachel-Reihe) — sonst die mit
+// dem größten ord-Sprung (internes Umsortieren)
+function movedId(u){
+  const b=u.before,a=u.after;if(!b||!a)return null;
+  const B={},A={};b.forEach(function(e){B[e.id]=e;});a.forEach(function(e){A[e.id]=e;});
+  const fk=u.kind==='row-move'?u.fk:(u.kind==='task-move'||u.kind==='meal-reorder'?'day_key':null);
+  let best=null,score=0;
+  a.forEach(function(e){
+    const p=B[e.id];if(!p)return;
+    let s=0;
+    if(fk&&p[fk]!==e[fk])s=1e6;
+    else s=Math.abs((p.ord||0)-(e.ord||0));
+    if(s>score){score=s;best=e.id;}
+  });
+  return best;
+}
+function movedEl(u){
+  const id=movedId(u);if(!id)return null;
+  if(u.kind==='task-move'||u.kind==='row-move')return document.querySelector('li[data-id="'+id+'"]');
+  if(u.kind==='meal-reorder'||u.table==='meals')return document.querySelector('.meallist .info[data-meal="'+id+'"]');
+  if(u.table==='lists')return document.querySelector('#packlist .info[data-list="'+id+'"]');
+  if(u.table==='boards')return document.querySelector('#boardlist .info[data-board="'+id+'"]');
+  if(u.table==='cards')return document.querySelector('#infolist .info[data-card="'+id+'"]');
+  return null;
+}
+// Zeilen-Rechtecke KARTENWEISE (Schluessel wie rowKey; className-Zeilen wie Entwurfs-/
+// Umschaltzeile koennen kartenuenergreifend kollidieren, daher NIE global snapshottern).
+// PERSISTENZ: pro Karte ihr Selector, damit nach dem Re-Render die FRISCHEN Karten getroffen
+// werden. Personen-Schritte: PMENU mit .prow-Zeilen.
+function snapHosts(hostSel){
+  if(REDUCED_MOTION.matches)return null;
+  const arr=[];
+  if(hostSel==='PMENU'){if(PMENU&&PMENU.parentNode)arr.push({sel:null,map:snapRows(PMENU,'.prow')});return arr;}
+  document.querySelectorAll(hostSel).forEach(function(c){
+    const k=c.dataset.date||c.dataset.list||c.dataset.meal||c.dataset.board||'';
+    let css=null;
+    if(c.dataset.date)css='.day[data-date="'+k+'"]';
+    else if(c.dataset.list)css='#packlist .info[data-list="'+k+'"]';
+    else if(c.dataset.board)css='#boardlist .info[data-board="'+k+'"]';
+    else if(c.dataset.meal)css='.meallist .info[data-meal="'+k+'"]';
+    if(css)arr.push({sel:css,map:snapRows(c)});
+  });
+  return arr;
+}
+function slideHosts(h){
+  if(!h)return;
+  h.forEach(function(e){
+    if(e.sel){const el=document.querySelector(e.sel);if(el)slideRows(el,e.map);}
+    else if(PMENU&&PMENU.parentNode)slideRows(PMENU,e.map,null,'.prow');
+  });
+}
+function shiftHosts(h,d){if(!h||!d)return;h.forEach(function(e){shiftSnap(e.map,d);});}
+function undoHostSel(u,area){
+  const T=u.table;
+  if(T==='tasks')return area==='boards'?'#boardlist .info':'#tab-days .day';
+  if(T==='items')return '#packlist .info';
+  if(T==='mealitems')return '.meallist .info';
+  return null;
+}
+// Zentrier-Rollung aus den Vorher-Rechtecke rausrechnen (slideRows/slideCards rechnen
+// Bildschirm-Rechtecke — eine zwischen Snap und Abgleich gelaufene Rollung würde sonst als
+// Gleitweg der Nachbarn missverstanden)
+function shiftSnap(map,d){
+  if(!map||!d)return;
+  map.forEach(function(r,k){map.set(k,{left:r.left,top:r.top+d});});
+}
+// Einblend-Fade (Spiegelbild des delgo-Fades): Start-Zustand sofort, Übergang eine Klasse
+function inFadeStart(el,mode){
+  if(!el||!el.parentNode)return;
+  el.style.transition='none';el.style.opacity='0';
+  el.style.transform=mode==='card'?'scale(.98)':(mode==='menu'?'translateX(6px)':'translateY(6px)');
+  void el.offsetHeight;
+}
+function inFadeGo(el){
+  if(!el||!el.parentNode)return;
+  el.classList.add('inarm');void el.offsetHeight;
+  el.style.transition='';el.style.opacity='';el.style.transform='';
+  setTimeout(function(){el.classList.remove('inarm');},MS_S+140);
+}
 function doStep(redo,area){
   if(APPLYING)return; // RUNDE 117: es laeuft schon ein Schritt — die Knopf-Handler warten (Queue)
   const s=STACKS[area||TAB],stack=redo?s.r:s.u; // R129: nur das Stapel-Paar des Tabs (Klick-Tab bzw. sichtbarer Tab)
@@ -1687,44 +1830,112 @@ function doStep(redo,area){
     return;
   }
   const u=stack[stack.length-1];
-  // RUNDE 172 (Nutzer, LISTEN: „man sieht überhaupt nicht, wo etwas eingefügt oder weggenommen
-  // wird“): Schritte, die eine Zeile betreffen, zeigen ihre Wirkung —
-  // ENTFERNEN (↶ einer Anlage, ↷ eines Löschens): erst Zentrierung + Blink AUF der noch
-  // sichtbaren Zeile, kurz warten, dann verschwindet sie.
-  // EINSETZEN (↶ eines Löschens, ↷ einer Anlage): danach Zentrierung + Blink auf der
-  // erschienenen Zeile. Reine Ansicht — kein Schritt, kein DB-Schrieb.
-  const rowId=u.id||(u.row&&u.row.id)||null;
-  const removesRow=(u.kind==='create'&&!redo)||(u.kind==='delete'&&redo);
-  const addsRow=(u.kind==='delete'&&!redo)||(u.kind==='create'&&redo);
-  const run=function(){
-  APPLYING=true;
-  applyStep(u,redo?'redo':'undo').then(function(){
+  const PERSON=u.kind.indexOf('person')===0;
+  const out=(u.kind==='create'&&!redo)||(u.kind==='delete'&&redo)
+    ||(u.kind==='person-add'&&!redo)||(u.kind==='person-del'&&redo)||(u.kind==='person-del-used'&&redo);
+  const add=(u.kind==='delete'&&!redo)||(u.kind==='create'&&redo)
+    ||(u.kind==='person-add'&&redo)||(u.kind==='person-del'&&!redo)||(u.kind==='person-del-used'&&!redo);
+  const move=(u.kind==='task-move'||u.kind==='row-move'||u.kind==='reorder'||u.kind==='meal-reorder');
+  const text=(u.kind==='text'||u.kind==='person-mod');
+  // Ziel und Vorher-Snap der Choreografie — choreografiert wird nur, wenn greifbar
+  let el0=null,sel=null,cards=false,hostSel=null;
+  if(!REDUCED_MOTION.matches){
+    if(move)el0=movedEl(u);
+    else if(text)el0=PERSON?personRowEl(u):undoEl(u);
+    else if(out)el0=PERSON?personRowEl(u):undoEl(u);
+    else if(add)el0=PERSON?(PMENU&&PMENU.parentNode?PMENU:null):addAnchorEl(u);
+    if(el0&&el0.parentNode){
+      if(PERSON)hostSel='PMENU';
+      else if((move&&(u.kind==='task-move'||u.kind==='row-move'))||(!move&&!isCardTable(u.table))){
+        hostSel=undoHostSel(u,area||TAB);if(!hostSel)el0=null;
+      }
+      else{sel=(u.kind==='meal-reorder'?'.meallist .info':undoCardsSel(u));cards=!!sel;if(!cards)el0=null;}
+    }else el0=null;
+  }
+  // Vorher-Rechtecke: bei EINSETZEN/VERSCHIEBEN VOR dem Umbau (beim Einsetzen wird die
+  // Zentrier-Rollung per shiftSnap/shiftHosts rausgerechnet); beim ENTFERNEN erst NACH der
+  // Zentrierung direkt vor dem Umbau (Muster delRun R126 — sonst wandert die Rollung in den
+  // Gleitweg). Karten: snapCards; Zeilen: kartenweise snapHosts.
+  const snapC=(el0&&cards&&(add||move))?snapCards(sel):null;
+  const snapH=(el0&&!cards&&(add||move))?snapHosts(hostSel):null;
+  const y0=window.scrollY;
+  let delNodes=null;
+  const finish=function(){
     stack.pop();(redo?s.u:s.r).push(u);
     APPLYING=false;renderUndo();saveUndo(); // R78: auch die Wanderung zwischen den Stapeln sichern
-    // RUNDE 170b (Nutzer): Verschiebe-Schritte (task-move/row-move) zeigen, wohin sie greifen —
-    // die beteiligte Zeile wird zentriert und blinkt kurz (↶ = alte Stelle, ↷ = neue Stelle)
-    const show=u.kind==='task-move'||u.kind==='row-move'||(addsRow&&rowId);
-    if(show&&rowId){
-      const el=document.querySelector('li[data-id="'+rowId+'"]');
-      if(el){centerRowSmooth(el);flashRow(el);}
-    }
-  }).catch(function(err){
-    APPLYING=false;
-    plStatus.textContent=(err&&err.message==='person-in-use')
-      ?'Rückgängig/Wiederholen nicht möglich — die Person wird gerade in Tasks verwendet.'
-      :(redo?'Wiederholen':'Rückgängig')+' fehlgeschlagen — bitte erneut versuchen.';
-    renderUndo();
-  });
   };
-  if(removesRow&&rowId&&!REDUCED_MOTION.matches){
-    const el=document.querySelector('li[data-id="'+rowId+'"]');
-    if(el&&el.offsetParent){            // Zeile erst zeigen, dann entfernen
-      centerRowSmooth(el);flashRow(el);
-      setTimeout(run,600);
-      return;
-    }
+  const run=function(cb){
+    applyStep(u,redo?'redo':'undo').then(function(){
+      finish();
+      if(cb)cb();
+    }).catch(function(err){
+      APPLYING=false;
+      if(delNodes)delCancel(delNodes); // RUNDE 126-Muster: nichts ausgefadet stehen lassen
+      plStatus.textContent=(err&&err.message==='person-in-use')
+        ?'Rückgängig/Wiederholen nicht möglich — die Person wird gerade in Tasks verwendet.'
+        :(redo?'Wiederholen':'Rückgängig')+' fehlgeschlagen — bitte erneut versuchen.';
+      renderUndo();
+    });
+  };
+  if(!el0){run();return;}
+  const f=flowOpen(flowArea(area||TAB)); // R127: Realtime-Nachzug/Lader halten sich heraus
+  APPLYING=true;                         // Choreografie = ein laufender Schritt (R117-Queue)
+  if(out){
+    // Entfernen: erst sanft zentrieren, dann an Ort und Stelle ausblenden (delarm/delgo),
+    // Nachbarn gleiten in die Lücke; der sichtbare Umbau folgt nach dem Fade
+    delNodes=[el0];
+    centerRowSmooth(el0);
+    setTimeout(function(){
+      delNodes.forEach(function(el){el.classList.add('delarm');});void delNodes[0].offsetHeight;
+      nextFrame(function(){delNodes.forEach(function(el){if(el.parentNode)el.classList.add('delgo');});});
+      setTimeout(function(){
+        const snapCO=cards?snapCards(sel):null;
+        const snapHO=cards?null:snapHosts(hostSel);
+        run(function(){
+          if(snapCO)slideCards(sel,snapCO);else slideHosts(snapHO);
+          flowClose(f);
+        });
+      },MS_S);
+    },MS_S);
+    return;
   }
-  run();
+  if(add){
+    // Einsetzen: Umbau, dann auf der erschienenen Zeile/Karte zentrieren; sie fadet ein,
+    // die Nachbarn gleiten aus der Lücke (Snap um die Zentrier-Rollung berichtigt)
+    run(function(){
+      const el=PERSON?personRowEl(u):undoEl(u);
+      if(!el||!el.parentNode){flowClose(f);return;}
+      inFadeStart(el,cards?'card':(PERSON?'menu':'row'));
+      const r=el.getBoundingClientRect();
+      const delta=Math.round(r.top+r.height/2-innerHeight/2);
+      centerRowSmooth(el);
+      setTimeout(function(){
+        if(Math.abs(delta)>=8){const d=y0-Math.max(0,y0+delta);if(snapC)shiftSnap(snapC,d);else shiftHosts(snapH,d);}
+        if(snapC)slideCards(sel,snapC);else slideHosts(snapH);
+        inFadeGo(el);
+        flowClose(f);
+      },MS_S);
+    });
+    return;
+  }
+  if(move){
+    // Verschieben: kein Blink — die beteiligte Zeile/Karte gleitet von der alten zur neuen
+    // Stelle, danach sanftes Zentrieren (↶ = alte Stelle, ↷ = neue Stelle)
+    run(function(){
+      if(snapC)slideCards(sel,snapC);else slideHosts(snapH);
+      setTimeout(function(){
+        const el=movedEl(u);if(el)centerRowSmooth(el);
+        flowClose(f);
+      },MS_S);
+    });
+    return;
+  }
+  // Text: Zentrieren + kurzer Akzent-Blink, kein Gleiten
+  run(function(){
+    const el=PERSON?personRowEl(u):undoEl(u);
+    if(el&&el.parentNode){centerRowSmooth(el);flashRow(el);}
+    flowClose(f);
+  });
 }
 let _nidc=0;
 function newId(prefix){return prefix+Date.now()+'_'+(++_nidc);} /* RUNDE 107-Fix: Datum allein kollidierte
