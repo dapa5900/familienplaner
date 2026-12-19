@@ -478,6 +478,19 @@ body.show-past .day.past.hiddenday:not(.aged){display:block}
 .day[data-color] .dayhead .caret,.info[data-color] .packhead .caret{color:var(--cbs)}
 .day[data-color] .dayhead button.del,.info[data-color] .packhead button.del{color:var(--cbs);opacity:1}
 .day[data-color] .dayhead button.del:hover,.info[data-color] .packhead button.del:hover{border-color:var(--ink)}
+/* RUNDE 163 (Nutzer-Wunsch): in getoenten Kacheln stehen auch die nackten Zeilen-Zeichen im vollen
+   Ton (--cbs — wie die Kaestchen-Raender) — Zieh-Griff ⠿, ＋ der Entwurfszeilen (Task/Punkt/Zutat),
+   die nackten ✕ (offene und erledigte Zeilen wie auch das ✕ der Erledigt-Umschaltzeile, ohne alte
+   Teil-Deckkraft .5) und der Reset-Knopf ↺ (statt --faint). TEXBLEIBT TEX: Labels, Platzhalter und
+   Zahlen behalten ihre Grau-/Tintenschnitte. Ohne Farbton bleibt alles wie bisher (mittelgrau).
+   Eigene :hover-Regeln, weil die Ton-Regel spezifischer ist als die alten Hover-Regeln. */
+.day[data-color] .handle,.info[data-color] .handle,
+.day[data-color] .draftplus,.info[data-color] .draftplus,
+.day[data-color] li .lbtn.del,.info[data-color] li .lbtn.del,
+.day[data-color] li.donetog button.rst,.info[data-color] li.donetog button.rst{color:var(--cbs)}
+.day[data-color] li .lbtn.del,.info[data-color] li .lbtn.del{opacity:1}
+.day[data-color] .handle:hover,.info[data-color] .handle:hover,
+.day[data-color] li.donetog button.rst:hover,.info[data-color] li.donetog button.rst:hover{color:var(--ink)}
 /* Fusszeilen-✓ (Runde 39, dezenter Ton Runde 42): festes 17x17-Feld, das in jedem Fall stehen bleibt —
    die Karte springt nie und der Abstand nach unten bleibt gleich.
    Ohne erledigte Eintraege: kein Zeichen, kein Rand (das Feld ist schlicht unsichtbar).
