@@ -764,7 +764,7 @@ li.draft.ingdraft:hover .draftlabel,li.draft.ingdraft:hover .draftplus{color:var
      kein ISO-Datum). Raster/Kopf/Klappen/Ziehen wie LISTEN, Agenda + Task-Logik wie TAGE (geteilter Code:
      taskRow/buildDraftRow/doneToggleRow/normBullets/agDecorBullets/longPressCardDrag/insertStep) -->
 <div class="packlist" id="boardlist"></div>
-<div class="note" id="boardlist-status">Themen werden geladen…</div>
+<div class="note" id="boardlist-status">Tasks werden geladen…</div> <!-- RUNDE 161: Text an den Tab-Namen „Tasks" angeglichen (vorher „Themen") -->
 </div>
 
 </div>
@@ -866,6 +866,7 @@ document.querySelectorAll('#tabs .tabpills button').forEach(function(b){
   b.onclick=function(){
     if(b.dataset.tab===TAB)return;
     TAB=b.dataset.tab;localStorage.setItem('familienplaner-tab',TAB);
+    visitArea(TAB); // RUNDE 161: Tab-Wechsel = Besuch NUR dieses Bereichs (Marke wandert; der Ring dieser Sitzung misst weiter gegen den alten Wert)
     applyTab();if(window.scrollY>0)window.scrollTo(0,0); /* RUNDE 84: nur bei echtem Scrollstand hochspringen —
    ein grundloses scrollTo(0,0) bei jedem Wisch lohnt nicht und klappt im Browser die Adressleiste zurueck */
   };
@@ -948,6 +949,7 @@ document.addEventListener('touchend',function(e){
    (display:none), also sieht kein Frame das Zurueckspringen. Der neue Panel gleitet rein
    (tin-r/tin-l, ohne Fade — s. CSS). */
   TAB=TABS[i];localStorage.setItem('familienplaner-tab',TAB);
+  visitArea(TAB); // RUNDE 161: Wisch-Wechsel zaehlt wie der Tab-Klick als Besuch des neuen Bereichs
   applyTab();
   if(p)p.style.cssText='';
   if(window.scrollY>0)window.scrollTo(0,0); /* RUNDE 84: nur bei echtem Scrollstand hochspringen —
@@ -2814,16 +2816,32 @@ function taskDelButton(tk,isBoard){ // RUNDE 132: isBoard = Zeile an einer Theme
 // schon VOR Start dieser Sitzung bestanden (was live auftaucht, sieht man gerade — kein Ring,
 // keine Doppelung). Beim naechsten Oeffnen ist die Marke frisch => Ring weg.
 // Guard: nur Tasks der letzten 14 Tage. Reines Anzeichen: kein Undo-Schritt, kein DB-Schrieb.
-const VKEY='familienplaner-visit';
-// RUNDE 125 (Backlog 17a): VISIT_MARK ist jetzt veraenderlich — kommt die App aus dem
-// Hintergrund zurueck (>=30 s versteckt), gilt das Vor-Holen als neuer Besuch: die Marke
-// wandert auf jetzt, Tasks, die WAEHREND der Hintergrundzeit eintrafen, bekommen beim
-// naechsten Render den Ring. Anlagen, die der offene Tab LIVE gesehen hat, bleiben dauerhaft
-// unmarkiert — der Tab merkt sich ihre ids in SEENLIVE (nur Laufzeit).
-let VISIT_MARK=Date.now();
+// RUNDE 161 (Nutzer): die Besuchsmarke ist nicht mehr global, sondern PRO BEREICH — 'days'
+// (Tages-Tasks) und 'tasks' (Task-Zeilen an den Themen-Kacheln; der Tab heißt sichtbar „Tasks").
+// Aktualisiert wird nur der Bereich, den man wirklich sieht: beim Start der Bereich des sichtbaren
+// Tabs, beim Tab-Wechsel (Klick und Wisch) der neu sichtbare, beim >=30-s-Hintergrund nur der
+// damals sichtbare. Ein neuer Task im TASKS-Tab bleibt also markiert, bis der Tab einmal wirklich
+// offen war — egal wie oft die App zwischendurch zu und auf war. Der Ring verschwindet erst beim
+// NAECHSTEN Besuch (der Wechsel selbst misst noch gegen den alten Wert). Die alte Einzel-Marke
+// wird einmal auf beide Bereiche kopiert (kein Überschwappen nach dem Update). 14-Tage-Frist,
+// SEENLIVE und MINE (eigene Anlagen) bleiben unveraendert.
+// RUNDE 125 (Backlog 17a) bleibt erhalten: >=30 s versteckt = neuer Besuch des sichtbaren Bereichs.
+const VKEY='familienplaner-visit';      // Alt-Marke (nur noch Einmal-Migration, dann entfällt sie)
+const VK2='familienplaner-visits';      // {days:Zeitstempel, tasks:Zeitstempel} — letzte echte Besuche
 const SEENLIVE=new Set(); // live (Realtime) eingetroffene Task-ids dieser Sitzung — nie markiert
-const LAST_VISIT=+(localStorage.getItem(VKEY)||VISIT_MARK); // erster Start nach Update = Basis, nichts "neu"
-try{localStorage.setItem(VKEY,String(VISIT_MARK));}catch(e){}
+function visitAreaOf(tab){return tab==='days'?'days':tab==='boards'?'tasks':null;} // nur diese Bereiche traegen Ringe
+const VISITS=(function(){let v={};try{v=JSON.parse(localStorage.getItem(VK2)||'{}')||{};}catch(e){v={};}
+  const old=+(localStorage.getItem(VKEY)||0), base=old||Date.now(); // erster Start nach Update = Basis, nichts "neu"
+  if(!(v.days>0))v.days=base;
+  if(!(v.tasks>0))v.tasks=base;
+  try{localStorage.removeItem(VKEY);}catch(e){} // Alt-Schluessel entfaellt nach der Migration
+  return v;})();
+const VLAST={days:VISITS.days,tasks:VISITS.tasks}; // Vergleichsbasis dieser Sitzung (Vorher-Besuch)
+let VMARK={days:Date.now(),tasks:Date.now()};      // obere Grenze je Bereich (Sitzungs-"jetzt")
+function visitArea(tab){const a=visitAreaOf(tab);if(!a)return;
+  const n=Date.now();VMARK[a]=n;VISITS[a]=n;       // Marke nur DESSES Bereichs wandert auf jetzt
+  try{localStorage.setItem(VK2,JSON.stringify(VISITS));}catch(e){}}
+visitArea(TAB); // RUNDE 161: beim Start gilt der Besuch nur für den dann sichtbaren Tab
 // RUNDE 123c (Nutzer): den Ring soll nur sehen, wer die Anlage NICHT selbst getaetigt hat.
 // Dieses Geraet merkt sich jede Task-id, die ES selbst in die DB geschrieben hat (Entwurfszeile;
 // ↶/↷-Schritte, die Task-Zeilen wieder einfügen — deren created_at fällt auf "jetzt" zurück).
@@ -2841,13 +2859,14 @@ function mineAdd(id){if(!id)return;MINE[id]=Date.now();
   if(ks.length>400)ks.sort(function(a,b){return MINE[a]-MINE[b];}).slice(0,ks.length-400).forEach(function(k){delete MINE[k];});
   try{localStorage.setItem(MKEY,JSON.stringify(MINE));}catch(e){}}
 function mineAddRows(rows){(rows||[]).forEach(function(r){if(r&&r.id)mineAdd(r.id);});}
-function isNewTask(tk){
+function isNewTask(tk,isBoard){ // RUNDE 161: die Marke ist pro Bereich — Themen-Zeilen pruefen die TASKS-Marke
   if(MINE[tk.id])return false;   // RUNDE 123c: selbst angelegt/restoret => nie markiert
   if(SEENLIVE.has(tk.id))return false; // RUNDE 125 (17a): live eingetroffen, gerade gesehen => nie markiert
   if(!tk.created_at)return false;
+  const a=isBoard?'tasks':'days';
   const c=Date.parse(tk.created_at);
-  if(isNaN(c)||c<=LAST_VISIT||c>VISIT_MARK)return false;
-  return VISIT_MARK-c<14*24*3600*1000;
+  if(isNaN(c)||c<=VLAST[a]||c>VMARK[a])return false;
+  return VMARK[a]-c<14*24*3600*1000;
 }
 // RUNDE 122: die Prio-Schaltung aus RUNDE 119 (toggleTaskPrio, Markierungs-Kasten, Anzeige-
 // sortierung) ist nach Nutzertest ersatzlos entfallen — die Spalte tasks.prio bleibt in der
@@ -2897,7 +2916,7 @@ function taskRow(tk,doneBlock,isBoard){ // RUNDE 132: isBoard = Zeile hängt an 
     // RUNDE 122 (Umbau RUNDE 118): neuer Task seit dem letzten Besuch dieses Geraets =>
     // farbiger Aussen-Ring (3 px, RUNDE 123i) an der Blase (Ton der Person, ohne Person --faint; CSS .who.isnew).
     // Nach dem R80-Tooltip setzen, sonst ueberschreibt der den Neu-Zusatz
-    if(isNewTask(tk)){who.classList.add('isnew');who.title+=' — neu seit deinem letzten Besuch auf diesem Gerät';}
+    if(isNewTask(tk,!!isBoard)){who.classList.add('isnew');who.title+=' — neu seit deinem letzten Besuch auf diesem Gerät';} // RUNDE 161: Bereichsmarke (TAGE/TASKS)
     who.onclick=function(e){
       e.stopPropagation();
       function assign(pid){
@@ -5727,7 +5746,7 @@ function rtResyncAll(){
 let HIDE_AT=0;
 document.addEventListener('visibilitychange',function(){
   if(document.visibilityState==='hidden'){HIDE_AT=Date.now();return;}
-  if(Date.now()-HIDE_AT>30000){VISIT_MARK=Date.now();try{localStorage.setItem(VKEY,String(VISIT_MARK));}catch(e){}}
+  if(Date.now()-HIDE_AT>30000){const va=visitAreaOf(TAB);if(va)VMARK[va]=Date.now();} // RUNDE 161: Hintergrund-Besuch gilt nur fuer den damals sichtbaren Bereich (VISITS bleibt — Ring bleibt bis zum naechsten echten Besuch)
   rtResyncAll();
 });
 window.addEventListener('pageshow',rtResyncAll);
