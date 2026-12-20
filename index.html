@@ -878,7 +878,7 @@ if(PLAY){
 // jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
 // warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
 const ANIMDBG=/[?&]anim=1/.test(location.search);
-const BUILD_TAG='B190'; // RUNDE 190: EVENTS-Tab (Wochentagstrenner, Event-Karten, Meta-Chips), INFOS-Tab entfallen
+const BUILD_TAG='B191'; // RUNDE 191: Agenda — Datums-/Ortszeilen vorn (eigene Zeile, ohne Bullet), Rest mit Bullets
 let _animGrp='';
 function animState(){return BUILD_TAG+' · '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+CENTER_MS;} // R185: Kurzform (Tooltip zeigt die Vollform)
 function animNote(txt){
@@ -1261,7 +1261,7 @@ function buildSeed(){
       title:WD[d.getDay()]+', '+d.getDate()+'.'+(d.getMonth()+1)+'.'};}
   const OFFS=[-6,-5,-4,-3,-2,-1,0,1,2,3,4,7]; // 12 Tageskarten relativ zu heute
   const D=OFFS.map(dayoff);
-  const AGENDA={0:'· Altes abholen\n· Keller kurz durchgehen',2:'· Spielplatz einpacken\n· Abendessen bei Nachbarn 18:00\n· Sachen für morgen richten\nProbeeintrag mit [[Testort|https://maps.google.com/?q=Testort]]',5:'· Frühstück planen\n· Liste durchgehen',7:'· Ankunft prüfen\n[[Probehaus|https://maps.google.com/?q=Probehaus]]\n· Schlüssel abholen',9:'· Vorrat checken\n· Wäsche starten'};
+  const AGENDA={0:'· Altes abholen\n· Keller kurz durchgehen',2:'· Spielplatz einpacken\n· Abendessen bei Nachbarn 18:00\n· Sachen für morgen richten\nProbeeintrag mit [[Testort|https://maps.google.com/?q=Testort]]',5:'· Frühstück planen\n· Liste durchgehen',7:'· Ankunft prüfen\n[[Probehaus|https://maps.google.com/?q=Probehaus]]\n· Schlüssel abholen',9:'· Vorrat checken am 15.3. und Kisten labeln\n· 76,50 € für das Museum bereitlegen\n· Wäsche starten'}; // RUNDE 191: Tag 2 = Orts-Markup am Zeilenende, Tag 7 = nackte Markup-Zeile, Tag 9 = Datum mitten im Satz + Zahlen-Falle („76,50 €“ darf nicht gezogen werden)
   const daynotes=D.map(function(d,i){return {day_key:d.key,title:d.title,ord:i+1,
     color:[null,'mint','sky',null,'amber',null,null,'lime',null,'rose',null,null][i],hidden:false,
     info:AGENDA[i]||''};});
@@ -4255,6 +4255,50 @@ function agDecorBullets(s){
     return '\u00b7 '+line;
   }).join('\n');
 }
+// RUNDE 191 (Nutzer: „Locations und Daten bei Tagen immer on top, jeweils auf eigenen Zeilen,
+// falls möglich ohne Bullets“): Agenda-Anzeige — linkbare Datumsbrocken und [[Ort|URL]]-Markup
+// wandern als EIGENE Zeilen an den Anfang des Blocks (Reihenfolge wie die Task-Zeilen seit R90:
+// erst 📅, dann 📍). Steht ein Brocken mitten im Satz, wird er herausgelöst; der Satz-Rest bleibt
+// an seiner Stelle als normale Bullet-Zeile stehen. Ohne Labels („Unterkunft:“ u.ä. wird nie
+// ergänzt — der Kontext ist laut Nutzer klar). Nie in der Datenbank, nie im Editor (reine
+// Anzeige, Muster R88/R126j). Guards = dieselben wie in fillLabel: keine Ziffer/':'/','/'.' direkt
+// am Token, calHref-Test (unmögliche Daten und Zahlen-Fallen wie „76,50 €“ werden nicht gezogen).
+function agPinLines(s,cal){
+  const dates=[],maps=[],rest=[];
+  String(s||'').split('\n').forEach(function(line){
+    let ln=line;
+    // 1) Orts-Markup raus (jedes wird eine eigene 📍-Zeile; Markup bleibt roh, fillLabel macht den Link)
+    let mm=ln.match(/\[\[[^\]|]+\|[^\]]+\]\]/g);
+    if(mm){Array.prototype.push.apply(maps,mm);
+      ln=ln.replace(/\[\[[^\]|]+\|[^\]]+\]\]/g,' ');}
+    // 2) linkbare Datumsbrocken raus (D_TOKEN + Guard wie fillLabel; Bereiche bleiben EIN Token).
+    //    Ein direkt vor dem Token stehendes Bindewort („am 29.12.“) wandert mit raus (Muster R90).
+    const ms=[];D_TOKEN.lastIndex=0;let t;
+    while((t=D_TOKEN.exec(ln))!==null){
+      const tok=t[0];
+      if(!tok){D_TOKEN.lastIndex++;continue;}
+      const before=t.index>0?ln[t.index-1]:' ';
+      const after=t.index+tok.length<ln.length?ln[t.index+tok.length]:' ';
+      if(/[\d:,.]/.test(before)||/[\d]/.test(after))continue;
+      if(calHref(tok,cal))ms.push({s:t.index,e:t.index+tok.length,tok:tok});
+    }
+    for(let k=ms.length-1;k>=0;k--){
+      dates.push(ms[k].tok);
+      let s=ms[k].s;
+      const pre=ln.slice(0,s).match(/(^|[\s([])(?:am|ab|bis|von|zum|zur|um|die|den|der)\s+$/i);
+      if(pre)s-=(pre[0].length-(pre[1]&&pre[1]!==' '?1:0));
+      ln=ln.slice(0,s)+' '+ln.slice(ms[k].e);
+    }
+    ln=ln.replace(/\s{2,}/g,' ').replace(/[ ,;]+$/,'').trim();
+    if(ln&&!/^[·•‣]?$/.test(ln))rest.push(ln); // nackter Rest (nur Bullet-Zeichen/leer) entfällt
+  });
+  return {rest:rest.join('\n'),pins:dates.concat(maps)};
+}
+// Anzeige-Text der Agenda: Pin-Zeilen (ohne Bullet) vorn, dahinter die Restzeilen mit Auto-Bullets
+function agDisplay(info,cal){
+  const p=agPinLines(normBullets(info),cal);
+  return p.pins.concat(agDecorBullets(p.rest).split('\n')).join('\n');
+}
 function dayAgCal(info,key){
   const dr=DAYS.find(function(d){return d.day_key===key;});
   return calEvent(info,(dr?dr.title:key)+' — Tagesinfos',''); // RUNDE 160: Kalender-Vorlage heißt jetzt Tagesinfos
@@ -4264,7 +4308,7 @@ function attachDayInfo(el,key){
   const dr=DAYS.find(function(d){return d.day_key===key;});
   const info=dr?(dr.info||''):'';
   el.classList.remove('empty');
-  if(info){fillLabel(el,agDecorBullets(normBullets(info)),dayAgCal(info,key));el.title='Klicken zum Bearbeiten';} // RUNDE 126i/j: Anzeige mit Bullet-Zeilen + Auto-Bullet je Zeile
+  if(info){const _c=dayAgCal(info,key);fillLabel(el,agDisplay(info,_c),_c);el.title='Klicken zum Bearbeiten';} // RUNDE 126i/j: Anzeige mit Bullet-Zeilen + Auto-Bullet je Zeile · RUNDE 191: Datums-/Ortszeilen vorn, ohne Bullet
   else{el.textContent='＋ Infos';el.classList.add('empty');el.title='Klicken — notieren, was an dem Tag ansteht';} /* RUNDE 160 (Nutzer): sichtbarer Name „Agenda“ → „Infos“ (nah am DB-Feld info; kein Daten-/Schema-Wechsel) */
   if(el._agkey===key)return; // Handlers haengen genau einmal je Element
   el._agkey=key;
@@ -4424,7 +4468,7 @@ function attachBoardInfo(el,key){
   const br=BOARDS.find(function(d){return d.id===key;});
   const info=br?(br.info||''):'';
   el.classList.remove('empty');
-  if(info){fillLabel(el,agDecorBullets(normBullets(info)),boardAgCal(info,key));el.title='Klicken zum Bearbeiten';}
+  if(info){const _c=boardAgCal(info,key);fillLabel(el,agDisplay(info,_c),_c);el.title='Klicken zum Bearbeiten';} // RUNDE 191: wie die Tages-Agenda — Datums-/Ortszeilen vorn, ohne Bullet
   else{el.textContent='＋ Infos';el.classList.add('empty');el.title='Klicken — notieren, was zu dem Thema ansteht';} /* RUNDE 160: likewise „Infos“ */
   if(el._agkey===key)return; // Handlers hängen genau einmal je Element
   el._agkey=key;
