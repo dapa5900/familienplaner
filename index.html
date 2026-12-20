@@ -878,7 +878,7 @@ if(PLAY){
 // jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
 // warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
 const ANIMDBG=/[?&]anim=1/.test(location.search);
-const BUILD_TAG='B192'; // RUNDE 192: TASKS-Tab auf Position 2, Agenda-Pin nur ganze Kalendereintrags-Zeilen + Leerzeile, kurzer Bindestrich überall
+const BUILD_TAG='B193'; // RUNDE 193: Agenda = max. EIN Kalendereintrag pro Tag vorn (📅 nur dort), Orts-Block mit Infos, Leerzeile, dann Bullets
 let _animGrp='';
 function animState(){return BUILD_TAG+' · '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+CENTER_MS;} // R185: Kurzform (Tooltip zeigt die Vollform)
 function animNote(txt){
@@ -1261,7 +1261,7 @@ function buildSeed(){
       title:WD[d.getDay()]+', '+d.getDate()+'.'+(d.getMonth()+1)+'.'};}
   const OFFS=[-6,-5,-4,-3,-2,-1,0,1,2,3,4,7]; // 12 Tageskarten relativ zu heute
   const D=OFFS.map(dayoff);
-  const AGENDA={0:'23.-25.12. Probenacht in Testheim\n· Altes abholen\n· Keller kurz durchgehen',2:'· Spielplatz einpacken\n· Abendessen bei Nachbarn 18:00\n· Sachen für morgen richten\n· Probeeintrag mit [[Testort|https://maps.google.com/?q=Testort]]',5:'· Frühstück planen\n· Liste durchgehen',7:'[[Probehaus|https://maps.google.com/?q=Probehaus]]\n· Ankunft prüfen\n· Schlüssel abholen',9:'· Vorrat checken am 15.3. und Kisten labeln\n· 76,50 € für das Museum bereitlegen\n· Wäsche starten'}; // RUNDE 192: Tag 0 = Kalendereintrag-Zeile (kurzer Bereichsstrich, pinned mit Beschreibung), Tag 2 = Markup im Satz (bleibt Bullet-Zeile), Tag 7 = reine Markup-Zeile (pinnt) + Leerzeile danach, Tag 9 = Datum mitten im Satz (BLEIBT im Satz) + Zahlen-Falle („76,50 €“)
+  const AGENDA={0:'23.-25.12. Probenacht\n[[Testheim|https://maps.google.com/?q=Testheim]]\nAnreise ~3,5 h - mit Frühstück\n26.12. Rückfahrt\n· Altes abholen\n· Keller kurz durchgehen',2:'· Spielplatz einpacken\n· Abendessen bei Nachbarn 18:00\n· Sachen für morgen richten\n· Probeeintrag mit [[Testort|https://maps.google.com/?q=Testort]]',5:'· Frühstück planen\n· Liste durchgehen',7:'[[Probehaus|https://maps.google.com/?q=Probehaus]]\nSchlüssel bis 18 Uhr abholen\n· Ankunft prüfen',9:'· Vorrat checken am 15.3. und Kisten labeln\n· 76,50 € für das Museum bereitlegen\n· Wäsche starten'}; // RUNDE 193: Tag 0 = EIN Kalendereintrag vorn (zweite Datumszeile „26.12. Rückfahrt" wird Bullet OHNE Link) + Orts-Block mit Info-Zeile, Tag 2 = Markup im Satz (Bullet, kein Daten-Link), Tag 7 = reine Markup-Zeile + Info-Zeile, Tag 9 = Datum mitten im Satz BLEIBT ungelinkt + Zahlen-Falle („76,50 €“)
   const daynotes=D.map(function(d,i){return {day_key:d.key,title:d.title,ord:i+1,
     color:[null,'mint','sky',null,'amber',null,null,'lime',null,'rose',null,null][i],hidden:false,
     info:AGENDA[i]||''};});
@@ -4256,43 +4256,69 @@ function agDecorBullets(s){
   return s.split('\n').map(function(line){
     if(!line.trim())return line;
     if(/^\s*[·•‣]/.test(line))return line;
-    return '\u00b7 '+line;
+    return '\u00b7 '+line.replace(/^[ \t]*-[ \t]+/,''); // RUNDE 193: Zeile, die mit dem normalisierten Gedankenstrich beginnt, bekommt keinen Doppelanfang (· -)
   }).join('\n');
 }
-// RUNDE 192 (Nutzer-Handy-Befund zu R191: „fünf Events beim ersten Tag, das macht keinen Sinn —
-// es muss danach ein kleiner Text stehen, was das für ein Event ist"): die Token-Extraktion aus
-// Sätzen ist ENTFALLEN. Gepinnt wird jetzt die GANZE Zeile, wenn sie selbst ein Kalendereintrag ist:
-// a) sie beginnt (nach optionalem Bullet) mit einem linkbaren Datumsbrocken — Beschreibung bleibt
-//    in der Zeile („22.-23.12. B&B Braunschweig-Nord“), oder b) sie besteht nur aus [[Ort|URL]]-Markup.
-// Daten mitten im Satz bleiben im Satz (nur inline verlinkt wie bisher). Pin-Zeilen stehen vorn ohne
-// Auto-Bullet, darunter eine Leerzeile, dann die übrigen Zeilen mit Bullets. Mehrtages-Spannen gehören
-// in den Starttag der Spanne (Inhaltsregel, Hermes Regel 6/8). Guards wie fillLabel (calHref-Test:
-// „76,50 €", „13.30", unmögliche Daten werden nicht gezogen). Reine Anzeige — DB/Editor/Undo unverändert.
+// RUNDE 193 (Nutzer: „maximal EIN Kalendereintrag pro Tag, immer als allererstes oben; dann der
+// Location-Link auf eigener Zeile, darunter kurz die Infos zur Location, dann Leerzeile, dann die
+// Bullets"): feste Agenda-Blockstruktur. agPinLines sammelt den oberen Block:
+//  1. höchstens EINE Kalendereintrag-Zeile (Zeilenanfang = linkbarer Datumsbrocken + Kurzangabe,
+//     die Kurzangabe wird Kalender-Titel); weitere Datums-Zeilen werden zu normalen Bullets,
+//  2. reine [[Ort|URL]]-Markup-Zeilen und die direkt darauf folgenden Info-Zeilen (bis zur
+//     nächsten echten Leerzeile) als Orts-Block,
+// Pin-Zeilen stehen vorn ohne Auto-Bullet (Kalendereintrag immer an erster Stelle), danach EINE
+// Leerzeile, dann die übrigen Zeilen mit Bullets. RUNDE 193 strikt: 📅-Links gibt es NUR am
+// Kalendereintrag-Zeile — Datumsbrocken im übrigen Agendatext bleiben reiner Text. Reine Anzeige
+// — DB/Editor/Undo unverändert. Guards wie fillLabel (calHref-Test: „76,50 €“, „13.30“, „31.4.“
+// werden nicht gezogen).
 function agPinLines(s,cal){
   const pins=[],rest=[];
+  let calDone=false,locRun=false;
   String(s||'').split('\n').forEach(function(line){
     const core=line.replace(/^[ \t]*[·•‣][ \t]*/,'').trim();
-    if(!core){rest.push(line);return;} // echte Leerzeilen bleiben im Rest
-    let pin=false;
+    if(!core){locRun=false;rest.push(line);return;} // echte Leerzeile beendet den Orts-Block
+    let kind=null,dateStart=false;
     D_TOKEN.lastIndex=0;const t=D_TOKEN.exec(core);
     if(t&&t.index===0){
       const after=t.index+t[0].length<core.length?core[t.index+t[0].length]:' ';
-      if(!/[\d:,.]/.test(after)&&calHref(t[0],cal))pin=true; // Zeile beginnt mit linkbarem Datum
+      if(!/[\d:,.]/.test(after)&&calHref(t[0],cal)){dateStart=true;if(!calDone)kind='cal';} // der eine Kalendereintrag; weitere Datumszeilen => Rest
     }
-    if(!pin&&/^\[\[[^\]|]+\|[^\]]+\]\]$/.test(core))pin=true; // reine Ortszeile
-    if(pin)pins.push(core);else rest.push(line);
+    if(!kind&&!dateStart&&/^\[\[[^\]|]+\|[^\]]+\]\]$/.test(core))kind='loc'; // reine Ortszeile
+    if(kind==='cal'){calDone=true;locRun=false;pins.push({t:core,k:'cal'});}
+    else if(kind==='loc'){locRun=true;pins.push({t:core,k:'loc'});}
+    else if(locRun&&!dateStart){pins.push({t:core,k:'info'});} // Info-Zeilen direkt unter der Ortszeile
+    else{rest.push(line);locRun=false;} // alles andere beendet den Orts-Block (kein Nachziehen)
   });
-  return {rest:rest.join('\n'),pins:pins};
+  const cp=pins.filter(function(p){return p.k==='cal';}); // Kalendereintrag IMMER an erster Stelle
+  return {rest:rest.join('\n'),pins:cp.concat(pins.filter(function(p){return p.k!=='cal';}))};
 }
-// Anzeige-Text der Agenda: Pin-Zeilen (ohne Bullet) vorn, dann EINE Leerzeile (RUNDE 192, Nutzer:
-// „zwischen den Kalendereinträgen/Maps-Links und den Bullets immer eine Leerzeile“), dann die Bullets
-function agDisplay(info,cal){
-  const p=agPinLines(normBullets(info),cal);
-  if(!p.pins.length)return agDecorBullets(p.rest);
-  const rest=agDecorBullets(p.rest).split('\n');
-  while(rest.length&&!rest[rest.length-1].trim())rest.pop(); // Rand-Leerzeilen des Rests schlucken
-  while(rest.length&&!rest[0].trim())rest.shift();
-  return p.pins.concat(rest.length?[''].concat(rest):[]).join('\n');
+// Zeilen der Anzeige als {t:Text, cal:Termin-Kontext|null}: nur die Kalendereintrag-Zeile bekommt
+// 📅-Links (Titel = Kurzangabe hinter dem Datum), alles andere verlinkt keine Daten mehr.
+function agLines(info,base){
+  const p=agPinLines(normBullets(info),base);
+  const out=[];
+  p.pins.forEach(function(pp){out.push({t:pp.t,cal:pp.k==='cal'?calEvent(pp.t,base.src||'',base.who||''):null});});
+  if(p.pins.length){
+    const rest=agDecorBullets(p.rest).split('\n');
+    while(rest.length&&!rest[rest.length-1].trim())rest.pop(); // Rand-Leerzeilen des Rests schlucken
+    while(rest.length&&!rest[0].trim())rest.shift();
+    if(rest.length){out.push({t:'',cal:null});rest.forEach(function(ln){out.push({t:ln,cal:null});});}
+  }else{
+    agDecorBullets(p.rest).split('\n').forEach(function(ln){out.push({t:ln,cal:null});});
+  }
+  return out;
+}
+// Agenda-Block ins Element bauen: Zeile für Zeile (fillLabel pro Zeile — so bekommt nur die
+// Kalendereintrag-Zeile Datums-Links), Zeilenumbrüche als Textknoten (Layout wie bisher, pre-wrap)
+function agRender(el,lines){
+  el.textContent='';
+  lines.forEach(function(L,i){
+    if(i)el.appendChild(document.createTextNode('\n'));
+    if(!L.t)return;
+    const sp=document.createElement('span');
+    fillLabel(sp,L.t,L.cal,false);
+    el.appendChild(sp);
+  });
 }
 function dayAgCal(info,key){
   const dr=DAYS.find(function(d){return d.day_key===key;});
@@ -4303,7 +4329,7 @@ function attachDayInfo(el,key){
   const dr=DAYS.find(function(d){return d.day_key===key;});
   const info=dr?(dr.info||''):'';
   el.classList.remove('empty');
-  if(info){const _c=dayAgCal(info,key);fillLabel(el,agDisplay(info,_c),_c);el.title='Klicken zum Bearbeiten';} // RUNDE 126i/j: Anzeige mit Bullet-Zeilen + Auto-Bullet je Zeile · RUNDE 191: Datums-/Ortszeilen vorn, ohne Bullet
+  if(info){const _c=dayAgCal(info,key);agRender(el,agLines(info,_c));el.title='Klicken zum Bearbeiten';} // RUNDE 193: max. EIN Kalendereintrag vorn (📅 nur dort), Orts-Block, Leerzeile, Bullets
   else{el.textContent='＋ Infos';el.classList.add('empty');el.title='Klicken — notieren, was an dem Tag ansteht';} /* RUNDE 160 (Nutzer): sichtbarer Name „Agenda“ → „Infos“ (nah am DB-Feld info; kein Daten-/Schema-Wechsel) */
   if(el._agkey===key)return; // Handlers haengen genau einmal je Element
   el._agkey=key;
@@ -4463,7 +4489,7 @@ function attachBoardInfo(el,key){
   const br=BOARDS.find(function(d){return d.id===key;});
   const info=br?(br.info||''):'';
   el.classList.remove('empty');
-  if(info){const _c=boardAgCal(info,key);fillLabel(el,agDisplay(info,_c),_c);el.title='Klicken zum Bearbeiten';} // RUNDE 191: wie die Tages-Agenda — Datums-/Ortszeilen vorn, ohne Bullet
+  if(info){const _c=boardAgCal(info,key);agRender(el,agLines(info,_c));el.title='Klicken zum Bearbeiten';} // RUNDE 193: wie die Tages-Agenda — EIN Kalendereintrag vorn, Orts-Block, Leerzeile, Bullets
   else{el.textContent='＋ Infos';el.classList.add('empty');el.title='Klicken — notieren, was zu dem Thema ansteht';} /* RUNDE 160: likewise „Infos“ */
   if(el._agkey===key)return; // Handlers hängen genau einmal je Element
   el._agkey=key;
