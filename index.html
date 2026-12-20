@@ -296,6 +296,23 @@ i.who{cursor:pointer}
 .mealday{font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px;padding-left:3px}
 .meallist>.mealday:first-child{margin-top:0}
 .meallist .info h4{font-size:1.1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+/* RUNDE 190 (Backlog 22): EVENTS-Tab — Termine des Familien-Newsletters. Trenner = feste
+   Wochentags-Köpfe (wie im ESSEN-Tab, .mealday-Optik), pro Termin eine eigene Karte.
+   Vergangene Termine blendet derselbe „Vergangene Tage"-Schalter wieder ein wie die Tageskarten.
+   Meta-Chips dezent als Versalien (die grellen Newsletter-Pillen übersetzen wir in unsere Töne);
+   die Kategorie steuert den Kartenfarbton (mint/himmel/violett/amber). */
+#eventlist{display:block}
+body:not(.show-past) .info.pastev{display:none}
+#eventlist .info h4{font-size:.93rem;color:var(--accent);letter-spacing:0;cursor:pointer} /* Event-Titel = Inhalt, kein Abschnittskopf: Versalien entfallen */
+#eventlist .info h4 .lnkemo{filter:grayscale(1) contrast(1.08)}
+.evtext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 55px;font-size:.93rem;overflow-wrap:anywhere} /* Textkante 69 px wie .infotext */
+.evmap{margin:4px 0 0;padding:0 3px 0 55px;font-size:.93rem;overflow-wrap:anywhere} /* Ortszeile (📍) auf derselben Textkante */
+.evmeta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;margin:7px 0 0;padding:0 3px 0 55px}
+.evchip{font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 7px;line-height:1.25;white-space:nowrap}
+a.evchip{cursor:pointer;text-decoration:none}
+.evgo{margin-left:auto;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);text-decoration:none;white-space:nowrap}
+.evgo:hover{color:var(--ink)}
+.info[data-color] .evchip{border-color:var(--cbs)}
 .warn{color:#9a6b00}
 /* Vergangene Tage: standardmaessig ausgeblendet, Button zeigt sie wieder */
 body:not(.show-past) .day.past{display:none}
@@ -331,7 +348,8 @@ li.it.done .lbl,li.task.done .lbl{text-decoration:line-through;color:#a8a29e}
 /* Pack- und Info-Karte einklappen: Kopf bleibt, Punkte/Plus/Erledigt-Block versteckt; Karte schrumpft auf Kopfgröße */
 .info[data-list].collapsed ul,.info[data-card].collapsed .infotext,.info[data-meal].collapsed ul{display:none}
 .info[data-board].collapsed ul,.info[data-board].collapsed .dayagenda{display:none} /* RUNDE 132: Themen-Kachel klappt Agenda + Tasks zu wie die Tageskarte */
-.info[data-list].collapsed,.info[data-card].collapsed,.info[data-board].collapsed{padding-bottom:8px}
+.info[data-event].collapsed .evtext,.info[data-event].collapsed .evmeta{display:none} /* RUNDE 190: Event-Kachel klappt Text + Meta-Zeile zu */
+.info[data-list].collapsed,.info[data-card].collapsed,.info[data-board].collapsed,.info[data-event].collapsed{padding-bottom:8px}
 /* Runde 71: temporäre Drag-Ansicht — .dragfold ist CSS-seitig identisch zum Einklappen, aber
    NIE gespeichert (COLLAPSED/localStorage bleibt unangetastet): beim Aufnehmen eines Kachel-
    Drags faltet die Seite das ganze Raster, beim Loslassen entfällt die Klasse und jede Karte
@@ -767,8 +785,8 @@ li.draft.ingdraft:hover .draftlabel,li.draft.ingdraft:hover .draftplus{color:var
 <button data-tab="days" class="on">Tage</button>
 <button data-tab="lists">Listen</button>
 <button data-tab="meals">Essen</button>
-<button data-tab="extras">Infos</button>
-<button data-tab="boards">Tasks</button> <!-- RUNDE 132: Themen-Kacheln (boards) ganz am Ende -->
+<button data-tab="boards">Tasks</button> <!-- RUNDE 132: Themen-Kacheln (boards) -->
+<button data-tab="events">Events</button> <!-- RUNDE 190 (Backlog 22): Termine des Familien-Newsletters ganz hinten; der INFOS-Knopf entfaellt ersatzlos (Tabelle cards bleibt als Backup) -->
 </div>
 <div class="baricons">
 <button id="collapse-all" class="bbtn" title="Alle Karten einklappen"><svg class="car" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 9 12 15.5 18.5 9"/></svg></button>
@@ -799,17 +817,20 @@ li.draft.ingdraft:hover .draftlabel,li.draft.ingdraft:hover .draftplus{color:var
 <div class="meallist" id="meallist"></div>
 </div>
 
-<div class="tabpanel" id="tab-extras">
-<!-- Runde 40: keine Zwischenüberschriften mehr — alle Kacheln (Unterkünfte wie Informationen) in einer Liste -->
-<div class="infolist" id="infolist"></div>
-</div>
-
 <div class="tabpanel" id="tab-boards">
 <!-- RUNDE 132: TASKS-Tab — Themen-Kacheln (Tabelle boards) mit Task-Zeilen (tasks.day_key = boards.id,
      kein ISO-Datum). Raster/Kopf/Klappen/Ziehen wie LISTEN, Agenda + Task-Logik wie TAGE (geteilter Code:
      taskRow/buildDraftRow/doneToggleRow/normBullets/agDecorBullets/longPressCardDrag/insertStep) -->
 <div class="packlist" id="boardlist"></div>
 <div class="note" id="boardlist-status">Tasks werden geladen…</div> <!-- RUNDE 161: Text an den Tab-Namen „Tasks" angeglichen (vorher „Themen") -->
+</div>
+
+<div class="tabpanel" id="tab-events">
+<!-- RUNDE 190 (Backlog 22): EVENTS-Tab — Termine des Familien-Newsletters (Tabelle events, Befuellung nur
+     Hermes per REST). Feste Wochentags-Trenner Mo–So wie im ESSEN-Tab, pro Termin eine eigene Karte
+     (Kopf nur Titel = Google-Kalender-Vorlage, Caret klappt, ✕ loescht hart mit Undo, kein Drag).
+     Der INFOS-Tab (tab-extras) ist entfallen — die Tabelle cards bleibt als Backup stehen, die Seite liest sie nicht mehr. -->
+<div id="eventlist"></div>
 </div>
 
 </div>
@@ -857,7 +878,7 @@ if(PLAY){
 // jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
 // warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
 const ANIMDBG=/[?&]anim=1/.test(location.search);
-const BUILD_TAG='B188'; // RUNDE 188: Kanten-Zentrierung, Lande-Ring bei Verschiebe-Schritten, ENTFERNEN-Fallback ohne Geist
+const BUILD_TAG='B190'; // RUNDE 190: EVENTS-Tab (Wochentagstrenner, Event-Karten, Meta-Chips), INFOS-Tab entfallen
 let _animGrp='';
 function animState(){return BUILD_TAG+' · '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+CENTER_MS;} // R185: Kurzform (Tooltip zeigt die Vollform)
 function animNote(txt){
@@ -941,17 +962,18 @@ applyPast();
 
 
 // ===== Leiste: Tabs links, Aktionen rechts — Tab pro Geraet gemerkt, Scroll nach oben beim Wechsel =====
-// "Infos" (Panel-ID tab-extras) ist der Sammelort fuer alle zusaetzlichen Info-Bereiche (Unterkuenfte, Informationen, ...)
-const TABS=['days','lists','meals','extras','boards']; // RUNDE 94: ESSEN zwischen LISTEN und INFOS · RUNDE 132: TASKS (boards) ganz am Ende (Knopf-, Panel- und Wisch-Reihenfolge)
+// RUNDE 190 (Backlog 22): „Infos" entfaellt ersatzlos (Tabelle cards bleibt als Backup, die Seite liest sie nicht mehr);
+// dafuer „Events" ganz hinten — Termine des Familien-Newsletters (Tabelle events, Befuellung nur Hermes).
+const TABS=['days','lists','meals','boards','events']; // RUNDE 94: ESSEN zwischen LISTEN und INFOS · RUNDE 132: TASKS (boards) · RUNDE 190: EVENTS ganz am Ende (Knopf-, Panel- und Wisch-Reihenfolge)
 let TAB=localStorage.getItem('familienplaner-tab')||'days';
 var UNDO_READY=false; // RUNDE 129: erst wahr, wenn die Bereichs-Stapel initialisiert sind (applyTab läuft früher)
 if(TABS.indexOf(TAB)<0)TAB='days';
 function applyTab(){
   document.querySelectorAll('.tabpanel').forEach(function(p){p.classList.toggle('on',p.id==='tab-'+TAB);});
   document.querySelectorAll('#tabs .tabpills button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===TAB);});
-  // "Vergangene Tage" betrifft nur die Tages-Kachel — Platz in der Leiste bleibt reserviert.
+  // "Vergangene Tage" betrifft die Tages-Kacheln — RUNDE 190 auch die vergangenen Termine im EVENTS-Tab.
   // "Personen" seit RUNDE 132 auch im TASKS-Tab sichtbar (Task-Zuweisung gibt es dort ebenfalls).
-  pastBtn.classList.toggle('gone',TAB!=='days');
+  pastBtn.classList.toggle('gone',!(TAB==='days'||TAB==='events'));
   peopleBtn.classList.toggle('gone',!(TAB==='days'||TAB==='boards'));
   if(UNDO_READY)renderUndo(); // RUNDE 129: Knopf-Status (leer/gefüllt, Zähler, Tooltip) folgt dem Stapel des neuen Tabs
   totopSoon();   // RUNDE 86: Nachzug beim Tab-Wechsel (Regel ist scrollY-basiert)
@@ -1073,7 +1095,8 @@ function allCardKeys(){
     .concat([...document.querySelectorAll('.packlist .info[data-list]')].filter(vis).map(function(c){return c.dataset.list;}))
     .concat([...document.querySelectorAll('#infolist .info[data-card]')].filter(vis).map(function(c){return c.dataset.card;}))
     .concat([...document.querySelectorAll('.meallist .info[data-meal]')].filter(vis).map(function(c){return c.dataset.meal;})) /* RUNDE 94 */
-    .concat([...document.querySelectorAll('#boardlist .info[data-board]')].filter(vis).map(function(c){return c.dataset.board;})); /* RUNDE 132 */
+    .concat([...document.querySelectorAll('#boardlist .info[data-board]')].filter(vis).map(function(c){return c.dataset.board;})) /* RUNDE 132 */
+    .concat([...document.querySelectorAll('#eventlist .info[data-event]')].filter(vis).map(function(c){return c.dataset.event;})); /* RUNDE 190: Event-Kacheln zaehlen beim globalen Klappen mit */
 }
 // Klapp-Pfeile als Linien-Chevrons in Icon-Groesse (Runde 34, 16px, 1,5px wie alle Leisten-Icons)
 function caretSvg(closed){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(closed?'<path d="M9 5.5 15.5 12 9 18.5"/>':'<path d="M5.5 9 12 15.5 18.5 9"/>')+'</svg>';}
@@ -1107,6 +1130,13 @@ function applyCollapsed(){
   // RUNDE 132: Themen-Kacheln klappen wie die Packkarten (Agenda + Tasks zu)
   document.querySelectorAll('#boardlist .info[data-board]').forEach(function(div){
     const on=COLLAPSED.indexOf(div.dataset.board)>=0;
+    div.classList.toggle('collapsed',on);
+    const c=div.querySelector('.packhead .caret');
+    if(c)c.innerHTML=caretSvg(on);
+  });
+  // RUNDE 190: Event-Kacheln klappen wie die Gericht-Kacheln (Text + Meta-Zeile zu)
+  document.querySelectorAll('#eventlist .info[data-event]').forEach(function(div){
+    const on=COLLAPSED.indexOf(div.dataset.event)>=0;
     div.classList.toggle('collapsed',on);
     const c=div.querySelector('.packhead .caret');
     if(c)c.innerHTML=caretSvg(on);
@@ -1307,8 +1337,29 @@ function buildSeed(){
     ['xb2','Schlauch pumpen'],['xb2','Kette ölen'],['xb2','Bremsen prüfen'],['xb2','Licht testen'],['xb2','Sattel stellen'],
     ['xb3','Regal leer räumen'],['xb3','Farbe entsorgen'],['xb3','Besen kaufen'],['xb3','Boden fegen'],['xb3','Besenablage schrauben']];
   btask.forEach(function(b,k){task(b[0],['xp1','xp2','xp3'][k%3],b[1],k%6===5);});
+  // RUNDE 190: events-Dummies (Präfix x) relativ zu heute — Vergangenheit (versteckt bis
+  // „Vergangene Tage"), heute und Zukunft, ein Mehrtagestermin, alle vier Kategorien vertreten.
+  const EV=[];let ei=0;
+  function ev(off,endOff,title,cat,time,dur,place,age,price,ord){
+    EV.push({id:'xe'+(++ei),date_key:D[off].key,end_key:endOff!=null?D[endOff].key:null,title:title,
+      time:time||null,dur:dur||null,place:place,
+      url:'https://example.org/spiel/'+ei,map:'https://maps.google.com/?q='+encodeURIComponent(place),
+      text:'Probetext zum Durchtesten — ein, zwei Sätze, wie sie der Newsletter liefert.',
+      age:age||null,price:price||null,cat:cat,ord:ord||1,hidden:false,at:new Date().toISOString()});}
+  ev(0,1,'Probe-Wichtelzauber (Mehrtag)','paid_indoor','10:00','10–18 Uhr','Probe-Museum Teststadt',null,'Eintritt 3,50–8 €',1);
+  ev(0,null,'Probenkonzert für Familien','paid_indoor','11:00','60 Min','Philharmonie Testsaal','ab 5 J.','14–22 €',2);
+  ev(1,null,'Waldspaziergang mit Förster','free_outdoor','13:00',null,'Testforst am Stadtrand',null,null,1);
+  ev(2,null,'Bastelnachmittag im Jugendklub','free_indoor','15:00','90 Min','Jugendklub Testweg 9','ab 6 J.',null,1);
+  ev(4,null,'Kerzen gießen für Familien','paid_indoor','10:00','10–19 Uhr','Atelier Teststraße 3','ab 4 J.','7–15 € pro Stück',1);
+  ev(6,null,'Family Open Lab: Roboter & KI','free_indoor','12:00','12–16 Uhr','Futurium Testbau','ab 8 J.',null,1);
+  ev(6,null,'Weihnachtsbrief-Spender am Bahnhof','free_outdoor',null,null,'S-Bahnhof Testdorf',null,null,2);
+  ev(7,null,'Puppentheater: Ladislaus & Annabella','free_indoor','10:30','45 Min','Probenbühne am Markt','ab 4 J.',null,1);
+  ev(8,null,'Kino-Nachmittag in der Bibliothek','free_indoor','16:00',null,'Stadtbibliothek Testallee','ab 6 J.',null,1);
+  ev(9,null,'Reiterhof-Tag für Kinder','paid_outdoor','9:00','9–15 Uhr','Reiterhof Testweide','ab 6 J.','25 € pro Kind',1);
+  ev(10,null,'Eisbahn-Vormittag','paid_outdoor','10:00','2 Std','Stadteisbahn Testplatz','ab 4 J.','4–8 €',1);
+  ev(11,null,'Museumspädagogik: Steinzeit erleben','paid_indoor','14:00','120 Min','Landermuseum Testheim','ab 7 J.','6 €',1);
   return {daynotes:daynotes,people:people,tasks:T,lists:lists,items:ITEMS,meals:MEALS,mealitems:MITEMS,
-    dishes:dishes,ingredients:ingredients,cards:cards,boards:boards};
+    dishes:dishes,ingredients:ingredients,cards:cards,boards:boards,events:EV};
 }
 // Rueckgaengig/Wiederholen (Runde 26): zwei Stapel mit je bis zu 10 Schritten — ein Knopf in der
 // Leiste springt zwischen ↶ und ↷. Jeder Schritt merkt beide Richtungen (was/now bzw. row/rowAfter).
@@ -1329,7 +1380,7 @@ function buildSeed(){
 // (R82, ein Schlüssel-Paar) wird beim Laden einmal aufgeteilt und der Alt-Schlüssel entfällt.
 const UNDO_MAX=10,UNDO_AGE=7*24*3600*1000;
 const UKEY='familienplaner-undo', RKEY='familienplaner-redo';
-const STACK_AREAS=['days','lists','meals','extras','boards']; // RUNDE 132: fünfter Stapel für den TASKS-Tab
+const STACK_AREAS=['days','lists','meals','boards','events']; // RUNDE 132: fünfter Stapel für den TASKS-Tab · RUNDE 190: INFOS-Stapel entfallen (Altbestand verfällt mit den Schritten), fünfter Stapel = EVENTS
 const STACKS={};STACK_AREAS.forEach(function(a){STACKS[a]={u:[],r:[]};});
 function uSt(){return STACKS[TAB].u;} // Stapel-Paar des sichtbaren Tabs (Knöpfe, doStep)
 function rSt(){return STACKS[TAB].r;}
@@ -1342,7 +1393,7 @@ function areaOf(u){
   if(t==='daynotes'||t==='tasks')return 'days';
   if(t==='meals'||t==='mealitems'||k==='meal-swap'||k==='meal-reorder'||k==='dish-del'||k==='dish-rename'||k==='ing-del'||k==='ing-rename')return 'meals';
   if(t==='lists'||t==='items')return 'lists';
-  if(t==='cards')return 'extras';
+  if(t==='events')return 'events'; // RUNDE 190: Termine (INFOS entfallen — cards-Alt-Schritte fallen auf days zurück und verfallen mit 7 Tagen)
   return 'days'; // unbekannte Alt-Schritte: TAGE (der häufigste Bereich)
 }
 function saveUndo(){
@@ -1493,6 +1544,7 @@ function applyStep(u,dir){
       if(u.table==='tasks')TASKS.push(Object.assign({},u.row));
       else if(u.table==='cards')CARDS.push(Object.assign({},u.row));
       else if(u.table==='mealitems')MEAL_ITEMS.push(Object.assign({},u.row)); /* RUNDE 94 */
+      else if(u.table==='events')EVENTS.push(Object.assign({},u.row)); /* RUNDE 190: Termin-Rueckweg */
       else PL_ITEMS.push(Object.assign({},u.row));
       renderFor(u.table);
     });
@@ -1596,6 +1648,7 @@ function applyStep(u,dir){
       else if(u.table==='cards'){const r=CARDS.find(function(x){return x.id===u.id;});if(r)r.color=val;applyColorAttr(document.querySelector('#infolist .info[data-card="'+u.id+'"]'),val);}
       else if(u.table==='meals'){const m=MEALS.find(function(x){return x.id===u.id;});if(m)m.color=val;applyColorAttr(document.querySelector('.meallist .info[data-meal="'+u.id+'"]'),val);} /* RUNDE 94 */
       else if(u.table==='boards'){const b=BOARDS.find(function(x){return x.id===u.id;});if(b)b.color=val;applyColorAttr(document.querySelector('#boardlist .info[data-board="'+u.id+'"]'),val);} /* RUNDE 132 */
+      else if(u.table==='events'){const v=EVENTS.find(function(x){return x.id===u.id;});if(v)v.color=val;applyColorAttr(document.querySelector('#eventlist .info[data-event="'+u.id+'"]'),val);} /* RUNDE 190: Farbton-Ueberschreibung einer Event-Kachel */
       else if(u.table==='daynotes'){if(val)DAYCOLORS[u.id]=val;else delete DAYCOLORS[u.id];
         const dr=DAYS.find(function(d){return d.day_key===u.id;});if(dr)dr.color=val||null;
         applyColorAttr(document.querySelector('.day[data-date="'+u.id+'"]'),val);}
@@ -1823,6 +1876,7 @@ function dropRow(table,id){
   else if(table==='cards'){CARDS=CARDS.filter(function(x){return x.id!==id;});}
   else if(table==='meals'){MEALS=MEALS.filter(function(x){return x.id!==id;});}          /* RUNDE 94 */
   else if(table==='mealitems'){MEAL_ITEMS=MEAL_ITEMS.filter(function(x){return x.id!==id;});}
+  else if(table==='events'){EVENTS=EVENTS.filter(function(x){return x.id!==id;});}        /* RUNDE 190 */
   else{PL_ITEMS=PL_ITEMS.filter(function(x){return x.id!==id;});}
   renderFor(table);
 }
@@ -1832,6 +1886,7 @@ function renderFor(table){
   else if(table==='cards')renderInfos();
   else if(table==='daynotes')renderDays();
   else if(table==='meals'||table==='mealitems')renderMeals(); /* RUNDE 94 */
+  else if(table==='events')renderEvents(); /* RUNDE 190 */
   else renderPack();
 }
 // RUNDE 82: kurzer, selbstverschwindender Hinweis unten mittig (Tab-unabhängig sichtbar) —
@@ -1913,8 +1968,8 @@ function flashRow(el){
 // Choreografie hält APPLYING (R117-Queue) und registriert einen Flow (R127), damit kein
 // Realtime-/Lader-Nachzug mitten in der Bewegung umbaut. Personen-Schritte wirken ins
 // offene Nutzer-Menü hinein (.prow), Karten-Schritte über die ganzen Kacheln.
-function flowArea(tab){return {days:'days',lists:'pack',meals:'meals',extras:'infos',boards:'boards'}[tab]||tab;}
-function isCardTable(T){return T==='daynotes'||T==='lists'||T==='boards'||T==='cards'||T==='meals';}
+function flowArea(tab){return {days:'days',lists:'pack',meals:'meals',extras:'infos',boards:'boards',events:'events'}[tab]||tab;} // RUNDE 190: events-Flow (extras-Reserve nur noch fuer Alt-Schritte)
+function isCardTable(T){return T==='daynotes'||T==='lists'||T==='boards'||T==='cards'||T==='meals'||T==='events';} /* RUNDE 190: Event-Kacheln werden wie Kacheln choreografiert */
 function undoCardsSel(u){
   const T=u.table;
   if(T==='daynotes')return '#tab-days .day';
@@ -1922,6 +1977,7 @@ function undoCardsSel(u){
   if(T==='boards')return '#boardlist .info';
   if(T==='cards')return '#infolist .info';
   if(T==='meals')return '.meallist .info';
+  if(T==='events')return '#eventlist .info'; // RUNDE 190
   return null;
 }
 // das betroffene sichtbare Element eines create/delete-Schritts (Zeile oder ganze Kachel)
@@ -1933,6 +1989,7 @@ function undoEl(u){
   if(T==='boards')return document.querySelector('#boardlist .info[data-board="'+id+'"]');
   if(T==='cards')return document.querySelector('#infolist .info[data-card="'+id+'"]');
   if(T==='meals')return document.querySelector('.meallist .info[data-meal="'+id+'"]');
+  if(T==='events')return document.querySelector('#eventlist .info[data-event="'+id+'"]'); // RUNDE 190
   return null;
 }
 // Personen-Schritte wirken nur, wenn das Nutzer-Menü offen ist (Zeile .prow[data-pid])
@@ -6188,6 +6245,128 @@ loadDays();
 // Keine Zwischenüberschriften — alle Kacheln stehen in einer Liste untereinander. Kopf (⠿ ▾ Titel
 // Farb-Kreis ✕), darunter ein editierbarer Textblock (cards.info; Zeilenumbruch = Stichpunkt).
 // Ziehen ordnet die Kacheln, der Kopf klappt den Text zu (globaler Button wirkt mit).
+// ===== RUNDE 190 (Backlog 22): EVENTS-Tab — Termine des Familien-Newsletters =====
+// Datenbasis: Tabelle events (RUNDE 189) — Befuellung nur Hermes per REST nach jedem Newsletter-Lauf
+// (do 19 Uhr), die Seite liest nur. Feste Wochentags-Trenner Mo–So wie im ESSEN-Tab (nicht pflegbar,
+// immer sichtbar), pro Termin eine EIGENE Karte. Kopf = nur der Titel (drei Karten am selben Wochentag
+// zeigen nicht dreimal dasselbe Datum): Titel-Klick oeffnet die Google-Kalender-Vorlage mit allen
+// Felddaten, Caret/kopf-Klick klappt, ✕ loescht hart mit ↶-Rueckweg. Kein Drag (Datum + ord ist die
+// Ordnung). Kategorie cat steuert den Kartenfarbton (mint/himmel/violett/amber wie die Newsletter-Baender);
+// ein manuell gesetzter Farbton ueberschreibt und ↶ nimmt ihn zurueck. Vergangene Termine (Enddatum vor
+// heute) sind standardmaessig ausgeblendet — derselbe „Vergangene Tage"-Schalter wie im TAGE-Tab holt
+// sie zurueck (CSS .pastev).
+let EVENTS=[];
+const EV_TONE={free_indoor:'mint',free_outdoor:'sky',paid_indoor:'violet',paid_outdoor:'amber'};
+const EV_WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function evParse(k){const p=String(k||'').split('-');if(p.length!==3)return null;const d=new Date(+p[0],+p[1]-1,+p[2]);return isNaN(d.getTime())?null:d;}
+function evWdayPos(k){const d=evParse(k);return d?String(((d.getDay()+6)%7)+1):'1';} // '1'..'7' = Mo..So (Muster meals.day_key)
+function evPast(e){const last=evParse(e.end_key||e.date_key);if(!last)return false;const t=evParse(TODAY)||new Date();return last<t;}
+function evDateTxt(k){const d=evParse(k);if(!d)return k||'';return EV_WD[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.';}
+// Google-Kalender-Vorlage aus den Termin-Feldern: Zeit + Laenge (HH:MM–HH:MM in dur) werden zum echten
+// Termin, sonst ganztaeagig; Mehrtage (end_key) = EIN Termin ueber beide Tage (Muster Datums-Links).
+function eventCalHref(e){
+  const s=evParse(e.date_key);if(!s)return '#';
+  const en=evParse(e.end_key)||s;
+  let dates;
+  const hm=String(e.time||'').match(/^(\d{1,2})[:.](\d{2})/);
+  if(hm){
+    const rg=String(e.dur||'').match(/(\d{1,2})[:.](\d{2})\s*[\u2013\u2014-]\s*(\d{1,2})[:.](\d{2})/);
+    const sh=+hm[1],sm=+hm[2],eh=rg?+rg[3]:sh+1,em=rg?+rg[4]:sm;
+    const S=new Date(s.getFullYear(),s.getMonth(),s.getDate(),sh,sm);
+    let E=new Date(en.getFullYear(),en.getMonth(),en.getDate(),eh,em);
+    if(E<=S)E=new Date(en.getFullYear(),en.getMonth(),en.getDate()+1,eh,em);
+    dates=ymdhm(S)+'/'+ymdhm(E);
+  }else dates=ymd(s)+'/'+ymd(new Date(en.getFullYear(),en.getMonth(),en.getDate()+1));
+  const det=[e.text&&String(e.text).trim(),(e.time?'Start: '+e.time+(e.dur?' — '+e.dur:''):''),
+    (e.place?'Ort: '+e.place:''),(e.age?'Alter: '+e.age:''),(e.price?'Preis: '+e.price:''),
+    (e.url?'Details: '+e.url:''),'Familienplaner — Termine'].filter(Boolean).join('\n');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(String(e.title||'Termin').slice(0,90))
+    +'&dates='+dates+'&details='+encodeURIComponent(det)+(e.place?'&location='+encodeURIComponent(e.place):'');
+}
+function loadEvents(){
+  sbGet('events?select=*&order=ord.asc')
+    .then(function(rows){EVENTS=rows||[];afterFlows('events',renderEvents);})
+    .catch(function(){});
+}
+function renderEvents(){
+  const wrap=document.getElementById('eventlist');
+  if(!wrap)return;
+  wrap.innerHTML='';
+  MEAL_DAYS.forEach(function(d){ // feste Trenner Mo–So, immer sichtbar (ESSEN-Muster)
+    const h=document.createElement('div');h.className='mealday';h.dataset.day=d;h.textContent=MEAL_WDAY[d];
+    wrap.appendChild(h);
+    EVENTS.filter(function(e){return !e.hidden&&evWdayPos(e.date_key)===d;})
+      .sort(function(a,b){const ka=a.date_key||'',kb=b.date_key||'';
+        if(ka!==kb)return ka<kb?-1:1;return (a.ord||0)-(b.ord||0);}) // im Wochentag chronologisch, ord bei gleichem Datum
+      .forEach(function(e){wrap.appendChild(eventCard(e));});
+  });
+  applyCollapsed();
+  alignSoon(wrap); // Koepfe (Ccaret/Farb-Kasten/✕) gerätegenau ausmessen wie die anderen Kacheln
+}
+function eventCard(e){
+  const card=document.createElement('div');card.className='info ev';card.dataset.event=e.id;
+  if(e.color)card.dataset.color=e.color; // manuell gewaehlter Ton gewinnt …
+  else{const t=EV_TONE[e.cat];if(t)card.dataset.color=t;} // … sonst Kategorie-Ton (mint/himmel/violett/amber)
+  if(evPast(e))card.classList.add('pastev'); // Vergangenheit aus (Schalter „Vergangene Tage" zeigt sie)
+  const head=document.createElement('div');head.className='packhead';
+  const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
+  const h4=document.createElement('h4');
+  const emo=document.createElement('span');emo.className='lnkemo';emo.textContent=IC_CAL; // Vorzeichen nur in der Anzeige (in der DB steht nie ein Emoji)
+  h4.append(emo,' ',String(e.title||'Termin'));
+  h4.title='Termin „'+String(e.title||'')+'" in den Google-Kalender — mit Datum, Zeit, Ort und Text';
+  h4.onclick=function(ev){ev.stopPropagation();window.open(eventCalHref(e),'_blank','noopener');};
+  const cbtn=colorButton(card,'events',function(){return e.id;},function(){return e.color||null;},
+    function(c){e.color=c;},function(){return {title:e.title,ord:e.ord||0,hidden:!!e.hidden,date_key:e.date_key};});
+  const del=eventDelButton(e);
+  head.onclick=function(ev){
+    if(ev.target.closest('button')||ev.target.closest('h4'))return;
+    toggleCollapsed(e.id);
+  };
+  head.append(caret,cbtn,h4,del);card.appendChild(head);
+  // Ortszeile (📍 Maps-Link) wie bei den Tasks — ohne map: der Ort als nackter Text
+  if(e.place||e.map){
+    const ln=document.createElement('div');ln.className='evmap';
+    if(e.map)ln.appendChild(linkEl(e.map,IC_PIN,e.place||'Karte öffnen',(e.place||'Ort')+' — Karte öffnen'));
+    else ln.textContent=e.place;
+    card.appendChild(ln);
+  }
+  // Kurztext (Markup [[..|..]] und Datumsbrocken wie überall verlinkbar)
+  if(e.text){const tx=document.createElement('div');tx.className='evtext';
+    fillLabel(tx,String(e.text),calEvent(e.text,(e.title||'Termin')+' — Termin','',e.title));card.appendChild(tx);}
+  // Meta-Zeile: Datum (Mehrtage: „SA 19.12. + SO 20.12.") als Kalender-Vorlage, Zeit/Dauer, Alter, Preis, Details-Link
+  const meta=document.createElement('div');meta.className='evmeta';
+  const dchip=document.createElement('a');dchip.className='evchip';
+  dchip.href=eventCalHref(e);dchip.target='_blank';dchip.rel='noopener';
+  dchip.textContent=evDateTxt(e.date_key)+(e.end_key?' + '+evDateTxt(e.end_key):'');
+  dchip.title='Termin in Google Kalender anlegen';meta.appendChild(dchip);
+  if(e.time||e.dur){const t=document.createElement('span');t.className='evchip';
+    t.textContent=[e.time,e.dur].filter(Boolean).join(' · ');meta.appendChild(t);}
+  if(e.age){const a=document.createElement('span');a.className='evchip';a.textContent=e.age;meta.appendChild(a);}
+  if(e.price){const p=document.createElement('span');p.className='evchip';p.textContent=e.price;meta.appendChild(p);}
+  if(e.url){const g=document.createElement('a');g.className='evgo';g.href=e.url;g.target='_blank';g.rel='noopener';
+    g.textContent='Details →';meta.appendChild(g);}
+  card.appendChild(meta);
+  return card;
+}
+// Termin-✕ = hartes DELETE (wie überall); ↶ stellt die ganze Zeile wieder her, ↷ löscht erneut.
+// Kein Anlegen auf der Seite — Befuellung ist Hermes-Seite (Backlog 22).
+function eventDelButton(e){
+  const del=document.createElement('button');del.className='lbtn del';
+  del.title='Termin „'+String(e.title||'').slice(0,40)+'" endgültig löschen — ↶ stellt ihn wieder her';
+  del.onclick=function(ev){
+    ev.stopPropagation();
+    const ecopy=Object.assign({},e);
+    const cardEl=del.closest('.info'); // Lösch-Animation (Muster R126): Kachel fadet, die anderen rücken nach
+    const fin=delRun([cardEl],function(){
+      EVENTS=EVENTS.filter(function(x){return x.id!==e.id;});
+      setUndo({kind:'delete',table:'events',row:ecopy,label:'Termin „'+String(ecopy.title||'').slice(0,40)+'" löschen'});
+      renderEvents();
+    },{cards:'.info[data-event]'});
+    sbDelete('events',e.id).then(fin).catch(function(){delCancel([cardEl]);});
+  };
+  return del;
+}
+
 let CARDS=[];
 let INFOFOCUS=null;
 // Titel ohne Markup — nur für Tooltips
@@ -6351,7 +6530,8 @@ function loadInfos(){
     .then(function(rows){CARDS=rows||[];afterFlows('infos',renderInfos);})
     .catch(function(){});
 }
-loadInfos();
+// RUNDE 190: der INFOS-Tab ist entfallen — der Startaufruf loadInfos() entfaellt (die Funktionen bleiben
+// als Reserve stehen; die Tabelle cards liegt unveraendert als Backup in der Datenbank, die Seite liest sie nicht mehr).
 
 // RUNDE 117 (Nutzer-Fall): ein Klick auf ↶/↷ direkt nach einer Bedienung (Anlage, Drag,
 // Abhaken) darf nicht ins Schreibrennen laufen (PENDING>0 = POST/DELETE laeuft noch).
@@ -6398,18 +6578,19 @@ if(ANIMDBG&&animTagEl){animTagEl.textContent=animState();window.__animdbg={note:
 // Firewall), arbeitet die Seite exakt wie vorher — nur ohne Live. Ein suspandierter Hintergrund-Tab laesst
 // sich nicht am Einfrieren hindern; beim Zurueckholen (visibilitychange/pageshow/online) wird deshalb
 // immer komplett neu geladen und der Socket bei Bedarf neu verbunden.
-const RT_TABLES=['tasks','items','lists','cards','people','daynotes','meals','mealitems','boards']; // RUNDE 132: boards (TASKS-Tab)
-const RT_LOAD={tasks:['tasks'],items:['pack'],lists:['pack'],cards:['infos'],people:['people','tasks'],daynotes:['daynotes'],meals:['meals'],mealitems:['meals'],boards:['boards']};
+const RT_TABLES=['tasks','items','lists','people','daynotes','meals','mealitems','boards','events']; // RUNDE 132: boards (TASKS-Tab) · RUNDE 190: events (EVENTS-Tab); cards entfallen (INFOS-Tab entfallen, Tabelle cards nur Backup)
+const RT_LOAD={tasks:['tasks'],items:['pack'],lists:['pack'],people:['people','tasks'],daynotes:['daynotes'],meals:['meals'],mealitems:['meals'],boards:['boards'],events:['events']};
 let rtSock=null,rtRef=0,rtJoinRef=0,rtHb=null,rtMissed=0,rtBack=1000,rtTimer=null,rtRetry=null,rtDirty={};
 window.__rt={state:function(){return rtSock?rtSock.readyState:-1;}}; // kleiner Diagnosehaken fuer Tests
 function rtSyncArea(a){
   if(a==='tasks')loadTasks();
   else if(a==='pack')loadPack();
-  else if(a==='infos')loadInfos();
+  else if(a==='infos')loadInfos(); // Reserve: INFOS-Tab ist entfallen (RUNDE 190) — area erreicht diesen Zweig nicht mehr
   else if(a==='people')loadPeople();
   else if(a==='daynotes')loadDays();   // Runde 71: daynotes traegt jetzt ganze Tage (title/ord) — Tage neu rendern
   else if(a==='meals')loadMeals();     // RUNDE 94: meals/mealitems -> ESSEN-Tab nachziehen
   else if(a==='boards')loadBoards();  // RUNDE 132: boards -> TASKS-Tab nachziehen
+  else if(a==='events')loadEvents();  // RUNDE 190: events -> EVENTS-Tab nachziehen (Hermes schreibt den Newsletter)
 }
 function rtBusy(){
   // RUNDE 127: ein laufender Inhalt-Flow (Abhaken/Zurueckholen/Reset) blockiert den Nachzug —
@@ -6495,7 +6676,7 @@ function rtResyncAll(){
   // wird der Nachzug nur vorgemerkt (rtFlush wiederholt, sobald die Flows durch sind) statt die
   // animierten Zeilen mitten in der Bewegung zu ersetzen.
   if(flowsLive()){RT_TABLES.forEach(function(t){rtDirty[t]=true;});if(!rtTimer)rtTimer=setTimeout(rtFlush,300);}
-  else{loadTasks();loadPack();loadInfos();loadPeople();loadDays();loadMeals();loadDishes();loadIngredients();loadBoards();} // RUNDE 106/124: Bibliothek + Vorrat · RUNDE 132: Themen — frisren sich beim Nachzug
+  else{loadTasks();loadPack();loadPeople();loadDays();loadMeals();loadDishes();loadIngredients();loadBoards();loadEvents();} // RUNDE 106/124: Bibliothek + Vorrat · RUNDE 132: Themen · RUNDE 190: Termine (loadInfos entfallen — INFOS-Tab entfallen)
   if(!rtSock||rtSock.readyState===2||rtSock.readyState===3)rtConnect();
 }
 // RUNDE 125 (Backlog 17a): Vor-Holen aus dem Hintergrund >=30 s zaehlt als neuer Besuch —
