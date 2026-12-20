@@ -302,7 +302,7 @@ i.who{cursor:pointer}
    Meta-Chips dezent als Versalien (die grellen Newsletter-Pillen übersetzen wir in unsere Töne);
    die Kategorie steuert den Kartenfarbton (mint/himmel/violett/amber). */
 #eventlist{display:block}
-body:not(.show-past) .info.pastev{display:none}
+.evempty{padding:10px 6px 2px;color:var(--muted);font-size:.87rem}
 #eventlist .info h4{font-size:.93rem;color:var(--accent);letter-spacing:0;cursor:pointer} /* Event-Titel = Inhalt, kein Abschnittskopf: Versalien entfallen */
 #eventlist .info h4 .lnkemo{filter:grayscale(1) contrast(1.08)}
 .evtext{white-space:pre-line;margin:4px 0 0;padding:1px 3px 1px 55px;font-size:.93rem;overflow-wrap:anywhere} /* Textkante 69 px wie .infotext */
@@ -878,7 +878,7 @@ if(PLAY){
 // jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
 // warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
 const ANIMDBG=/[?&]anim=1/.test(location.search);
-const BUILD_TAG='B193'; // RUNDE 193: Agenda = max. EIN Kalendereintrag pro Tag vorn (📅 nur dort), Orts-Block mit Infos, Leerzeile, dann Bullets
+const BUILD_TAG='B194'; // RUNDE 194: EVENTS chronologisch nach echten Datumsgruppen (Kopf „Mo, 22.12."), Vergangenheit wird nicht mehr gerendert, Kategorie-Farbton entfallen
 let _animGrp='';
 function animState(){return BUILD_TAG+' · '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+CENTER_MS;} // R185: Kurzform (Tooltip zeigt die Vollform)
 function animNote(txt){
@@ -973,7 +973,7 @@ function applyTab(){
   document.querySelectorAll('#tabs .tabpills button').forEach(function(b){b.classList.toggle('on',b.dataset.tab===TAB);});
   // "Vergangene Tage" betrifft die Tages-Kacheln — RUNDE 190 auch die vergangenen Termine im EVENTS-Tab.
   // "Personen" seit RUNDE 132 auch im TASKS-Tab sichtbar (Task-Zuweisung gibt es dort ebenfalls).
-  pastBtn.classList.toggle('gone',!(TAB==='days'||TAB==='events'));
+  pastBtn.classList.toggle('gone',TAB!=='days'); // RUNDE 194: EVENTS kennt keine Vergangenheit mehr — Schalter nur noch im TAGE-Tab
   peopleBtn.classList.toggle('gone',!(TAB==='days'||TAB==='boards'));
   if(UNDO_READY)renderUndo(); // RUNDE 129: Knopf-Status (leer/gefüllt, Zähler, Tooltip) folgt dem Stapel des neuen Tabs
   totopSoon();   // RUNDE 86: Nachzug beim Tab-Wechsel (Regel ist scrollY-basiert)
@@ -1337,7 +1337,7 @@ function buildSeed(){
     ['xb2','Schlauch pumpen'],['xb2','Kette ölen'],['xb2','Bremsen prüfen'],['xb2','Licht testen'],['xb2','Sattel stellen'],
     ['xb3','Regal leer räumen'],['xb3','Farbe entsorgen'],['xb3','Besen kaufen'],['xb3','Boden fegen'],['xb3','Besenablage schrauben']];
   btask.forEach(function(b,k){task(b[0],['xp1','xp2','xp3'][k%3],b[1],k%6===5);});
-  // RUNDE 190: events-Dummies (Präfix x) relativ zu heute — Vergangenheit (versteckt bis
+  // RUNDE 190: events-Dummies (Präfix x) relativ zu heute — Vergangenheit (abgelaufene Tage werden nicht mehr gerendert, RUNDE 194 — vorher: versteckt bis
   // „Vergangene Tage"), heute und Zukunft, ein Mehrtagestermin, alle vier Kategorien vertreten.
   const EV=[];let ei=0;
   function ev(off,endOff,title,cat,time,dur,place,age,price,ord){
@@ -1348,6 +1348,7 @@ function buildSeed(){
       age:age||null,price:price||null,cat:cat,ord:ord||1,hidden:false,at:new Date().toISOString()});}
   ev(0,1,'Probe-Wichtelzauber (Mehrtag)','paid_indoor','10:00','10–18 Uhr','Probe-Museum Teststadt',null,'Eintritt 3,50–8 €',1);
   ev(0,null,'Probenkonzert für Familien','paid_indoor','11:00','60 Min','Philharmonie Testsaal','ab 5 J.','14–22 €',2);
+  ev(5,6,'Sonderöffnung läuft noch (Mehrtag startet gestern)','free_indoor','10:00','2 Tage','Probeheim Teststadt',null,null,3); // RUNDE 194: Start gestern, Ende heute — rückt in die heutige Gruppe
   ev(1,null,'Waldspaziergang mit Förster','free_outdoor','13:00',null,'Testforst am Stadtrand',null,null,1);
   ev(2,null,'Bastelnachmittag im Jugendklub','free_indoor','15:00','90 Min','Jugendklub Testweg 9','ab 6 J.',null,1);
   ev(4,null,'Kerzen gießen für Familien','paid_indoor','10:00','10–19 Uhr','Atelier Teststraße 3','ab 4 J.','7–15 € pro Stück',1);
@@ -6310,25 +6311,27 @@ loadDays();
 // Keine Zwischenüberschriften — alle Kacheln stehen in einer Liste untereinander. Kopf (⠿ ▾ Titel
 // Farb-Kreis ✕), darunter ein editierbarer Textblock (cards.info; Zeilenumbruch = Stichpunkt).
 // Ziehen ordnet die Kacheln, der Kopf klappt den Text zu (globaler Button wirkt mit).
-// ===== RUNDE 190 (Backlog 22): EVENTS-Tab — Termine des Familien-Newsletters =====
-// Datenbasis: Tabelle events (RUNDE 189) — Befuellung nur Hermes per REST nach jedem Newsletter-Lauf
-// (do 19 Uhr), die Seite liest nur. Feste Wochentags-Trenner Mo–So wie im ESSEN-Tab (nicht pflegbar,
-// immer sichtbar), pro Termin eine EIGENE Karte. Kopf = nur der Titel (drei Karten am selben Wochentag
-// zeigen nicht dreimal dasselbe Datum): Titel-Klick oeffnet die Google-Kalender-Vorlage mit allen
-// Felddaten, Caret/kopf-Klick klappt, ✕ loescht hart mit ↶-Rueckweg. Kein Drag (Datum + ord ist die
-// Ordnung). Kategorie cat steuert den Kartenfarbton (mint/himmel/violett/amber wie die Newsletter-Baender);
-// ein manuell gesetzter Farbton ueberschreibt und ↶ nimmt ihn zurueck. Vergangene Termine (Enddatum vor
-// heute) sind standardmaessig ausgeblendet — derselbe „Vergangene Tage"-Schalter wie im TAGE-Tab holt
-// sie zurueck (CSS .pastev).
+// ===== RUNDE 190 (Backlog 22): EVENTS-Tab – Termine des Familien-Newsletters =====
+// Datenbasis: Tabelle events (RUNDE 189) – Befüllung nur Hermes per REST nach jedem Newsletter-Lauf
+// (do 19 Uhr), die Seite liest nur. RUNDE 194 (Nutzer: „chronologisch, der aktuelle Tag immer
+// obenauf, da muss man nicht in die Vergangenheit"): KEINE festen Wochentags-Schienen mehr —
+// Gruppen entstehen aus den Termintagen selbst, aufsteigend nach Datum, Köpfe „Mo, 22.12." (Jahr
+// nur bei abweichendem Jahr), Tage ohne Termin haben keinen Kopf. Vergangene Termine (Enddatum vor
+// heute) werden GAR NICHT mehr gerendert — kein Schalter, keine .pastev; der „Vergangene Tage"-
+// Knopf betrifft nur noch TAGE. Ohne Zukunftstermine: dezenter Leer-Hinweis. Pro Termin eine
+// EIGENE Karte; Kopf = Titel (Klick = Google-Kalender-Vorlage), Caret klappt, ✕ löscht hart mit
+// ↶-Rückweg. Kein Drag. RUNDE 194: Kategorie-Farbton (cat → mint/himmel/violett/amber) ist
+// ENTFALLEN (Kampf mit dem manuellen Farb-Kasten; ein Innen-/Außen-/Kosten-Konzept ist ein
+// späterer eigener Entwurf) — Farbton nur manuell, die Spalte cat bleibt unbenuzt in der DB.
 let EVENTS=[];
-const EV_TONE={free_indoor:'mint',free_outdoor:'sky',paid_indoor:'violet',paid_outdoor:'amber'};
 const EV_WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
 function evParse(k){const p=String(k||'').split('-');if(p.length!==3)return null;const d=new Date(+p[0],+p[1]-1,+p[2]);return isNaN(d.getTime())?null:d;}
-function evWdayPos(k){const d=evParse(k);return d?String(((d.getDay()+6)%7)+1):'1';} // '1'..'7' = Mo..So (Muster meals.day_key)
-function evPast(e){const last=evParse(e.end_key||e.date_key);if(!last)return false;const t=evParse(TODAY)||new Date();return last<t;}
 function evDateTxt(k){const d=evParse(k);if(!d)return k||'';return EV_WD[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.';}
-// Google-Kalender-Vorlage aus den Termin-Feldern: Zeit + Laenge (HH:MM–HH:MM in dur) werden zum echten
-// Termin, sonst ganztaeagig; Mehrtage (end_key) = EIN Termin ueber beide Tage (Muster Datums-Links).
+// RUNDE 194: Gruppenkopf-Text wie die Tagesköpfe — „Mo, 22.12." bzw. „Sa, 2.1.2027" (Jahr nur,
+// wenn es vom laufenden Jahr abweicht). evWdayPos/evPast (Wochentags-Schienen + Vergangenheit)
+// sind entfallen.
+function evHeadTxt(k){const d=evParse(k);if(!d)return k||'';const yr=new Date().getFullYear();
+  return EV_WD[d.getDay()]+', '+d.getDate()+'.'+(d.getMonth()+1)+'.'+(d.getFullYear()!==yr?d.getFullYear():'');}
 function eventCalHref(e){
   const s=evParse(e.date_key);if(!s)return '#';
   const en=evParse(e.end_key)||s;
@@ -6357,22 +6360,29 @@ function renderEvents(){
   const wrap=document.getElementById('eventlist');
   if(!wrap)return;
   wrap.innerHTML='';
-  MEAL_DAYS.forEach(function(d){ // feste Trenner Mo–So, immer sichtbar (ESSEN-Muster)
-    const h=document.createElement('div');h.className='mealday';h.dataset.day=d;h.textContent=MEAL_WDAY[d];
+  // RUNDE 194: Gruppen aus den Termintagen selbst, aufsteigend nach Datum — der heutige Tag
+  // (bzw. der nächste Termin-Tag) steht ganz oben; Termine, deren (End-)Tag vorbei ist, werden
+  // gar nicht erst gebaut. Mehrtagestermine gehören zum Starttag (date_key).
+  const t=evParse(TODAY)||new Date();
+  const up=EVENTS.filter(function(e){if(e.hidden)return false;const last=evParse(e.end_key||e.date_key);return last&&last>=t;});
+  if(!up.length){const z=document.createElement('div');z.className='evempty';z.textContent='Keine anstehenden Termine — Hermes befüllt jeden Donnerstag auf';wrap.appendChild(z);applyCollapsed();return;}
+  // Laeuft ein Mehrtage-Termin aus der Vergangenheit noch heute (Enddatum >= heute), rueckt er
+  // in die heutige Gruppe — die Datums-Chip der Karte zeigt die volle Spanne („SA 19.12. + SO 20.12.")
+  const todayKey=TODAY||(new Date()).toISOString().slice(0,10);
+  const keys=[],byDay={};
+  up.forEach(function(e){const s=evParse(e.date_key),k=(s&&s<t?todayKey:(e.date_key||''));if(!byDay[k]){byDay[k]=[];keys.push(k);}byDay[k].push(e);});
+  keys.sort();
+  keys.forEach(function(k){
+    const h=document.createElement('div');h.className='mealday';h.dataset.day=k;h.textContent=evHeadTxt(k);
     wrap.appendChild(h);
-    EVENTS.filter(function(e){return !e.hidden&&evWdayPos(e.date_key)===d;})
-      .sort(function(a,b){const ka=a.date_key||'',kb=b.date_key||'';
-        if(ka!==kb)return ka<kb?-1:1;return (a.ord||0)-(b.ord||0);}) // im Wochentag chronologisch, ord bei gleichem Datum
-      .forEach(function(e){wrap.appendChild(eventCard(e));});
+    byDay[k].sort(function(a,b){return (a.ord||0)-(b.ord||0);}).forEach(function(e){wrap.appendChild(eventCard(e));});
   });
   applyCollapsed();
-  alignSoon(wrap); // Koepfe (Ccaret/Farb-Kasten/✕) gerätegenau ausmessen wie die anderen Kacheln
+  alignSoon(wrap); // Köpfe (Caret/Farb-Kasten/✕) gerätegenau ausmessen wie die anderen Kacheln
 }
 function eventCard(e){
   const card=document.createElement('div');card.className='info ev';card.dataset.event=e.id;
   if(e.color)card.dataset.color=e.color; // manuell gewaehlter Ton gewinnt …
-  else{const t=EV_TONE[e.cat];if(t)card.dataset.color=t;} // … sonst Kategorie-Ton (mint/himmel/violett/amber)
-  if(evPast(e))card.classList.add('pastev'); // Vergangenheit aus (Schalter „Vergangene Tage" zeigt sie)
   const head=document.createElement('div');head.className='packhead';
   const caret=document.createElement('span');caret.className='caret';caret.innerHTML=caretSvg(false);caret.title='Karte ein-/ausklappen';
   const h4=document.createElement('h4');
