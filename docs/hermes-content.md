@@ -109,6 +109,15 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
     **Zusatz Runde 126j:** den Punkt am Zeilenanfang NICHT selbst schreiben — die Seite stellt ihn
     automatisch vor jede Agendazeile (reine Anzeige, nie in der DB) und setzt ihn im Seiten-Editor
     beim Enter selbst; ein doch geschriebener Punkt am Zeilenanfang führt nicht zur Doppelung.
+7. **INFOS-Bereich entfällt (BACKLOG 22, Tabelle `events` seit RUNDE 189):** terminartige Inhalte
+   gehören in die Tabelle `events` (Schema + curl-Beispiele in hermes-api.md) — `title` ohne Ort
+   (Ort in `place`/`map`), Datum/Zeit/Länge in `date_key`/`end_key`/`time`/`dur`, Alter/Preis in
+   `age`/`price`, 1–2 Sätze in `text` (ohne Datumszeile), `cat` = `free_indoor` | `free_outdoor` |
+   `paid_indoor` | `paid_outdoor`. Orts-/Unterkunfts-Infos gehören als Zeile in die **Tages-Agenda**
+   (`daynotes.info`) des jeweiligen Tages — Unterkunftsname + Maps-Link + Datumsbrocken am
+   Zeilenanfang (Check-in- und Check-out-Tag je eine Zeile), nicht als eigene Kachel und nicht als
+   Task. Reine Aktionen („Tickets besorgen") bleiben Tasks; der Termin selbst nie. Die Tabelle
+   `cards` (alter INFOS-Kachelbestand) wird nicht mehr beschrieben.
 
 Bestandsbeispiel (so soll es aussehen): Task-Label
 `Kino-Tickets für den Kindergeburtstag besorgen — liegt auf dem Weg von der Bibliothek [[Kino Toni|https://…]]`

@@ -534,3 +534,40 @@ begin
     execute 'alter publication supabase_realtime add table public.boards';
   end if;
 end $$;
+
+-- RUNDE 189 (Backlog 22): events = Termine des Familien-Newsletters (Tab EVENTS, UI folgt Runde 190).
+-- Befuellung ausschliesslich Hermes per REST nach jedem Newsletter-Lauf (Do 19 Uhr); id stabil und
+-- vom Setzer gewaehlt (e<Zeitstempel> o.ae., Wiedervorlagen desselben Termins gleiche id).
+-- date_key = ISO-Datum des Termins (Gruppierung nach Wochentag + Auto-Ausblenden der Vergangenheit),
+-- end_key = ISO-Datum bei Mehrtagesterminen (sonst NULL). time = Start (HH:MM), dur = Laenge
+-- (Freitext "90 Min" / "10-18 Uhr"). place = Ortsname, map = Maps-Link, url = Detail-/Projektseite,
+-- text = 1-2 Saetze, age/price = Chips wie im Newsletter ("ab 4 J." / "Eintritt 3,50-8 EUR"),
+-- cat = free_indoor | free_outdoor | paid_indoor | paid_outdoor (die Seite leitet den Kartenfarbton
+-- daraus ab). Alle Spalten ausser id nullbar (Teil-Upserts wie bei meals).
+create table if not exists public.events(
+  id text primary key,
+  date_key text,
+  end_key text,
+  title text,
+  time text,
+  dur text,
+  place text,
+  url text,
+  map text,
+  text text,
+  age text,
+  price text,
+  cat text,
+  ord int default 0,
+  hidden boolean default false,
+  at timestamptz default now()
+);
+create index if not exists events_date_key_idx on public.events(date_key);
+grant select, insert, update, delete on public.events to anon;
+alter table public.events replica identity full;
+do $$
+begin
+  if not exists (select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='events') then
+    execute 'alter publication supabase_realtime add table public.events';
+  end if;
+end $$;

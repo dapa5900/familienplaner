@@ -421,12 +421,88 @@ Vorgeschlagene Reihenfolge (klein → groß): **3 → 1 → 8 → 4 → 5 → 2 
     waere wiederverwertbar). Nur angehen, wenn die jetzige Basis sich im Alltag bewehrt hat und
     der Nutzer das Thema wieder aufmacht.
 
+### Nachtrag aus dem Nutzer-Chat 20.12. (22)
+
+22. NEWSLETTER-SPALTE — der Familien-Newsletter wird ein fester Tab in der App:
+    Der woechentlich als PDF ausgelieferte Familien-Newsletter (Job „Family Weekend
+    Planner Berlin", Hermes, donnerstags 19 Uhr) soll als eigener Tab in die App —
+    an den Platz der aktuellen INFOS-Spalte. Die Infospalte wird NICHT geloescht:
+    Tabs sind bereits verschiebbar (Runden 153/154); Ziel-Reihenfolge laut Nutzer:
+    TAGE zuerst, NEWSLETTER ganz hinten (Knopf-, Panel- und Wisch-Reihenfolge).
+
+    Datenbasis (Vorschlag, OpenCode mag anpassen): neue Tabelle `events` —
+    id (stabil), date_key (ISO-Datum = Tageszuordnung), title, time (Uhrzeit oder
+    leer = ganztägig), place (Ortsname), url (Detail-/Maps-Link), text (1–2 Saetze
+    wie die heutigen Info-Zeilen), age/price wenn vom Newsletter gesetzt, ord.
+    WICHTIG: das ist bewusst NICHT die `events`-Tabelle aus Backlog-Punkt 20
+    (Google-Kalender) — Felder sind kompatibel, Punkt 20 kann spaeter in dieselbe
+    Tabelle schreiben; beide Punkte bleiben getrennt entschieden.
+
+    Befuellung: reine Hermes-Seite — Recherche/Scraping bleibt komplett bei mir,
+    ich schreibe die Termine direkt nach jedem Newsletter-Lauf per REST in Supabase.
+    OpenCode braucht ueber den Inhaltsweg nichts zu wissen, nur das Tabellen-Schema.
+    Der PDF-Versand bleibt wie bisher. Rhythmus: zunächst bei EINMAL pro Woche belassen
+    (Do 19 Uhr) — Nutzerentscheid 20.12.; ein zweiter Lauf ist nur vorgemerkt,
+    falls Neues zu spaet nachraeumt.
+
+    Seite/Tab:
+    - Pro Tag eine Tageskarte mit Datum als Kopf — wie im TAGE-Tab, aber die Karten
+      fuellen sich automatisch aus den Termin-Daten; man kann sie nicht per Drag
+      umsortieren (die Chronologie ist die Ordnung).
+    - JEDER Termin bekommt seine EIGENE Karte. Loeschen geht wie ueberall per Kopf-X
+      mit der normalen Undo-Funktion — so kann man unerwuenschte Termine loswerden.
+    - Vorbei = automatisch ausgeblendet: Karten vergangener Tage sind standardmaessig
+      versteckt, einschaltbar genauso wie beim TAGE-Tab (Vergangene-Tage-Schalter);
+      aktuelle und zukuenftige immer sichtbar.
+    - Inhalt pro Karte = dieselben Infos, die jetzt in den Info-Kacheln stehen:
+      Titel, Zeit, Ort (Maps-Link nach den ueblichen Seitenregeln), Kurztext,
+      Alter/Preis falls gesetzt.
+    - Kartenkopf = Veranstaltungsname + Datum (aus den Daten gesetzt, NICHT manuell
+      editierbar — kein Umbenennen wie bei anderen Kacheln). Der Kopf ist zugleich
+      ein klickbarer Link, der einen Google-Kalendereintrag vorfuellt — dasselbe
+      Muster wie die bestehenden Datums-Links (→ Google-Vorlage): Titel, Datum/Zeit,
+      Ort und alle Zusatzinfos aus der Karte (Kurztext, Alter/Preis) wandern in den
+      Vorfuell-Link; die Maps-Links bleiben zusaetzlich als normale Zeilen-Links.
+
+    Umschichtung INFOS -> TAGE: alles, was in der Infospalte noch fuer konkrete
+    Tage relevant ist (Unterkuenfte mit Daten, Kalender-/Ticket-Sachen), wandert in
+    die Agenda der jeweiligen Tageskarten bzw. als Info-Zeilen dorthin. Umgekehrt
+    sind viele Task-Zeilen eigentlich Termine/Infos (z. B. „Kino-Tickets besorgen"
+    = Termin) — die gehören in die Newsletter-/Termine-Spalte. Die Umschichtung ist ein
+    Hermes-Inhalts-Thema: Hermes schlaegt die Zuordnung vor und schreibt sie erst
+    nach GO des Nutzers um.
+
+    Randnotiz fuer OpenCode: der Tab-Name gefaellt noch nicht („Newsletter" wirkt
+    wie Mail; Nutzer-Vorschlag eher Familientermine o.ae.) — offen, mitentscheiden.
+    Handy-Leiste bei dann fuenf+ Tabs nachmessen (Muster aus Punkt 20).
+
+    Status: übernommen — Runde 189 (19.12.): Tabelle `events` live angelegt (Grants, Realtime,
+    Keepalive 13 Tabellen), Schema + curl-Beispiele in hermes-api.md, Befuellregel neu in
+    hermes-content.md (Regel 7). **Entscheide des Nutzers (20.12., verbindlich):** Tab-Name
+    **EVENTS**; INFOS-Tab entfaellt ersatzlos (Anzahl Tabs bleibt fuenf — TAGE · LISTEN · ESSEN ·
+    TASKS · EVENTS, Reihenfolge sonst unveraendert); TAGE bleibt vorn. Trenner im Tab = **feste
+    Wochentage Mo–So** (genau wie ESSEN, keine Datums-Koepfe). Kartenkopf = **nur der Titel**
+    (kein Datum im Kopf — drei Karten am selben Tag zeigen sonst dreimal dasselbe Datum),
+    Kopf-Titel-Klick = Google-Kalender-Vorlage, Caret klappt, ✕ loescht hart mit Undo.
+    Karten-Inneres = die Newsletter-Zeilen: 📍 Ortszeile (map), Kurztext (text), Meta-Zeile aus
+    Datum (date_key/end_key) + Zeit/Dauer (time/dur) + age/price als dezente Chips, „Details" (url)
+    am Textende. **Kategorie `cat`** (neu, aus dem Newsletter-Look): free_indoor = mint,
+    free_outdoor = himmel, paid_indoor = violett, paid_outdoor = amber — farbiges Band wie im
+    Newsletter, aber ueber unser Ton-System. Schema gegenueber Hermes-Vorschlag ergaenzt:
+    `end_key` (Mehrtage), `dur`, `map` + `url` getrennt, `cat`. UI folgt Runde 190 (direkt main,
+    Nutzer prueft am Handy). Umschichtung INFOS-Inhalte -> Tages-Agenden + terminartige Tasks ->
+    `events`: OpenCode legt Vorschlagsliste vor, schreibt erst nach GO um (Regel dafuer steht
+    jetzt in hermes-content.md Regel 7).
+
+
 ## In Arbeit / als Nächstes
 
 - **Auslieferungsstand (19.12.):** Runden **134–178** sind komplett auf `main` ausgeliefert und live; `develop` ist abgeglichen. Der umgebaute **Zeilen-Drag (164–175)** ist vom Nutzer am Handy abgenommen. **Runde 176/177b/178 (Undo-Choreografie) und der Spielmodus (177a/c) warten auf den Handy-Gegencheck des Nutzers** — Choreografie-Feinschliff ab jetzt bequem im Spielmodus (Adressanhang `?spiel=1`, gut gefüllte Dummies, keine DB-Berührung).
 - **Offen / wartet:** Geräte-Befund des Nutzers aus dem Chrome-Check (Passwörter/Passkeys für die Domain) — erst danach wieder Feld-Markierungen Autofill-Aus + „Weiter“ (Verlustliste 150 Punkt 4); Backlog-Punkt 21 (Feinsortieren nach Auto-Öffnen) ist bewusst „ein andermal“.
 
-### Chronik 134–188 (18.–19.12., alle direkt `main`, live)
+### Chronik 134–189 (18.–20.12., alle direkt `main`, live)
+
+- **189 (20.12., Backlog 22 — Datenbasis EVENTS):** Tabelle `events` per Supabase-MCP live angelegt (id stabil, `date_key`/`end_key`, `title`, `time`/`dur`, `place`/`map`/`url`, `text`, `age`/`price`, `cat` = free/paid × indoor/outdoor, `ord`, `hidden`, `at`; alle Spalten außer `id` nullbar für Teil-Upserts), Index auf `date_key`, volle anon-Grants, Realtime (Publikation + replica identity full) — bestätigt; Keepalive-Schnappschuss auf 13 Tabellen erweitert; DDL 1:1 in `data/supabase_setup.sql` gespiegelt. Doku: Tabellenzeile + 3 curl-Beispiele in `docs/hermes-api.md` (Hermes kann ab sofort befüllen), neue Befüllregel 7 in `docs/hermes-content.md` (Terminartiges → `events`, Orts-/Unterkunfts-Infos → Tages-Agenda mit Maps-/Datums-Link, `cards` wird nicht mehr beschrieben). Nutzerentscheide in den Backlog-Block notiert (Tab-Name EVENTS, INFOS entfällt, feste Wochentagstrenner, Kopf nur Titel). UI = Runde 190.
 
 - **187 (19.12., direkt main, Nutzer: „6 rund, Outlines der Geister/selektierter Kacheln 1 px dünner"):** alle Akzent-Ringe 2→**1 px** (Zeilen-Geist, Kachel-Geist, Ziel-Ring 1,5→1, newflash-Keyframe), Zeilen-Radius 8→**6 px**. Nachweis: computed box-shadow/Radien an Geist, Flash, Ziel-Ring, Konsole leer. Build-Marker `B187`.
 - **188 (19.12., direkt main, Nutzer-Handy-Befund „bei den Tagen fokussiert undo nicht" — Task verschoben, ↶ ohne Fokus):** die Verschiebe-Choreografie war **tab-übergreifend tot**: `task-move`-Schritte trugen kein `table`-Feld ⇒ Gastgeber-Selektor null ⇒ „ohne Choreo (Anker)". Fix: `table:'tasks'` am neuen Schritt + Kind-Fallback in `undoHostSel` für Alt-Schritte (7-Tage-Stapel). Neu: **Lande-Ring an der gelandeten Zeile/Karte** bei allen Verschiebe-Schritten (beide Richtungen; Rollen bleibt nur außerhalb des 72-px-Blickfelds), **Kanten-Strategie** im Zentrieren (hohe Ziele nur bei Oberkante über dem Band, dann bündig — sonst `kein Rollen (hoch, sichtbar)`; kurze Zeilen mittig), **ENTFERNEN-Fallback ohne Geist** (Gastgeber-Anker, Rollen + Lücken-Gleiten, kein Fade). Build-Marker `B188`. Nachweis (Spielmodus): move-↶ Ring bei 200 ms (vorher ankerlos); done ↶/↷ unverändert; Tag-Löschen ↶/↷ Kachel-Fade/Einsatz-Ring ohne Rest; Kanten-Einheiten-Test (hoher Knoten im Blickfeld ⇒ 0 Bewegung; über dem Band ⇒ Oberkante exakt 72 px); Konsole leer.
