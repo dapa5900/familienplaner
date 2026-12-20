@@ -783,9 +783,9 @@ li.draft.ingdraft:hover .draftlabel,li.draft.ingdraft:hover .draftplus{color:var
 <div class="barinner">
 <div class="tabpills">
 <button data-tab="days" class="on">Tage</button>
+<button data-tab="boards">Tasks</button> <!-- RUNDE 132: Themen-Kacheln (boards) · RUNDE 192: direkt hinter TAGE -->
 <button data-tab="lists">Listen</button>
 <button data-tab="meals">Essen</button>
-<button data-tab="boards">Tasks</button> <!-- RUNDE 132: Themen-Kacheln (boards) -->
 <button data-tab="events">Events</button> <!-- RUNDE 190 (Backlog 22): Termine des Familien-Newsletters ganz hinten; der INFOS-Knopf entfaellt ersatzlos (Tabelle cards bleibt als Backup) -->
 </div>
 <div class="baricons">
@@ -878,7 +878,7 @@ if(PLAY){
 // jedem ↶/↷-Schritt zeigt es, welcher Pfad lief und was gemessen wurde (Rollen in px/ms), oder
 // warum keine Choreografie lief (Anker fehlt / Gerät reduziert). =====
 const ANIMDBG=/[?&]anim=1/.test(location.search);
-const BUILD_TAG='B191'; // RUNDE 191: Agenda — Datums-/Ortszeilen vorn (eigene Zeile, ohne Bullet), Rest mit Bullets
+const BUILD_TAG='B192'; // RUNDE 192: TASKS-Tab auf Position 2, Agenda-Pin nur ganze Kalendereintrags-Zeilen + Leerzeile, kurzer Bindestrich überall
 let _animGrp='';
 function animState(){return BUILD_TAG+' · '+(REDUCED_MOTION.matches?'reduziert':'bewegt')+' · '+CENTER_MS;} // R185: Kurzform (Tooltip zeigt die Vollform)
 function animNote(txt){
@@ -964,7 +964,7 @@ applyPast();
 // ===== Leiste: Tabs links, Aktionen rechts — Tab pro Geraet gemerkt, Scroll nach oben beim Wechsel =====
 // RUNDE 190 (Backlog 22): „Infos" entfaellt ersatzlos (Tabelle cards bleibt als Backup, die Seite liest sie nicht mehr);
 // dafuer „Events" ganz hinten — Termine des Familien-Newsletters (Tabelle events, Befuellung nur Hermes).
-const TABS=['days','lists','meals','boards','events']; // RUNDE 94: ESSEN zwischen LISTEN und INFOS · RUNDE 132: TASKS (boards) · RUNDE 190: EVENTS ganz am Ende (Knopf-, Panel- und Wisch-Reihenfolge)
+const TABS=['days','boards','lists','meals','events']; // RUNDE 94: ESSEN zwischen LISTEN und INFOS · RUNDE 132: TASKS (boards) · RUNDE 190: EVENTS ganz am Ende · RUNDE 192: TASKS auf Position 2 direkt hinter TAGE (Knopf-, Panel- und Wisch-Reihenfolge)
 let TAB=localStorage.getItem('familienplaner-tab')||'days';
 var UNDO_READY=false; // RUNDE 129: erst wahr, wenn die Bereichs-Stapel initialisiert sind (applyTab läuft früher)
 if(TABS.indexOf(TAB)<0)TAB='days';
@@ -1261,7 +1261,7 @@ function buildSeed(){
       title:WD[d.getDay()]+', '+d.getDate()+'.'+(d.getMonth()+1)+'.'};}
   const OFFS=[-6,-5,-4,-3,-2,-1,0,1,2,3,4,7]; // 12 Tageskarten relativ zu heute
   const D=OFFS.map(dayoff);
-  const AGENDA={0:'· Altes abholen\n· Keller kurz durchgehen',2:'· Spielplatz einpacken\n· Abendessen bei Nachbarn 18:00\n· Sachen für morgen richten\nProbeeintrag mit [[Testort|https://maps.google.com/?q=Testort]]',5:'· Frühstück planen\n· Liste durchgehen',7:'· Ankunft prüfen\n[[Probehaus|https://maps.google.com/?q=Probehaus]]\n· Schlüssel abholen',9:'· Vorrat checken am 15.3. und Kisten labeln\n· 76,50 € für das Museum bereitlegen\n· Wäsche starten'}; // RUNDE 191: Tag 2 = Orts-Markup am Zeilenende, Tag 7 = nackte Markup-Zeile, Tag 9 = Datum mitten im Satz + Zahlen-Falle („76,50 €“ darf nicht gezogen werden)
+  const AGENDA={0:'23.-25.12. Probenacht in Testheim\n· Altes abholen\n· Keller kurz durchgehen',2:'· Spielplatz einpacken\n· Abendessen bei Nachbarn 18:00\n· Sachen für morgen richten\n· Probeeintrag mit [[Testort|https://maps.google.com/?q=Testort]]',5:'· Frühstück planen\n· Liste durchgehen',7:'[[Probehaus|https://maps.google.com/?q=Probehaus]]\n· Ankunft prüfen\n· Schlüssel abholen',9:'· Vorrat checken am 15.3. und Kisten labeln\n· 76,50 € für das Museum bereitlegen\n· Wäsche starten'}; // RUNDE 192: Tag 0 = Kalendereintrag-Zeile (kurzer Bereichsstrich, pinned mit Beschreibung), Tag 2 = Markup im Satz (bleibt Bullet-Zeile), Tag 7 = reine Markup-Zeile (pinnt) + Leerzeile danach, Tag 9 = Datum mitten im Satz (BLEIBT im Satz) + Zahlen-Falle („76,50 €“)
   const daynotes=D.map(function(d,i){return {day_key:d.key,title:d.title,ord:i+1,
     color:[null,'mint','sky',null,'amber',null,null,'lime',null,'rose',null,null][i],hidden:false,
     info:AGENDA[i]||''};});
@@ -2783,7 +2783,7 @@ function personMenu(anchor){
   const inp=document.createElement('input');inp.placeholder='neuer Name';inp.title='Enter = Person anlegen';
   add.append(pl,inp);menu.appendChild(add);alignSoon(add); // RUNDE 115: ＋ gegen „neuer Name"
   function commit(){
-    const v=inp.value.trim();inp.value='';if(!v)return;
+    const v=normDashes(inp.value.trim());inp.value='';if(!v)return;
     const ord=PEOPLE.reduce(function(m,p){return Math.max(m,p.ord||0);},0)+1;
     const p={id:newId('p'),name:v,initial:autoInitial(v),color:null,ord:ord,hidden:false};
     PEOPLE.push(p);
@@ -2923,7 +2923,7 @@ function buildDraftRow(ul,rowClass,placeholder,onCommit){
   // Reinklicken irgendwo in die Zeile = Fokus ins Feld (Placeholder verschwindet beim ersten Tippzeichen)
   li.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
   function commit(){
-    const v=inp.value.trim();
+    const v=normDashes(inp.value.trim());
     if(!v)return;
     inp.value='';
     onCommit(v);
@@ -2978,8 +2978,9 @@ function realDate(y,m,d){var x=new Date(y,m-1,d);return x.getMonth()===m-1&&x.ge
 function p2(n){return (n<10?'0':'')+n;}
 function ymd(x){return x.getFullYear()+p2(x.getMonth()+1)+p2(x.getDate());}
 function ymdhm(x){return ymd(x)+'T'+p2(x.getHours())+p2(x.getMinutes())+'00';}
-// Datums-Muster: volle Bereichsform (31.12./1.1.), Kurz-Bereich (24.–26.12.), Einzel (29.12. / 29.12.2026)
-var D_TOKEN=/\d{1,2}\.\d{1,2}\.\s*[/\u2013\u2014]\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?|\d{1,2}\.\s*[\u2013\u2014]\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?|\d{1,2}\.\d{1,2}\.(?:\d{2,4})?/g;
+// Datums-Muster: volle Bereichsform (31.12./1.1.), Kurz-Bereich (24.-26.12.), Einzel (29.12. / 29.12.2026)
+// RUNDE 192 (Nutzer: nur kurze Bindestriche): Bereichs-Strich akzeptiert jetzt auch das kurze "-" (neben – und —).
+var D_TOKEN=/\d{1,2}\.\d{1,2}\.\s*[/\u2013\u2014-]\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?|\d{1,2}\.\s*[/\u2013\u2014-]\s*\d{1,2}\.\d{1,2}\.(?:\d{2,4})?|\d{1,2}\.\d{1,2}\.(?:\d{2,4})?/g;
 // RUNDE 91: Wochentags-Kuerzel (nur kapitalisierte Kurzform) — in der Anzeige in Versalien
 // (CSS .wday); Guard in addPlain: keine Letters davor/dahinter, also bleibt "Montag"/"Socken"
 // unberuehrt. Ausgeschriebene Tage werden bewusst NICHT erwischt (Nutzerentscheid).
@@ -2995,10 +2996,10 @@ function calTimes(text){
 }
 // Google-Kalender-Vorlage fuer einen Datumsbrocken
 function calHref(token,ev){
-  var a=token.match(/^(\d{1,2})\.(\d{1,2})\.\s*[/\u2013\u2014]\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})?$/),d1,m1,d2,m2,yy='';
+  var a=token.match(/^(\d{1,2})\.(\d{1,2})\.\s*[/\u2013\u2014-]\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})?$/),d1,m1,d2,m2,yy='';
   if(a){d1=+a[1];m1=+a[2];d2=+a[3];m2=+a[4];yy=a[5]?(a[5].length===2?2000+ +a[5]:+a[5]):'';}
   else{
-    a=token.match(/^(\d{1,2})\.\s*[\u2013\u2014]\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})?$/);
+    a=token.match(/^(\d{1,2})\.\s*[/\u2013\u2014-]\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})?$/);
     if(a){d1=+a[1];d2=+a[2];m1=m2=+a[3];yy=a[4]?(a[4].length===2?2000+ +a[4]:+a[4]):'';}
     else{
       a=token.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})?$/);
@@ -3813,7 +3814,7 @@ function openTaskEditor(lbl,tk){
   lbl.addEventListener('blur',function(){
     if(!editing)return;
     editing=false;lbl.contentEditable='false';
-    const v=lbl.textContent.trim();
+    const v=normDashes(lbl.textContent.trim());
     if(!cancelled&&v&&v!==tk.label){
       const was=tk.label;tk.label=v;
       // RUNDE 133: eine Speicher-Umbenennung = EIN Undo-Schritt (Esc und leer bleiben schrittlos)
@@ -4232,14 +4233,17 @@ function renderTasks(){
 // '3 - 4' bleibt heil); '—'/'–' sind Gedanken-/Bereichsstriche (Live-Bestand: "kommen — Schlaf-
 // platz", "3–3,5 h") und bleiben, wo sie sind. Maps-Markup [[Text|URL]] wird nie zerschnitten —
 // die Normalisierung laeuft nur ausserhalb der Markup-Segmente.
+function normDashes(s){return String(s||'').replace(/[\u2013\u2014]/g,'-');} // RUNDE 192: kurzer Bindestrich als einziger Strich in Inhalten (URLs enthalten — und – nie)
 function normBullets(s){
   if(!s)return s;
-  return s.split(/(\[\[[^\]]*\]\])/).map(function(part,i){
+  return s.replace(/[\u2013\u2014]/g,'-') // RUNDE 192: — und – werden beim Speichern zu "-"
+    .split(/(\[\[[^\]]*\]\])/).map(function(part,i){
     if(i%2)return part; // Markup-Segment bleibt unveraendert
     return part
       .replace(/^[ \t]+(?=[·•‣])/,'')
       .replace(/([^\n])[ \t]*([·•‣])/g,'$1\n$2')
-      .replace(/([^\n])[ \t]+([-*])[ \t]+(?!\d)/g,'$1\n$2 ');
+      .replace(/([^\n])[ \t]+-[ \t]+(?!\d)(?=[A-ZÄÖÜ])/g,'$1\n- ')
+      .replace(/([^\n])[ \t]+\*[ \t]+(?!\d)/g,'$1\n* '); // RUNDE 192: nackter "-" bricht nur noch vor Großbuchstaben um (sonst zerlegt der normalisierte Gedankenstrich jeden Prosa-Satz)
   }).join('');
 }
 // RUNDE 126j (Nutzer: "alle Punkte … immer mit Bullet Points automatisch versehen"):
@@ -4255,49 +4259,40 @@ function agDecorBullets(s){
     return '\u00b7 '+line;
   }).join('\n');
 }
-// RUNDE 191 (Nutzer: „Locations und Daten bei Tagen immer on top, jeweils auf eigenen Zeilen,
-// falls möglich ohne Bullets“): Agenda-Anzeige — linkbare Datumsbrocken und [[Ort|URL]]-Markup
-// wandern als EIGENE Zeilen an den Anfang des Blocks (Reihenfolge wie die Task-Zeilen seit R90:
-// erst 📅, dann 📍). Steht ein Brocken mitten im Satz, wird er herausgelöst; der Satz-Rest bleibt
-// an seiner Stelle als normale Bullet-Zeile stehen. Ohne Labels („Unterkunft:“ u.ä. wird nie
-// ergänzt — der Kontext ist laut Nutzer klar). Nie in der Datenbank, nie im Editor (reine
-// Anzeige, Muster R88/R126j). Guards = dieselben wie in fillLabel: keine Ziffer/':'/','/'.' direkt
-// am Token, calHref-Test (unmögliche Daten und Zahlen-Fallen wie „76,50 €“ werden nicht gezogen).
+// RUNDE 192 (Nutzer-Handy-Befund zu R191: „fünf Events beim ersten Tag, das macht keinen Sinn —
+// es muss danach ein kleiner Text stehen, was das für ein Event ist"): die Token-Extraktion aus
+// Sätzen ist ENTFALLEN. Gepinnt wird jetzt die GANZE Zeile, wenn sie selbst ein Kalendereintrag ist:
+// a) sie beginnt (nach optionalem Bullet) mit einem linkbaren Datumsbrocken — Beschreibung bleibt
+//    in der Zeile („22.-23.12. B&B Braunschweig-Nord“), oder b) sie besteht nur aus [[Ort|URL]]-Markup.
+// Daten mitten im Satz bleiben im Satz (nur inline verlinkt wie bisher). Pin-Zeilen stehen vorn ohne
+// Auto-Bullet, darunter eine Leerzeile, dann die übrigen Zeilen mit Bullets. Mehrtages-Spannen gehören
+// in den Starttag der Spanne (Inhaltsregel, Hermes Regel 6/8). Guards wie fillLabel (calHref-Test:
+// „76,50 €", „13.30", unmögliche Daten werden nicht gezogen). Reine Anzeige — DB/Editor/Undo unverändert.
 function agPinLines(s,cal){
-  const dates=[],maps=[],rest=[];
+  const pins=[],rest=[];
   String(s||'').split('\n').forEach(function(line){
-    let ln=line;
-    // 1) Orts-Markup raus (jedes wird eine eigene 📍-Zeile; Markup bleibt roh, fillLabel macht den Link)
-    let mm=ln.match(/\[\[[^\]|]+\|[^\]]+\]\]/g);
-    if(mm){Array.prototype.push.apply(maps,mm);
-      ln=ln.replace(/\[\[[^\]|]+\|[^\]]+\]\]/g,' ');}
-    // 2) linkbare Datumsbrocken raus (D_TOKEN + Guard wie fillLabel; Bereiche bleiben EIN Token).
-    //    Ein direkt vor dem Token stehendes Bindewort („am 29.12.“) wandert mit raus (Muster R90).
-    const ms=[];D_TOKEN.lastIndex=0;let t;
-    while((t=D_TOKEN.exec(ln))!==null){
-      const tok=t[0];
-      if(!tok){D_TOKEN.lastIndex++;continue;}
-      const before=t.index>0?ln[t.index-1]:' ';
-      const after=t.index+tok.length<ln.length?ln[t.index+tok.length]:' ';
-      if(/[\d:,.]/.test(before)||/[\d]/.test(after))continue;
-      if(calHref(tok,cal))ms.push({s:t.index,e:t.index+tok.length,tok:tok});
+    const core=line.replace(/^[ \t]*[·•‣][ \t]*/,'').trim();
+    if(!core){rest.push(line);return;} // echte Leerzeilen bleiben im Rest
+    let pin=false;
+    D_TOKEN.lastIndex=0;const t=D_TOKEN.exec(core);
+    if(t&&t.index===0){
+      const after=t.index+t[0].length<core.length?core[t.index+t[0].length]:' ';
+      if(!/[\d:,.]/.test(after)&&calHref(t[0],cal))pin=true; // Zeile beginnt mit linkbarem Datum
     }
-    for(let k=ms.length-1;k>=0;k--){
-      dates.push(ms[k].tok);
-      let s=ms[k].s;
-      const pre=ln.slice(0,s).match(/(^|[\s([])(?:am|ab|bis|von|zum|zur|um|die|den|der)\s+$/i);
-      if(pre)s-=(pre[0].length-(pre[1]&&pre[1]!==' '?1:0));
-      ln=ln.slice(0,s)+' '+ln.slice(ms[k].e);
-    }
-    ln=ln.replace(/\s{2,}/g,' ').replace(/[ ,;]+$/,'').trim();
-    if(ln&&!/^[·•‣]?$/.test(ln))rest.push(ln); // nackter Rest (nur Bullet-Zeichen/leer) entfällt
+    if(!pin&&/^\[\[[^\]|]+\|[^\]]+\]\]$/.test(core))pin=true; // reine Ortszeile
+    if(pin)pins.push(core);else rest.push(line);
   });
-  return {rest:rest.join('\n'),pins:dates.concat(maps)};
+  return {rest:rest.join('\n'),pins:pins};
 }
-// Anzeige-Text der Agenda: Pin-Zeilen (ohne Bullet) vorn, dahinter die Restzeilen mit Auto-Bullets
+// Anzeige-Text der Agenda: Pin-Zeilen (ohne Bullet) vorn, dann EINE Leerzeile (RUNDE 192, Nutzer:
+// „zwischen den Kalendereinträgen/Maps-Links und den Bullets immer eine Leerzeile“), dann die Bullets
 function agDisplay(info,cal){
   const p=agPinLines(normBullets(info),cal);
-  return p.pins.concat(agDecorBullets(p.rest).split('\n')).join('\n');
+  if(!p.pins.length)return agDecorBullets(p.rest);
+  const rest=agDecorBullets(p.rest).split('\n');
+  while(rest.length&&!rest[rest.length-1].trim())rest.pop(); // Rand-Leerzeilen des Rests schlucken
+  while(rest.length&&!rest[0].trim())rest.shift();
+  return p.pins.concat(rest.length?[''].concat(rest):[]).join('\n');
 }
 function dayAgCal(info,key){
   const dr=DAYS.find(function(d){return d.day_key===key;});
@@ -4417,7 +4412,7 @@ function newListDraft(){
   card.append(pl,ic,inp);
   card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
   function commit(){
-    const v=inp.value.trim();
+    const v=normDashes(inp.value.trim());
     if(!v)return;
     inp.value='';
     let maxord=0;PL_LISTS.forEach(function(l){if(l.ord>maxord)maxord=l.ord;});
@@ -4519,7 +4514,7 @@ function attachBoardTitle(h4,b){
   });
   h4.addEventListener('blur',function(){
     h4.contentEditable='false';
-    const v=h4.textContent.trim();
+    const v=normDashes(h4.textContent.trim());
     if(!cancelled&&v&&v!==b.title){
       const was=b.title;b.title=v;
       setUndo({kind:'text',table:'boards',id:b.id,col:'title',area:'boards',was:was,now:v,
@@ -4632,7 +4627,7 @@ function newBoardDraft(){
   card.append(pl,ic,inp);
   card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
   function commit(){
-    const v=inp.value.trim();
+    const v=normDashes(inp.value.trim());
     if(!v)return;
     inp.value='';
     let maxord=0;BOARDS.forEach(function(b){if(b.ord>maxord)maxord=b.ord;});
@@ -4721,7 +4716,7 @@ function attachListTitle(h4,l){
   });
   h4.addEventListener('blur',function(){
     h4.contentEditable='false';
-    const v=h4.textContent.trim();
+    const v=normDashes(h4.textContent.trim());
     if(!cancelled&&v&&v!==l.title){
       const was=l.title;l.title=v;
       // RUNDE 133: Listen-Titel = EIN Undo-Schritt pro Speicherung
@@ -5265,7 +5260,7 @@ function attachItemLabel(lbl,it){
   });
   lbl.addEventListener('blur',function(){
     lbl.contentEditable='false';
-    const v=lbl.textContent.trim();
+    const v=normDashes(lbl.textContent.trim());
     if(!cancelled&&v&&v!==it.label){
       const was=it.label;it.label=v;
       // RUNDE 133: eine Speicher-Umbenennung = EIN Undo-Schritt (Esc und leer bleiben schrittlos)
@@ -5342,7 +5337,7 @@ function openDishPop(anchor,d){
   // anlegen — die Vervollständigung schließt den Popper (Nutzerentscheid, wie Titel-Tipp)
   function commitNew(){
     if(newDone||newEsc)return;
-    const v=ninp.value.trim();
+    const v=normDashes(ninp.value.trim());
     if(!v)return;
     newDone=true;
     closeDishPop();createDayDish(d,v);
@@ -5479,7 +5474,7 @@ function startRowRename(rowEl,g){
   }
   function commit(){
     if(done||esc)return;done=true;
-    const v=inp.value.trim();
+    const v=normDashes(inp.value.trim());
     if(!v){label(g.title);fstatus('Leerer Name verworfen — nichts geändert');return;}
     if(v===(g.title||'').trim()){label(g.title);return;}
     if(DISHES.some(function(x){return x.id!==g.id&&(x.title||'').trim().toLowerCase()===v.toLowerCase();})){
@@ -5558,7 +5553,7 @@ function openIngPop(anchor,mid){
   let newDone=false,newEsc=false;
   function commitNew(){
     if(newDone||newEsc)return;
-    const v=ninp.value.trim();
+    const v=normDashes(ninp.value.trim());
     if(!v)return;                    // leer + Rausklicken = nichts, der Popper bleibt offen
     newDone=true;
     closeDishPop();addIngToMeal(m,v,true);
@@ -5602,7 +5597,7 @@ function openIngPop(anchor,mid){
 // Die Neueingabe wandert in den Vorrat (Pool waechst automatisch, Nutzerentscheid); der
 // Einsatz frischt nur die Benutzung auf (at) — sortiert wird alphabetisch.
 function addIngToMeal(m,label,isNew,g){
-  const v=(label||'').trim();if(!v)return;
+  const v=normDashes(label||'').trim();if(!v)return;
   if(!isNew&&ingInMeal(g,m.id)){fstatus('„'+v.slice(0,30)+'" ist schon in diesem Gericht');return;}
   const gid=isNew?ingAutofill(v):g.id;
   const id=newId('mi');
@@ -5641,7 +5636,7 @@ function startIngRowRename(rowEl,g){
   }
   function commit(){
     if(done||esc)return;done=true;
-    const v=inp.value.trim();
+    const v=normDashes(inp.value.trim());
     if(!v){label(g.label);fstatus('Leerer Name verworfen — nichts geändert');return;}
     if(v===(g.label||'').trim()){label(g.label);return;}
     if(INGREDIENTS.some(function(x){return x.id!==g.id&&(x.label||'').trim().toLowerCase()===v.toLowerCase();})){
@@ -5888,7 +5883,7 @@ function attachMealItemLabel(lbl,it){
   });
   lbl.addEventListener('blur',function(){
     lbl.contentEditable='false';
-    const v=lbl.textContent.trim();
+    const v=normDashes(lbl.textContent.trim());
     if(!cancelled&&v&&v!==it.label){
       // RUNDE 124: vorratsbewusste Umbenennung — der geführte Vorratseintrag (und alle
       // Wochen-Zutaten darauf) ziehen mit, ein ↶-Schritt. Abgelehnt (Name existiert schon
@@ -6475,7 +6470,7 @@ function attachCardTitle(h4,c){
   });
   h4.addEventListener('blur',function(){
     h4.contentEditable='false';
-    const v=h4.textContent.trim();
+    const v=normDashes(h4.textContent.trim());
     if(!cancelled&&v&&v!==c.title){
       const was=c.title;c.title=v;
       // RUNDE 133: Kachel-Titel = EIN Undo-Schritt pro Speicherung
@@ -6518,7 +6513,7 @@ function infoDraftCard(){
   card.append(pl,inp);
   card.addEventListener('mousedown',function(e){if(e.target!==inp){e.preventDefault();inp.focus();}});
   function commit(){
-    const v=inp.value.trim();
+    const v=normDashes(inp.value.trim());
     if(!v)return;
     inp.value='';
     let maxord=0;CARDS.forEach(function(c){if(c.ord>maxord)maxord=c.ord;});
