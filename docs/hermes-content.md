@@ -83,9 +83,9 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
    der Renderer einen linkbaren Datumsbrocken als **eigene Kalenderzeile (📅) nach ganz oben**,
    darunter die **Ortszeile (📍)**, darunter der Handlungs-Text. In mehrzeiligen Info-Blöcken
    schreibt Hermes die Reihenfolge selbst: Datumszeile zuerst, dann die `[[Name|URL]]`-Zeile
-   (so geführt in ac1/ac2: „22.–23.12." über „B&B Braunschweig-Nord").
+   (so geführt in ac1/ac2: „22.-23.12." über „B&B Braunschweig-Nord").
 2. **Datum in der Zeile nach vorn.** Jede Zeile, die einen Termin/Zeitraum enthält, beginnt
-   mit dem Datumsbrocken, dahinter die Info: `23.12.–02.01. Berlin`, `22.12. letzter Schultag (Di)`,
+   mit dem Datumsbrocken, dahinter die Info: `23.12.-02.01. Berlin`, `22.12. letzter Schultag (Di)`,
    `27.12. Waschen in Jülich (…)`. Nie mitten im Satz — so stehen alle Kalender-Links in einer
    senkrechten Spalte und springen nicht im Text umher.
 3. **Orts-Link ans Ende des Labels, Action nach vorn.** Task-/Punkt-Label: erst der Handlungs-Text,
@@ -109,29 +109,41 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
     **Zusatz Runde 126j:** den Punkt am Zeilenanfang NICHT selbst schreiben — die Seite stellt ihn
     automatisch vor jede Agendazeile (reine Anzeige, nie in der DB) und setzt ihn im Seiten-Editor
     beim Enter selbst; ein doch geschriebener Punkt am Zeilenanfang führt nicht zur Doppelung.
-     **Zusatz RUNDE 191 (Anzeige):** die Seite zieht in den Agenden (`daynotes.info`, `boards.info`)
-     linkbare Datumsbrocken und `[[Ort|URL]]`-Markup als **eigene Zeilen nach oben** — erst 📅-
-     Zeile(n), dann 📍-Zeile(n), **ohne Bullet**; die übrigen Zeilen stehen darunter mit den
-     Auto-Punkten. Gespeicherte Reihenfolge ist für die Anzeige also egal (Hermes hält sich
-     trotzdem an Regel 2: Datum am Zeilenanfang); ein Datum mitten im Satz wird herausgelöst, der
-     Satz-Rest bleibt Bullet-Zeile. NIEMALS Labels wie „Unterkunft:"/„Ort:" vor solche Zeilen
-     setzen — der Kontext ist klar, und die Seite ergänzt derartige Zusätze nie.
+     **Zusatz RUNDE 191, ersetzt durch RUNDE 192 (Anzeige):** in den Agenden (`daynotes.info`,
+     `boards.info`) pinnt die Seite **ganze Zeilen** nach oben (ohne Auto-Punkt, darunter eine
+     Leerzeile), wenn sie **selbst ein Kalendereintrag sind**: die Zeile beginnt mit einem
+     linkbaren Datumsbrocken (`22.-23.12. B&B Braunschweig-Nord - Beschreibung bleibt in der
+     Zeile`) oder besteht nur aus `[[Ort|URL]]`-Markup. Ein Datum **mitten im Satz bleibt im
+     Satz** (nur inline verlinkt) — deshalb gilt Regel 2 umso mehr: Terminzeilen beginnen mit
+     dem Datum, sonst werden sie nicht nach vorn gepinnt. NIEMALS Labels wie „Unterkunft:"/
+     „Ort:" vor solche Zeilen setzen — der Kontext ist klar, und die Seite ergänzt derartige
+     Zusätze nie.
 7. **INFOS-Bereich entfällt (BACKLOG 22, Tabelle `events` seit RUNDE 189):** terminartige Inhalte
    gehören in die Tabelle `events` (Schema + curl-Beispiele in hermes-api.md) — `title` ohne Ort
    (Ort in `place`/`map`), Datum/Zeit/Länge in `date_key`/`end_key`/`time`/`dur`, Alter/Preis in
    `age`/`price`, 1–2 Sätze in `text` (ohne Datumszeile), `cat` = `free_indoor` | `free_outdoor` |
    `paid_indoor` | `paid_outdoor`. Orts-/Unterkunfts-Infos gehören als Zeile in die **Tages-Agenda**
    (`daynotes.info`) des jeweiligen Tages — Unterkunftsname + Maps-Link + Datumsbrocken am
-   Zeilenanfang (Check-in- und Check-out-Tag je eine Zeile), nicht als eigene Kachel und nicht als
+    Zeilenanfang. **Mehrtages-Spannen (RUNDE 192): genau eine Zeile am Starttag der Spanne**, Spanne
+    als EIN Datums-Token am Zeilenanfang (z. B. `22.-23.12. [[B&B Braunschweig-Nord|https://…]] -
+    Vierbettzimmer mit Frühstück`) — nie dieselbe Unterkunft am Check-out-Tag wiederholen (die Seite
+    macht daraus EINEN Kalendertermin über die Spanne und pinnt die Zeile an den Anfang der Agenda).
+    Der **Orts-Link steht pro Tag nur einmal**: entweder in der Agenda-Zeile ODER in einem Task-Label
+    desselben Tages, nie in beidem. Nicht als eigene Kachel und nicht als
    Task. Reine Aktionen („Tickets besorgen") bleiben Tasks; der Termin selbst nie. Die Tabelle
    `cards` (alter INFOS-Kachelbestand) wird nicht mehr beschrieben.
 
+ 8. **Nur kurze Bindestriche (RUNDE 192).** Gedanken-/Halbgeviertstriche (`—`, `–`) schreibt Hermes
+    nicht - überall nur das kurze `-`: im Satz („Zahlung vor Ort - Kreditkarte einpacken") und in
+    Datumsbereichen (`22.-23.12.`, `23.12.-02.01.`). Die Seite normalisiert lange Striche beim
+    Speichern ebenfalls auf kurz; URLs sind davon nicht betroffen.
+
 Bestandsbeispiel (so soll es aussehen): Task-Label
-`Kino-Tickets für den Kindergeburtstag besorgen — liegt auf dem Weg von der Bibliothek [[Kino Toni|https://…]]`
+`Kino-Tickets für den Kindergeburtstag besorgen - liegt auf dem Weg von der Bibliothek [[Kino Toni|https://…]]`
 ⇒ Anzeige: Zeile 1 „📍 Kino Toni", darunter der Handlungs-Text. Mit Datum
 `23.12. Kinokarten besorgen [[Kino Toni|https://…]]`
 ⇒ Anzeige: „📅 23.12." / „📍 Kino Toni" / „Kinokarten besorgen". Info-Kachel-Wäsche-Zeile
-`27.12. Waschen in Jülich (So, bei Daniels Bruder — muss bis zur Abreise 29.12. trocken sein)`.
+`27.12. Waschen in Jülich (So, bei Daniels Bruder - muss bis zur Abreise 29.12. trocken sein)`.
 
 ## Essensregeln (ESSEN-Tab, seit Runde 94 — bei Essensinhalten anwenden)
 
