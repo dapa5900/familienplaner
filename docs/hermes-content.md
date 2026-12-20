@@ -128,7 +128,7 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
    gehören in die Tabelle `events` (Schema + curl-Beispiele in hermes-api.md) — `title` ohne Ort
    (Ort in `place`/`map`), Datum/Zeit/Länge in `date_key`/`end_key`/`time`/`dur`, Alter/Preis in
    `age`/`price`, 1–2 Sätze in `text` (ohne Datumszeile), `cat` = `free_indoor` | `free_outdoor` |
-   `paid_indoor` | `paid_outdoor`. Orts-/Unterkunfts-Infos gehören als Zeile in die **Tages-Agenda**
+   `paid_indoor` | `paid_outdoor`. **`cat` weiterhin mitschreiben, aber `color` nie selbst setzen (RUNDE 194):** die Seite färbt nicht mehr nach Kategorie — ein Indoor-/Outdoor-/Kosten-Konzept ist ein späterer eigener Entwurf, Farbton ist reine Manuell-Pflege auf der Seite. Die Seite zeigt nur noch **Zukunfts-Termine in echten Datums-Gruppen** (heute obenauf, Vergangenheit verschwindet von selbst). Orts-/Unterkunfts-Infos gehören als Zeile in die **Tages-Agenda**
    (`daynotes.info`) des jeweiligen Tages — Unterkunftsname + Maps-Link + Datumsbrocken am
     Zeilenanfang. **Mehrtages-Spannen (RUNDE 192): genau eine Zeile am Starttag der Spanne**, Spanne
     als EIN Datums-Token am Zeilenanfang (z. B. `22.-23.12. [[B&B Braunschweig-Nord|https://…]] -
