@@ -109,15 +109,21 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
     **Zusatz Runde 126j:** den Punkt am Zeilenanfang NICHT selbst schreiben — die Seite stellt ihn
     automatisch vor jede Agendazeile (reine Anzeige, nie in der DB) und setzt ihn im Seiten-Editor
     beim Enter selbst; ein doch geschriebener Punkt am Zeilenanfang führt nicht zur Doppelung.
-     **Zusatz RUNDE 191, ersetzt durch RUNDE 192 (Anzeige):** in den Agenden (`daynotes.info`,
-     `boards.info`) pinnt die Seite **ganze Zeilen** nach oben (ohne Auto-Punkt, darunter eine
-     Leerzeile), wenn sie **selbst ein Kalendereintrag sind**: die Zeile beginnt mit einem
-     linkbaren Datumsbrocken (`22.-23.12. B&B Braunschweig-Nord - Beschreibung bleibt in der
-     Zeile`) oder besteht nur aus `[[Ort|URL]]`-Markup. Ein Datum **mitten im Satz bleibt im
-     Satz** (nur inline verlinkt) — deshalb gilt Regel 2 umso mehr: Terminzeilen beginnen mit
-     dem Datum, sonst werden sie nicht nach vorn gepinnt. NIEMALS Labels wie „Unterkunft:"/
-     „Ort:" vor solche Zeilen setzen — der Kontext ist klar, und die Seite ergänzt derartige
-     Zusätze nie.
+     **Zusatz RUNDE 193 (Agenda-Struktur, ersetzt den Zusatz RUNDE 191/192):** Eine Agenda
+     (`daynotes.info`, ebenso `boards.info`) hat diese feste Reihenfolge von oben nach unten:
+     1. **Höchstens EIN Kalendereintrag pro Tag**, ganz oben, eine Zeile: Datumsbrocken + kurze
+        Angabe (1-2 Wörter) dahinter - `22.-23.12. Check-in`. Die kurze Angabe ist der Kalender-
+        titel. Kein zweiter Kalendereintrag am selben Tag (weitere Datumszeilen werden normale
+        Punkte ohne Link); ein Tag ohne Termin hat keine solche Zeile.
+     2. **Location-Zeile darunter:** das `[[Ort|URL]]`-Markup als eigene Zeile (nur Markup, kein
+        Satztext drumherum).
+     3. **Direkt darunter die Infos zur Location** (Anreise, Kosten, Zahlung ...), kurze Zeilen,
+        erst danach eine ECHTE Leerzeile.
+     4. **Darunter die übrigen Tages-Infos** als normale Zeilen (die Seite setzt die Punkte).
+     Daten stehen sonst NUR noch als normaler Text (kein Zeilenanfang mit Datum) - die Seite
+     verlinkt künftig nur den einen Eintrag aus Zeile 1. Bestandsbeispiel (22.12.):
+     `22.-23.12. Check-in` / `[[B&B Braunschweig-Nord|https://…]]` / `Vierbettzimmer mit
+     Frühstück, 98,81 € bereits bezahlt` / (Leerzeile) / `nach der Schule → Braunschweig (~3,5 h)`
 7. **INFOS-Bereich entfällt (BACKLOG 22, Tabelle `events` seit RUNDE 189):** terminartige Inhalte
    gehören in die Tabelle `events` (Schema + curl-Beispiele in hermes-api.md) — `title` ohne Ort
    (Ort in `place`/`map`), Datum/Zeit/Länge in `date_key`/`end_key`/`time`/`dur`, Alter/Preis in
