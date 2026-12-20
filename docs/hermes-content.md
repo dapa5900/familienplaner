@@ -109,6 +109,13 @@ Technisches (Tabellen, REST, IDs, Markup): `docs/hermes-api.md`. Werkzeug-Regeln
     **Zusatz Runde 126j:** den Punkt am Zeilenanfang NICHT selbst schreiben — die Seite stellt ihn
     automatisch vor jede Agendazeile (reine Anzeige, nie in der DB) und setzt ihn im Seiten-Editor
     beim Enter selbst; ein doch geschriebener Punkt am Zeilenanfang führt nicht zur Doppelung.
+     **Zusatz RUNDE 191 (Anzeige):** die Seite zieht in den Agenden (`daynotes.info`, `boards.info`)
+     linkbare Datumsbrocken und `[[Ort|URL]]`-Markup als **eigene Zeilen nach oben** — erst 📅-
+     Zeile(n), dann 📍-Zeile(n), **ohne Bullet**; die übrigen Zeilen stehen darunter mit den
+     Auto-Punkten. Gespeicherte Reihenfolge ist für die Anzeige also egal (Hermes hält sich
+     trotzdem an Regel 2: Datum am Zeilenanfang); ein Datum mitten im Satz wird herausgelöst, der
+     Satz-Rest bleibt Bullet-Zeile. NIEMALS Labels wie „Unterkunft:"/„Ort:" vor solche Zeilen
+     setzen — der Kontext ist klar, und die Seite ergänzt derartige Zusätze nie.
 7. **INFOS-Bereich entfällt (BACKLOG 22, Tabelle `events` seit RUNDE 189):** terminartige Inhalte
    gehören in die Tabelle `events` (Schema + curl-Beispiele in hermes-api.md) — `title` ohne Ort
    (Ort in `place`/`map`), Datum/Zeit/Länge in `date_key`/`end_key`/`time`/`dur`, Alter/Preis in
